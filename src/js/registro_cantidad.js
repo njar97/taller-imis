@@ -91,7 +91,7 @@ async function initRegistroCantidad(tempId) {
     ['escuelas', () => cachedFetch('registro-escuelas',
       () => supaFetchAll('escuela', '?select=id,alias,nombre,codigo_cde&order=nombre'),
       { ttl: 300_000, group: 'escuelas' })],
-    ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&select=${TESP_SELECT}&order=nombre`)],
+    ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&estado=neq.excluido&select=${TESP_SELECT}&order=nombre`)],
   ];
   const res = await Promise.allSettled(tareas.map(([, fn]) => fn()));
   if (seq !== regCant.seq) return;   // hubo una carga más nueva: esa manda
