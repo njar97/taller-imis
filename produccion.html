@@ -1,4 +1,4 @@
-<!-- Generado: 2026-11-27 23:40 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-02 08:04 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1201,7 +1201,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 27-nov · 11:40 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 2-dic · 8:04 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -8650,7 +8650,7 @@ async function buscadorRun(q) {
     } else if (tempId) {
       if (!buscadorCache.especiales) {
         buscadorCache.especiales = await supaFetchAll('talla_especial',
-          `?temporada_id=eq.${tempId}&select=id,nombre,nie,grado,escuela_id,talla,estado&order=nombre`);
+          `?temporada_id=eq.${tempId}&estado=neq.excluido&select=id,nombre,nie,grado,escuela_id,talla,estado&order=nombre`);
       }
       especiales = buscadorCache.especiales;
     }
@@ -16107,7 +16107,7 @@ async function initRegistroCantidad(tempId) {
     ['escuelas', () => cachedFetch('registro-escuelas',
       () => supaFetchAll('escuela', '?select=id,alias,nombre,codigo_cde&order=nombre'),
       { ttl: 300_000, group: 'escuelas' })],
-    ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&select=${TESP_SELECT}&order=nombre`)],
+    ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&estado=neq.excluido&select=${TESP_SELECT}&order=nombre`)],
   ];
   const res = await Promise.allSettled(tareas.map(([, fn]) => fn()));
   if (seq !== regCant.seq) return;   // hubo una carga más nueva: esa manda
@@ -28363,7 +28363,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261127-234022';
+  window.APP_BUILD = 'v20261202-080403';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

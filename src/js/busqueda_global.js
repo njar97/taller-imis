@@ -169,7 +169,7 @@ async function buscadorRun(q) {
     } else if (tempId) {
       if (!buscadorCache.especiales) {
         buscadorCache.especiales = await supaFetchAll('talla_especial',
-          `?temporada_id=eq.${tempId}&select=id,nombre,nie,grado,escuela_id,talla,estado&order=nombre`);
+          `?temporada_id=eq.${tempId}&estado=neq.excluido&select=id,nombre,nie,grado,escuela_id,talla,estado&order=nombre`);
       }
       especiales = buscadorCache.especiales;
     }
