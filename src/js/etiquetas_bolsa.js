@@ -730,7 +730,7 @@ function etqCajaHojaHtml(f, cajas) {
       <div class="r talla"><b>${etqEsc(f.talla)}</b></div>
       <div class="r cant"><b><span class="n">${prendas}</span> UNIDADES</b></div>
       <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
-      <div class="r cod"><b>${etqEsc(p.codigo_mined || '')}</b></div>
+      <div class="r cod"><b><span class="et">CÓDIGO PROVEEDOR</span>${etqEsc(p.codigo_mined || '')}</b></div>
       <div class="r nuestro"><b>CAJA ${c.numero} · ${bolsas} BOLSAS DE 2${impar ? ' (LA ÚLTIMA DE 1)' : ''}</b></div>
     </section>`;
   }).join('');
@@ -751,10 +751,10 @@ function etqCajaHojaHtml(f, cajas) {
     /* Letra «negra» (Arial Black) en lo que se lee de lejos; si el aparato no la tiene, Arial negrita. */
     .prenda b, .talla b, .cant b, .cod b { font-family: 'Arial Black', 'Arial Bold', Arial, sans-serif; font-weight: 900; }
     .prenda { height: 32mm; } .prenda b { font-size: 96pt; letter-spacing: -1pt; }
-    .talla  { height: 58mm; } .talla b  { font-size: 190pt; letter-spacing: -3pt; }
-    .cant   { height: 44mm; } .cant b   { font-size: 60pt; line-height: 1; } .cant .n { font-size: 122pt; letter-spacing: -2pt; }
-    .prov   { height: 19mm; } .prov b   { font-size: 38pt; }
-    .cod    { height: 27mm; } .cod b    { font-size: 84pt; letter-spacing: 2pt; }
+    .talla  { height: 56mm; } .talla b  { font-size: 190pt; letter-spacing: -3pt; }
+    .cant   { height: 42mm; } .cant b   { font-size: 60pt; line-height: 1; } .cant .n { font-size: 122pt; letter-spacing: -2pt; }
+    .prov   { height: 23mm; padding: 0 16mm; } .prov b   { font-size: 32pt; }
+    .cod    { height: 27mm; } .cod .et { font-family: Arial, sans-serif; font-size: 15pt; font-weight: 700; letter-spacing: 0; margin-right: 6mm; vertical-align: middle; } .cod b    { font-size: 84pt; letter-spacing: 2pt; }
     .nuestro { flex: 1; justify-content: flex-end; } .nuestro b { font-size: 20pt; font-weight: 700; color: #000; }
   </style><script>
     // Cada dato parte grande y se achica solo si no cabe a lo ancho de su línea.
