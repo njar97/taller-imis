@@ -278,9 +278,28 @@ function etqRevisarImpresora() {
   return etqImp.enCurso;
 }
 // ── La impresora vista desde lejos ──
-// La compu del taller reporta a la base cada 30 s (tabla etiqueta_impresora_estado).
-// En el celular, o si el ayudante local no contesta, el aviso sale de ahí.
-let etqRem = { fila: null, t: 0, enCurso: false };
+// La compu del taller NO consulta la base a cada rato (3-dic-2026: eso agotó el
+// disco de Supabase). Escucha un «timbrazo» por Realtime (broadcast, no toca la
+// base) y solo entonces reporta su estado (tabla etiqueta_impresora_estado) y
+// toma lo que haya en la cola. Aquí se timbra al abrir esta pantalla, cada
+// minuto mientras está abierta y a la vista, al tocar «Revisar» y al mandar.
+let etqRem = { fila: null, t: 0, enCurso: false, timbre: 0 };
+const ETQ_CANAL = 'etiquetas-taller';
+async function etqTimbrar(motivo, forzar) {
+  if (!forzar && Date.now() - etqRem.timbre < 20000) return;
+  etqRem.timbre = Date.now();
+  try {
+    await fetch(`${SUPA_URL}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPA_KEY },
+      body: JSON.stringify({ messages: [{ topic: ETQ_CANAL, event: 'revisar', payload: { motivo: motivo || '' }, private: false }] }),
+    });
+  } catch (_) { /* sin red: la compu igual revisa sola cada 15 min */ }
+  // La compu contesta en 1-3 s: leer su estado fresco.
+  setTimeout(() => etqLeerRemoto(), 3500);
+}
+// Recién timbrado y la compu todavía no contesta: se muestra «revisando».
+function etqEsperandoTimbre() { return Date.now() - etqRem.timbre < 12000; }
 async function etqLeerRemoto() {
   if (etqRem.enCurso) return;
   etqRem.enCurso = true;
@@ -305,8 +324,9 @@ function etqPuedeMandar() { return etqTieneImpresora() || etqRemotoListo(); }
 // { clase, txt } según lo último que reportó la compu del taller.
 function etqRemotoTexto() {
   const f = etqRem.fila;
-  if (!f) return etqRem.t ? { clase: 'gris', txt: 'La compu del taller todavía no reporta la impresora' } : { clase: 'gris', txt: 'Revisando la impresora del taller…' };
+  if (!f) return etqRem.t && !etqEsperandoTimbre() ? { clase: 'gris', txt: 'La compu del taller todavía no reporta la impresora' } : { clase: 'gris', txt: 'Revisando la impresora del taller…' };
   const seg = Math.max(0, Math.round((Date.now() - new Date(f.actualizado_en).getTime()) / 1000));
+  if (seg > 120 && etqEsperandoTimbre()) return { clase: 'gris', txt: 'Revisando la impresora del taller…' };
   if (seg > 120) {
     const hace = seg < 3600 ? `${Math.round(seg / 60)} min` : seg < 172800 ? `${Math.round(seg / 3600)} h` : `${Math.round(seg / 86400)} días`;
     return { clase: 'gris', txt: `La compu del taller no reporta desde hace ${hace} (apagada o sin internet)` };
@@ -321,6 +341,11 @@ async function etqRevisarAhora() {
   if (etqPuedeTenerImpresora() && await etqRevisarImpresora()) return true;
   if (etqTieneImpresora()) return false;
   await etqLeerRemoto();
+  if (!etqRemotoListo()) {
+    // Reporte viejo: timbrar y esperar la respuesta de la compu (hasta ~8 s).
+    etqTimbrar('antes de mandar', true);
+    for (let i = 0; i < 4 && !etqRemotoListo(); i++) { await new Promise(r => setTimeout(r, 2000)); await etqLeerRemoto(); }
+  }
   return etqRemotoListo();
 }
 function etqMotivoNoLista() {
@@ -340,7 +365,11 @@ function etqFocoHtml() {
   return `<span class="etq-foco ${clase}"><i aria-hidden="true"></i>${etqEsc(txt)}${clase === 'rojo' ? ' · no se manda nada' : ''}</span>
     ${clase === 'rojo' ? '<button type="button" class="etq-chip" onclick="etqRevisarTodo()">Revisar otra vez</button>' : ''}`;
 }
-function etqRevisarTodo() { etqLeerRemoto(); if (etqPuedeTenerImpresora()) etqRevisarImpresora(); }
+function etqRevisarTodo(forzar) {
+  if (!etqTieneImpresora()) etqTimbrar('revisar', forzar !== false);
+  etqLeerRemoto();
+  if (etqPuedeTenerImpresora()) etqRevisarImpresora();
+}
 // Repinta solo el aviso y los botones (sin redibujar la pantalla ni perder lo escrito).
 function etqPintarFoco() {
   const c = document.getElementById('etq-foco');
@@ -351,10 +380,11 @@ function etqPintarFoco() {
   const br = document.getElementById('etq-btn-reponer');
   if (br) br.disabled = mala || !etq.reponer || !etq.reponer.size;
 }
-// Mientras la pantalla de etiquetas está abierta, revisa cada 6 segundos.
+// Mientras la pantalla de etiquetas está abierta, revisa cada 6 segundos
+// (la impresora de este aparato) y timbra a la del taller cada minuto.
 function etqVigilarImpresora() {
   if (etqImp.reloj) return;
-  etqRevisarTodo();
+  etqRevisarTodo(false);
   let vuelta = 0;
   etqImp.reloj = setInterval(() => {
     const v = document.getElementById('view-etiquetas');
@@ -362,6 +392,7 @@ function etqVigilarImpresora() {
     if (document.visibilityState !== 'visible' || etq.ocupado) return;
     vuelta++;
     if (etqPuedeTenerImpresora()) etqRevisarImpresora();
+    if (!etqTieneImpresora() && Date.now() - etqRem.timbre > 60000) etqTimbrar('pantalla abierta');
     if (vuelta % 3 === 0 || !etqTieneImpresora()) { if (Date.now() - etqRem.t > 18000) etqLeerRemoto(); else etqPintarFoco(); }
   }, 6000);
 }
@@ -372,7 +403,8 @@ function etqSinImpresoraHtml() {
   else {
     const f = etqRem.fila;
     const viejo = f && (Date.now() - new Date(f.actualizado_en).getTime()) > 120000;
-    if (!f || viejo) txt = 'No se puede mandar: la <strong>compu del taller</strong> no está reportando (apagada o sin internet).';
+    if ((!f || viejo) && etqEsperandoTimbre()) txt = 'Revisando la impresora del taller…';
+    else if (!f || viejo) txt = 'No se puede mandar: la <strong>compu del taller</strong> no está reportando (apagada o sin internet).';
     else if (f.estado !== 'lista') txt = 'No se puede mandar: ' + etqEsc(f.mensaje || 'la impresora del taller no está lista') + '.';
     else txt = 'Para mandar desde aquí hay que actualizar el ayudante de la <strong>compu del taller</strong>.';
   }
@@ -869,6 +901,7 @@ async function etqMandarCola(fila, nums, impresionId, reintento) {
   }
   try {
     for (const f of filas) await supaFetch('etiqueta_trabajo', 'POST', f);
+    etqTimbrar('trabajo nuevo', true);
   } catch (e) {
     // No quedó en la cola: lo que alcanzó a entrar se cancela y la tanda se anula.
     try { await supaFetch('rpc/etiqueta_trabajo_cancelar', 'POST', { p_impresion: impresionId }); } catch (_) { /* no había nada */ }

@@ -1,10 +1,16 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 4
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 5
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
 #   POST /imprimir  ->  manda etiquetas DIRECTO a la Brother (sin cuadro de imprimir)
 # Además (v4) toma de la base los pedidos mandados desde el celular
 # (cola etiqueta_trabajo) y los imprime, solo si la impresora está lista.
+# v5 (3-dic-2026): ya NO consulta la base cada 4 s (eso agotó el disco de
+# Supabase y botó la app). Escucha un «timbrazo» por Realtime (canal
+# etiquetas-taller, broadcast: no toca la base) que da la app al abrir la
+# pantalla de etiquetas, al tocar «Revisar» y al mandar desde el celular.
+# Solo entonces reporta su estado y toma la cola (y sigue atento 90 s).
+# Respaldo: cada 15 min revisa sola; sin Realtime, cada 2 min.
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
 #        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm).
 # Solo acepta pedidos de la app (origen permitido) y solo imprime si Windows
@@ -17,7 +23,7 @@ param(
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 4
+$Version = 5
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
 $AnchoPx = 382; $AltoPx = 156; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
@@ -140,30 +146,37 @@ Write-Output "Ayudante de etiquetas v$Version escuchando en http://127.0.0.1:$Pu
 $cache = $null; $cacheHora = [datetime]::MinValue
 
 # Reporte a la app (para ver el estado desde el celular): solo si existe el
-# archivo ayudante_token.txt junto a este script. Manda el estado cada 30 s
-# y enseguida cuando cambia.
+# archivo ayudante_token.txt junto a este script. Manda el estado al recibir
+# un timbrazo, cuando cambia mientras está despierto y cada 15 min de respaldo.
 $SupaUrl = 'https://kszdievqesveluzcnzsh.supabase.co/rest/v1/rpc/etiqueta_impresora_reportar'
 $SupaKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtzemRpZXZxZXN2ZWx1emNuenNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ4MTgwMTgsImV4cCI6MjA5MDM5NDAxOH0.r28goEyUxZeKK9j0efu1BXC8ssU9lYxRK7dp3BGix1M'   # llave PÚBLICA de la app (la misma que trae la página)
 $tokenArchivo = Join-Path $PSScriptRoot 'ayudante_token.txt'
 $token = ''; if (Test-Path $tokenArchivo) { $token = (Get-Content $tokenArchivo -Raw).Trim() }
 $repHora = [datetime]::MinValue; $repRevisado = [datetime]::MinValue; $repUltimo = ''
+$RespaldoSeg = 900          # sin timbrazos: reporta y revisa la cola cada 15 min
+$DespiertoSeg = 90          # tras un timbrazo: atento (cola cada 4 s) durante 90 s
+$despiertoHasta = [datetime]::MinValue
+$forzarReporte = $true
+function Test-Despierto { return (Get-Date) -lt $script:despiertoHasta }
 function Send-Reporte {
   if (-not $token -or $SinReporte) { return }
+  if (-not $script:forzarReporte -and -not (Test-Despierto) -and ((Get-Date) - $script:repHora).TotalSeconds -lt $RespaldoSeg) { return }
   if (((Get-Date) - $script:repRevisado).TotalSeconds -lt 5) { return }
   $script:repRevisado = Get-Date
   try {
     $e = Get-EstadoImpresora
     $firma = "$($e.estado)|$($e.trabajos_en_cola)"
-    if ($firma -eq $script:repUltimo -and ((Get-Date) - $script:repHora).TotalSeconds -lt 30) { return }
+    if (-not $script:forzarReporte -and $firma -eq $script:repUltimo -and ((Get-Date) - $script:repHora).TotalSeconds -lt $RespaldoSeg) { return }
     $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version } | ConvertTo-Json -Compress
     Invoke-RestMethod -Uri $SupaUrl -Method Post -TimeoutSec 6 -ContentType 'application/json; charset=utf-8' `
       -Headers @{ apikey = $SupaKey; Authorization = "Bearer $SupaKey" } -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo)) | Out-Null
-    $script:repUltimo = $firma; $script:repHora = Get-Date
-  } catch { $script:repHora = (Get-Date).AddSeconds(-20) }   # falló (sin internet): reintenta en unos segundos
+    $script:repUltimo = $firma; $script:repHora = Get-Date; $script:forzarReporte = $false
+  } catch { $script:repHora = (Get-Date).AddSeconds(30 - $RespaldoSeg) }   # falló (sin internet): reintenta en 30 s
 }
 
-# Cola del celular: cada 4 s, si la impresora está lista, toma un envío,
-# lo imprime y avisa cómo le fue (si falla, la base corrige sola la cuenta).
+# Cola del celular: despierto, cada 4 s; dormido, cada 15 min (2 min sin
+# Realtime). Si la impresora está lista toma un envío, lo imprime y avisa
+# cómo le fue (si falla, la base corrige sola la cuenta).
 $SupaRpc = 'https://kszdievqesveluzcnzsh.supabase.co/rest/v1/rpc/'
 $colaRevisado = [datetime]::MinValue
 function Invoke-Rpc([string]$Funcion, $Cuerpo) {
@@ -173,7 +186,8 @@ function Invoke-Rpc([string]$Funcion, $Cuerpo) {
 }
 function Receive-Cola {
   if (-not $token) { return }
-  if (((Get-Date) - $script:colaRevisado).TotalSeconds -lt 4) { return }
+  $cada = if (Test-Despierto) { 4 } elseif (Test-Aviso) { $RespaldoSeg } else { 120 }
+  if (((Get-Date) - $script:colaRevisado).TotalSeconds -lt $cada) { return }
   $script:colaRevisado = Get-Date
   try {
     $e = Get-EstadoImpresora
@@ -189,10 +203,58 @@ function Receive-Cola {
     catch { Start-Sleep -Seconds 2 }
   }
   $script:cacheHora = [datetime]::MinValue; $script:repUltimo = ''
+  # Imprimió algo: seguir atento por si hay más envíos en la cola.
+  $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg); $script:colaRevisado = [datetime]::MinValue
+}
+
+# ── Timbrazo por Realtime (websocket de Supabase, canal público de broadcast) ──
+$AvisoUri = "wss://kszdievqesveluzcnzsh.supabase.co/realtime/v1/websocket?apikey=$SupaKey&vsn=1.0.0"
+$AvisoCanal = 'realtime:etiquetas-taller'
+$ws = $null; $wsRecibe = $null; $wsBuf = New-Object byte[] 16384; $wsTexto = ''
+$wsLatido = [datetime]::MinValue; $wsIntento = [datetime]::MinValue; $wsRef = 1
+function Test-Aviso { return ($script:ws -and $script:ws.State -eq [System.Net.WebSockets.WebSocketState]::Open) }
+function Send-Ws([string]$Texto) {
+  $b = [Text.Encoding]::UTF8.GetBytes($Texto)
+  $null = $script:ws.SendAsync([ArraySegment[byte]]::new($b), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).Wait(10000)
+}
+function Connect-Aviso {
+  if (-not $token -or (Test-Aviso)) { return }
+  if (((Get-Date) - $script:wsIntento).TotalSeconds -lt 30) { return }   # reintento cada 30 s
+  $script:wsIntento = Get-Date
+  try {
+    if ($script:ws) { $script:ws.Dispose() }
+    $script:ws = New-Object System.Net.WebSockets.ClientWebSocket
+    if (-not $script:ws.ConnectAsync([Uri]$AvisoUri, [Threading.CancellationToken]::None).Wait(15000)) { throw 'no conectó' }
+    Send-Ws ('{"topic":"' + $AvisoCanal + '","event":"phx_join","payload":{"config":{"broadcast":{"self":false,"ack":false},"presence":{"key":""},"private":false}},"ref":"1","join_ref":"1"}')
+    $script:wsRecibe = $null; $script:wsTexto = ''; $script:wsLatido = Get-Date
+    # Recién conectado (o reconectado): pudo perderse un timbrazo.
+    $script:despiertoHasta = (Get-Date).AddSeconds(10); $script:forzarReporte = $true; $script:colaRevisado = [datetime]::MinValue
+  } catch { if ($script:ws) { $script:ws.Dispose() }; $script:ws = $null }
+}
+function Receive-Aviso {
+  if (-not (Test-Aviso)) { Connect-Aviso; return }
+  try {
+    if (((Get-Date) - $script:wsLatido).TotalSeconds -ge 25) {
+      $script:wsRef++; Send-Ws ('{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"' + $script:wsRef + '"}'); $script:wsLatido = Get-Date
+    }
+    for ($i = 0; $i -lt 20; $i++) {
+      if (-not $script:wsRecibe) { $script:wsRecibe = $script:ws.ReceiveAsync([ArraySegment[byte]]::new($script:wsBuf), [Threading.CancellationToken]::None) }
+      if (-not $script:wsRecibe.IsCompleted) { return }
+      $r = $script:wsRecibe.Result; $script:wsRecibe = $null
+      if ($r.MessageType -eq [System.Net.WebSockets.WebSocketMessageType]::Close) { throw 'cerrado' }
+      $script:wsTexto += [Text.Encoding]::UTF8.GetString($script:wsBuf, 0, $r.Count)
+      if (-not $r.EndOfMessage) { continue }
+      $msg = $script:wsTexto; $script:wsTexto = ''
+      if ($msg -match '"event"\s*:\s*"broadcast"' -and $msg -match '"event"\s*:\s*"revisar"') {
+        $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg)
+        $script:forzarReporte = $true; $script:repRevisado = [datetime]::MinValue; $script:colaRevisado = [datetime]::MinValue
+      }
+    }
+  } catch { if ($script:ws) { $script:ws.Dispose() }; $script:ws = $null; $script:wsRecibe = $null }
 }
 
 while ($true) {
-  if (-not $escucha.Pending()) { Send-Reporte; Receive-Cola; Start-Sleep -Milliseconds 150; continue }
+  if (-not $escucha.Pending()) { Receive-Aviso; Send-Reporte; Receive-Cola; Start-Sleep -Milliseconds 150; continue }
   $cliente = $escucha.AcceptTcpClient()
   try {
     $cliente.ReceiveTimeout = 5000; $cliente.SendTimeout = 5000
