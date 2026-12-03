@@ -1,4 +1,4 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 6
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 7
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
@@ -14,6 +14,8 @@
 # v6 (3-dic-2026): también imprime las HOJAS DE CAJA en la Kyocera del taller
 # (cola caja_trabajo: PNG carta acostada de 1650 x 1275 a 150 dpi), a tamaño
 # real como imprimir_exacto.ps1. No depende de que la Brother esté lista.
+# v7 (3-dic-2026): reporta también el estado de la Kyocera, para que la app
+# no deje sacar hojas de caja si está apagada.
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
 #        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm).
 # Solo acepta pedidos de la app (origen permitido) y solo imprime si Windows
@@ -23,11 +25,12 @@ param(
   [int]$Puerto = 17651,
   [string]$Papel = 'RD 51mm x 26mm',
   [string]$Kyocera = '',           # nombre de la Kyocera en Windows; vacío = la busca sola
+  [string]$KyoceraIp = '192.168.1.13',  # se prueba que conteste (puerto 9100) antes de decir «lista»
   [string]$ArchivoPrueba = '',     # solo para pruebas: imprime a un archivo en vez de a la impresora
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 6
+$Version = 7
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
 $AnchoPx = 382; $AltoPx = 156; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
@@ -169,9 +172,11 @@ function Send-Reporte {
   $script:repRevisado = Get-Date
   try {
     $e = Get-EstadoImpresora
-    $firma = "$($e.estado)|$($e.trabajos_en_cola)"
+    $k = Get-Kyocera
+    $kEstado = if ($k.lista) { 'lista' } elseif (-not $k.nombre) { 'no_instalada' } else { 'desconectada' }
+    $firma = "$($e.estado)|$($e.trabajos_en_cola)|$kEstado"
     if (-not $script:forzarReporte -and $firma -eq $script:repUltimo -and ((Get-Date) - $script:repHora).TotalSeconds -lt $RespaldoSeg) { return }
-    $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version } | ConvertTo-Json -Compress
+    $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version; p_kyocera = $kEstado; p_kyocera_mensaje = $k.mensaje } | ConvertTo-Json -Compress
     Invoke-RestMethod -Uri $SupaUrl -Method Post -TimeoutSec 6 -ContentType 'application/json; charset=utf-8' `
       -Headers @{ apikey = $SupaKey; Authorization = "Bearer $SupaKey" } -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo)) | Out-Null
     $script:repUltimo = $firma; $script:repHora = Get-Date; $script:forzarReporte = $false
@@ -190,6 +195,15 @@ function Get-Kyocera {
   if (-not $p) { return @{ nombre = ''; lista = $false; mensaje = 'La Kyocera no está instalada en esta computadora' } }
   $err = [int]$p.DetectedErrorState
   if ($p.WorkOffline -or $err -eq 9) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera está apagada o no se alcanza por la red' } }
+  if ($err -eq 4) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera no tiene papel' } }
+  if ($err -eq 8) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera tiene un atasco' } }
+  if ($err -eq 7) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera tiene una tapa abierta' } }
+  # Windows a veces la da por «lista» estando apagada: se prueba que conteste en la red.
+  if ($KyoceraIp) {
+    $tcp = New-Object Net.Sockets.TcpClient
+    try { $contesta = $tcp.ConnectAsync($KyoceraIp, 9100).Wait(1500) -and $tcp.Connected } catch { $contesta = $false } finally { $tcp.Close() }
+    if (-not $contesta) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera está apagada o no se alcanza por la red' } }
+  }
   return @{ nombre = $p.Name; lista = $true; mensaje = 'Kyocera lista' }
 }
 # Una hoja carta ACOSTADA a tamaño real (279.4 x 215.9 mm), sin «ajustar a la página».

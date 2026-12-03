@@ -1063,6 +1063,11 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-btn-caja { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 0; border-radius: 10px; padding: 10px 14px; min-height: 48px; font: inherit; font-weight: 700; background: var(--azul); color: white; cursor: pointer; text-align: left; }
 .etq-btn-caja small { font-weight: 400; opacity: .85; }
 .etq-btn-caja.sec { background: white; color: var(--azul); border: 1px solid var(--azul2); }
+.etq-btn-caja:disabled, .etq-caja-acc button:disabled { opacity: .45; cursor: not-allowed; }
+.etq-kyo { margin: 6px 0; padding: 8px 10px; border-radius: 8px; font-weight: 700; font-size: .95em; }
+.etq-kyo.verde { background: #e7f6ea; color: #1b6b2c; }
+.etq-kyo.rojo { background: #fde8e8; color: #a11b1b; }
+.etq-kyo.gris { background: #f1f1f1; color: #555; }
 .etq-caja-lista { margin-top: 4px; }
 .etq-caja-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #EEF1F5; font-size: 13px; }
 .etq-caja-acc { display: flex; gap: 12px; }
