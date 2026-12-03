@@ -1,4 +1,4 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 5
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 6
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
@@ -11,6 +11,9 @@
 # pantalla de etiquetas, al tocar «Revisar» y al mandar desde el celular.
 # Solo entonces reporta su estado y toma la cola (y sigue atento 90 s).
 # Respaldo: cada 15 min revisa sola; sin Realtime, cada 2 min.
+# v6 (3-dic-2026): también imprime las HOJAS DE CAJA en la Kyocera del taller
+# (cola caja_trabajo: PNG carta acostada de 1650 x 1275 a 150 dpi), a tamaño
+# real como imprimir_exacto.ps1. No depende de que la Brother esté lista.
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
 #        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm).
 # Solo acepta pedidos de la app (origen permitido) y solo imprime si Windows
@@ -19,11 +22,12 @@ param(
   [string]$Impresora = 'Brother TD-4210D',
   [int]$Puerto = 17651,
   [string]$Papel = 'RD 51mm x 26mm',
+  [string]$Kyocera = '',           # nombre de la Kyocera en Windows; vacío = la busca sola
   [string]$ArchivoPrueba = '',     # solo para pruebas: imprime a un archivo en vez de a la impresora
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 5
+$Version = 6
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
 $AnchoPx = 382; $AltoPx = 156; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
@@ -46,7 +50,7 @@ function Get-EstadoImpresora {
   elseif ($err -eq 8) { $estado = 'error'; $mensaje = 'La impresora tiene un atasco' }
   elseif ($conError.Count -gt 0 -or ([int]$p.PrinterState -band 2) -ne 0) { $estado = 'error'; $mensaje = 'La impresora tiene un error: revise el rollo y la cola de impresión' }
   return @{
-    version = $Version; imprime = $true
+    version = $Version; imprime = $true; kyocera = (Get-Kyocera)
     impresora = $Impresora; estado = $estado; lista = ($estado -eq 'lista'); mensaje = $mensaje
     trabajos_en_cola = $trabajos.Count; trabajos_con_error = $conError.Count
     detalle = @{ WorkOffline = [bool]$p.WorkOffline; PrinterState = [int]$p.PrinterState; PrinterStatus = [int]$p.PrinterStatus; DetectedErrorState = $err; ExtendedPrinterStatus = [int]$p.ExtendedPrinterStatus }
@@ -177,6 +181,48 @@ function Send-Reporte {
 # Cola del celular: despierto, cada 4 s; dormido, cada 15 min (2 min sin
 # Realtime). Si la impresora está lista toma un envío, lo imprime y avisa
 # cómo le fue (si falla, la base corrige sola la cuenta).
+# ── Kyocera (hojas de caja) ──
+function Get-Kyocera {
+  $todas = @(Get-CimInstance Win32_Printer -ErrorAction SilentlyContinue)
+  $p = $null
+  if ($Kyocera) { $p = $todas | Where-Object { $_.Name -eq $Kyocera } | Select-Object -First 1 }
+  else { $p = $todas | Where-Object { $_.Name -match 'Kyocera|M2540' -or $_.DriverName -match 'Kyocera' } | Select-Object -First 1 }
+  if (-not $p) { return @{ nombre = ''; lista = $false; mensaje = 'La Kyocera no está instalada en esta computadora' } }
+  $err = [int]$p.DetectedErrorState
+  if ($p.WorkOffline -or $err -eq 9) { return @{ nombre = $p.Name; lista = $false; mensaje = 'La Kyocera está apagada o no se alcanza por la red' } }
+  return @{ nombre = $p.Name; lista = $true; mensaje = 'Kyocera lista' }
+}
+# Una hoja carta ACOSTADA a tamaño real (279.4 x 215.9 mm), sin «ajustar a la página».
+function Send-HojaKyocera([string]$B64, [string]$Nombre, [string]$ImpKyo) {
+  $ms = New-Object IO.MemoryStream(, [Convert]::FromBase64String($B64))
+  $img = [System.Drawing.Image]::FromStream($ms)
+  try {
+    if ($img.Width -ne 1650 -or $img.Height -ne 1275) { throw 'La imagen no es una hoja de caja (1650 x 1275)' }
+    $doc = New-Object System.Drawing.Printing.PrintDocument
+    $doc.PrinterSettings.PrinterName = $ImpKyo
+    if (-not $doc.PrinterSettings.IsValid) { throw "No se encontró la impresora $ImpKyo" }
+    foreach ($ps in $doc.PrinterSettings.PaperSizes) { if ($ps.Kind -eq [System.Drawing.Printing.PaperKind]::Letter) { $doc.DefaultPageSettings.PaperSize = $ps } }
+    $doc.PrinterSettings.Duplex = [System.Drawing.Printing.Duplex]::Simplex
+    $doc.DefaultPageSettings.Landscape = $true
+    $doc.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)
+    $doc.OriginAtMargins = $false
+    $doc.DocumentName = $Nombre
+    $doc.PrintController = New-Object System.Drawing.Printing.StandardPrintController
+    if ($ArchivoPrueba) { $doc.PrinterSettings.PrintToFile = $true; $doc.PrinterSettings.PrintFileName = ($ArchivoPrueba + '.kyocera') }
+    $script:hojaKyo = $img
+    $doc.add_PrintPage({
+      param($s, $e)
+      $g = $e.Graphics; $g.PageUnit = [System.Drawing.GraphicsUnit]::Millimeter
+      $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+      $hx = $e.PageSettings.HardMarginX * 0.254; $hy = $e.PageSettings.HardMarginY * 0.254
+      $g.DrawImage($script:hojaKyo, (New-Object System.Drawing.RectangleF((-$hx), (-$hy), 279.4, 215.9)))
+      $e.HasMorePages = $false
+    })
+    $doc.Print()
+    $doc.Dispose()
+  } finally { $img.Dispose(); $ms.Dispose() }
+}
+
 $SupaRpc = 'https://kszdievqesveluzcnzsh.supabase.co/rest/v1/rpc/'
 $colaRevisado = [datetime]::MinValue
 function Invoke-Rpc([string]$Funcion, $Cuerpo) {
@@ -189,6 +235,7 @@ function Receive-Cola {
   $cada = if (Test-Despierto) { 4 } elseif (Test-Aviso) { $RespaldoSeg } else { 120 }
   if (((Get-Date) - $script:colaRevisado).TotalSeconds -lt $cada) { return }
   $script:colaRevisado = Get-Date
+  Receive-ColaCajas
   try {
     $e = Get-EstadoImpresora
     if (-not $ArchivoPrueba -and -not $e.lista) { return }
@@ -205,6 +252,26 @@ function Receive-Cola {
   $script:cacheHora = [datetime]::MinValue; $script:repUltimo = ''
   # Imprimió algo: seguir atento por si hay más envíos en la cola.
   $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg); $script:colaRevisado = [datetime]::MinValue
+}
+
+# Hojas de caja: de a una, mientras haya y la Kyocera esté lista.
+function Receive-ColaCajas {
+  for ($vuelta = 0; $vuelta -lt 20; $vuelta++) {
+    try {
+      $k = Get-Kyocera
+      if (-not $ArchivoPrueba -and -not $k.lista) { return }
+      $t = Invoke-Rpc 'caja_trabajo_tomar' @{ p_token = $token }
+      if (-not $t -or -not $t.id) { return }
+    } catch { return }
+    $ok = $true; $msg = 'Impresa en ' + $k.nombre
+    try { Send-HojaKyocera "$($t.png)" "$($t.nombre)" $k.nombre }
+    catch { $ok = $false; $msg = $_.Exception.Message }
+    for ($i = 0; $i -lt 3; $i++) {
+      try { Invoke-Rpc 'caja_trabajo_terminar' @{ p_token = $token; p_id = "$($t.id)"; p_ok = $ok; p_mensaje = $msg } | Out-Null; break }
+      catch { Start-Sleep -Seconds 2 }
+    }
+    $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg)
+  }
 }
 
 # ── Timbrazo por Realtime (websocket de Supabase, canal público de broadcast) ──
