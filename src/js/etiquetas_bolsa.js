@@ -673,7 +673,7 @@ function etqCajaImprimir(w, f, cajas) {
   if (!w) return;
   w.document.open(); w.document.write(etqCajaHojaHtml(f, cajas)); w.document.close();
   w.focus();
-  setTimeout(() => { try { w.print(); } catch (_) { /* el usuario imprime a mano */ } }, 400);
+  setTimeout(() => { try { w.print(); } catch (_) { /* el usuario imprime a mano */ } }, 900);
 }
 async function etqCajaSacar(cajas, incompleta) {
   const f = etqFila(); const n = etq.cajaCfg || ETQ_CAJA_BOLSAS;
@@ -725,53 +725,77 @@ function etqCajaHojaHtml(f, cajas) {
     return `
     <section class="h">
       <div class="f1">
-        <div><small>PROVEEDOR</small><b class="prov">${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
-        <div class="der"><small>CÓDIGO</small><b class="cod">${etqEsc(p.codigo_mined || '')}</b></div>
+        <div class="c aj"><small>PROVEEDOR</small><b class="prov">${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
+        <div class="c der"><small>CÓDIGO</small><b class="cod">${etqEsc(p.codigo_mined || '')}</b></div>
       </div>
       <div class="f2">
-        <div><small>CAJA</small><b class="caja">#${c.numero}</b>${c.total_cajas ? `<span class="de">de ${c.total_cajas}</span>` : ''}</div>
-        <div class="prenda"><small>PRENDA</small><b>${etqEsc(f.prenda)}</b><b class="color">${etqEsc(f.color)}</b></div>
-        <div class="der"><small>TALLA</small><b class="talla">${etqEsc(f.talla)}</b></div>
+        <div class="c"><small>CAJA</small><b class="caja">#${c.numero}</b>${c.total_cajas ? `<span class="de">de ${c.total_cajas}</span>` : ''}</div>
+        <div class="c aj prenda"><small>PRENDA</small><b>${etqEsc(f.prenda)}</b><b class="color">${etqEsc(f.color)}</b></div>
+        <div class="c der"><small>TALLA</small><b class="talla">${etqEsc(f.talla)}</b></div>
       </div>
       <div class="f3">
-        <div class="cant"><small>CANTIDAD</small><div><b class="num">${prendas}</b><b class="uni">UNIDADES</b></div></div>
-        <div class="bol"><small>BOLSAS</small><b class="num2">${bolsas}</b><span>${impar ? 'de 2 c/u (la última lleva 1)' : 'de 2 c/u'}</span></div>
+        <div class="c aj cant"><small>CANTIDAD</small><div><b class="num">${prendas}</b><b class="uni">UNIDADES</b></div></div>
+        <div class="c aj bol"><small>BOLSAS</small><b class="num2">${bolsas}</b><span>${impar ? 'de 2 c/u (la última lleva 1)' : 'de 2 c/u'}</span></div>
       </div>
-      <div class="f4"><small>N.º DE BOLSAS</small><b>${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+      <div class="c aj f4"><small>N.º DE BOLSAS</small><b>${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
     </section>`;
   }).join('');
+  // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
+  // un ajuste al abrir la hoja lo achica solo si se sale de su recuadro.
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Caja ${etqEsc(f.prenda)} ${etqEsc(f.talla)}</title><style>
-    @page { size: letter landscape; margin: 12.7mm; }
+    @page { size: letter landscape; margin: 10mm; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; }
-    .h { height: 189mm; border: 1.4mm solid #000; display: flex; flex-direction: column; break-after: page; page-break-after: always; }
+    .h { width: 259mm; height: 195mm; border: 1.6mm solid #000; display: flex; flex-direction: column; overflow: hidden; break-after: page; page-break-after: always; }
     .h:last-child { break-after: auto; page-break-after: auto; }
-    small { display: block; font-size: 16pt; font-weight: 400; }
-    b { display: block; font-weight: 700; line-height: 1; }
-    .f1, .f2, .f3, .f4 { display: flex; justify-content: space-between; padding: 3mm 6mm; }
-    .f1 { border-bottom: .7mm solid #000; }
-    .f1 .prov { font-size: 26pt; margin-top: 1mm; }
-    .f1 .cod { font-size: 30pt; margin-top: 1mm; }
+    small { display: block; font-size: 17pt; font-weight: 400; }
+    b { display: block; font-weight: 700; line-height: .92; white-space: nowrap; }
+    .f1, .f2, .f3, .f4 { display: flex; justify-content: space-between; padding: 2mm 5mm; gap: 5mm; }
+    .f1 > div, .f2 > div { min-width: 0; }
+    .f1 { border-bottom: .8mm solid #000; }
+    .f1 > div:first-child { flex: 1; }
+    .f1 .prov { font-size: 40pt; margin-top: 1mm; }
+    .f1 .cod { font-size: 48pt; margin-top: 1mm; }
     .der { text-align: right; }
-    .f2 { border-bottom: .7mm solid #000; align-items: flex-start; }
-    .f2 .caja { font-size: 104pt; }
-    .f2 .de { font-size: 18pt; font-weight: 700; }
-    .f2 .prenda { flex: 1; padding-left: 14mm; padding-top: 4mm; }
-    .f2 .prenda b { font-size: 44pt; }
-    .f2 .prenda .color { font-size: 38pt; margin-top: 2mm; }
-    .f2 .talla { font-size: 104pt; }
-    .f3 { flex: 1; padding: 0; border-bottom: .7mm solid #000; }
-    .f3 .cant { flex: 1; padding: 3mm 6mm; display: flex; flex-direction: column; justify-content: space-between; }
-    .f3 .cant div { display: flex; align-items: baseline; gap: 6mm; }
-    .f3 .num { font-size: 130pt; }
-    .f3 .uni { font-size: 34pt; }
-    .f3 .bol { width: 62mm; border-left: .7mm solid #000; padding: 3mm 4mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; }
-    .f3 .num2 { font-size: 70pt; }
-    .f3 .bol span { font-size: 14pt; }
-    .f4 { align-items: baseline; gap: 6mm; justify-content: flex-start; }
-    .f4 small { font-size: 16pt; }
-    .f4 b { font-size: 26pt; }
-  </style></head><body>${hojas}</body></html>`;
+    .f2 { border-bottom: .8mm solid #000; align-items: stretch; }
+    .f2 .caja { font-size: 140pt; }
+    .f2 .de { font-size: 26pt; font-weight: 700; display: block; }
+    .f2 .prenda { flex: 1; padding-top: 3mm; }
+    .f2 .prenda b { font-size: 80pt; }
+    .f2 .prenda .color { font-size: 70pt; margin-top: 3mm; }
+    .f2 .talla { font-size: 140pt; }
+    .f3 { flex: 1; padding: 0; border-bottom: .8mm solid #000; min-height: 0; }
+    .f3 .cant { flex: 1; min-width: 0; padding: 2mm 5mm; display: flex; flex-direction: column; justify-content: space-between; }
+    .f3 .cant div { display: flex; align-items: baseline; gap: 5mm; }
+    .f3 .num { font-size: 150pt; }
+    .f3 .uni { font-size: 44pt; }
+    .f3 .bol { width: 72mm; border-left: .8mm solid #000; padding: 2mm 3mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .f3 .num2 { font-size: 130pt; }
+    .f3 .bol span { font-size: 16pt; }
+    .f4 { align-items: baseline; justify-content: flex-start; }
+    .f4 b { font-size: 46pt; }
+    /* Filas de alto fijo; cada recuadro (.c) recorta y el ajuste achica lo que no cabe. */
+    .f1 { height: 27mm; } .f2 { height: 70mm; } .f4 { height: 21mm; }
+    .c { overflow: hidden; }
+    .f2 .prenda b { white-space: normal; }
+  </style><script>
+    // Los tamaños ya caben a lo alto. Aquí solo se achica a lo ancho lo que no
+    // cabe (nombres largos) y, en PRENDA, todo parejo si al partirse no cabe de alto.
+    function tam(e) { return parseFloat(getComputedStyle(e).fontSize); }
+    function cabe() {
+      // Solo recuadros de ancho fijo (.aj): caja, talla y código miden lo que su texto.
+      document.querySelectorAll('.aj').forEach(c => {
+        c.querySelectorAll('b').forEach(e => {
+          for (let n = 0; n < 80 && e.scrollWidth > e.clientWidth + 1; n++) e.style.fontSize = (tam(e) * 0.96) + 'px';
+        });
+        if (c.classList.contains('prenda')) {
+          const textos = [...c.querySelectorAll('b')];
+          for (let n = 0; n < 80 && c.scrollHeight > c.clientHeight + 1; n++) textos.forEach(e => { e.style.fontSize = (tam(e) * 0.96) + 'px'; });
+        }
+      });
+    }
+    window.addEventListener('load', cabe);
+  </script></head><body>${hojas}</body></html>`;
 }
 
 // Reponer: se tocan los números ya impresos.
