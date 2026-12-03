@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-03 15:29 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-03 15:30 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1218,7 +1218,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 3-dic · 3:29 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 3-dic · 3:30 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -28030,7 +28030,8 @@ async function etqCajaBorrar(id, numero) {
   finally { etq.ocupado = false; etqRender(); }
 }
 // Una hoja carta ACOSTADA por caja, una línea por dato (Javier 3-dic): prenda,
-// talla, cantidad, proveedor, código y una línea chica de control nuestro. Base: hoja_caja.py (v2, 27-nov,
+// talla, cantidad, proveedor, código y una línea chica de control nuestro.
+// Sin «de N» cajas: el total no se puede saber de antemano (Javier, 3-dic). Base: hoja_caja.py (v2, 27-nov,
 // el que se le hizo a Nelson) + «de N» y el rango de n.º de bolsas.
 function etqCajaHojaHtml(f, cajas) {
   const p = etq.provs.find(x => x.id === f.proveedor_id) || {};
@@ -28043,7 +28044,7 @@ function etqCajaHojaHtml(f, cajas) {
       <div class="r cant"><b>${prendas} UNIDADES</b></div>
       <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
       <div class="r cod"><b>${etqEsc(p.codigo_mined || '')}</b></div>
-      <div class="r nuestro"><b>Caja #${c.numero}${c.total_cajas ? ` de ${c.total_cajas}` : ''} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''} · N.º ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+      <div class="r nuestro"><b>Caja #${c.numero} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''} · N.º ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
     </section>`;
   }).join('');
   // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
@@ -28587,7 +28588,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261203-152916';
+  window.APP_BUILD = 'v20261203-153047';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
