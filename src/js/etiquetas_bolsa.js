@@ -293,7 +293,7 @@ function etqRevisarImpresora() {
 // base) y solo entonces reporta su estado (tabla etiqueta_impresora_estado) y
 // toma lo que haya en la cola. Aquí se timbra al abrir esta pantalla, cada
 // minuto mientras está abierta y a la vista, al tocar «Revisar» y al mandar.
-let etqRem = { fila: null, t: 0, enCurso: false, timbre: 0 };
+let etqRem = { fila: null, kyo: null, t: 0, enCurso: false, timbre: 0 };
 const ETQ_CANAL = 'etiquetas-taller';
 async function etqTimbrar(motivo, forzar) {
   if (!forzar && Date.now() - etqRem.timbre < 20000) return;
@@ -313,13 +313,15 @@ function etqEsperandoTimbre() { return Date.now() - etqRem.timbre < 12000; }
 async function etqLeerRemoto() {
   if (etqRem.enCurso) return;
   etqRem.enCurso = true;
-  const antes = etqPuedeMandar();
+  const antes = etqPuedeMandar(), kAntes = etqKyoTexto().txt;
   try {
-    const r = await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=eq.brother&select=estado,mensaje,trabajos_en_cola,actualizado_en,version');
-    etqRem.fila = r[0] || null; etqRem.t = Date.now();
+    const r = await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=in.(brother,kyocera)&select=id,estado,mensaje,trabajos_en_cola,actualizado_en,version');
+    etqRem.fila = r.find(x => x.id === 'brother') || null;
+    etqRem.kyo = r.find(x => x.id === 'kyocera') || null;
+    etqRem.t = Date.now();
   } catch (_) { /* sin red: se queda con lo último */ }
   finally { etqRem.enCurso = false; }
-  if (etqPuedeMandar() !== antes && !etq.ocupado && !etq.reponer) etqRender();
+  if ((etqPuedeMandar() !== antes || etqKyoTexto().txt !== kAntes) && !etq.ocupado && !etq.reponer) etqRender();
   else etqPintarFoco();
 }
 // La compu del taller reporta hace menos de 2 min, la impresora está lista y
@@ -328,6 +330,27 @@ function etqRemotoListo() {
   const f = etqRem.fila;
   if (!f || f.estado !== 'lista' || (Number(f.version) || 0) < 4) return false;
   return (Date.now() - new Date(f.actualizado_en).getTime()) <= 120000;
+}
+// Kyocera del taller (hojas de caja): la reporta el ayudante v7 junto con la Brother.
+// Lista = reportó hace menos de 2 min que contesta en la red.
+function etqKyoLista() {
+  const k = etqRem.kyo;
+  return !!k && k.estado === 'lista' && (Date.now() - new Date(k.actualizado_en).getTime()) <= 120000;
+}
+function etqKyoTexto() {
+  const k = etqRem.kyo;
+  if (!k) return etqRem.t && !etqEsperandoTimbre() ? { clase: 'gris', txt: 'Kyocera del taller: la compu del taller todavía no la reporta' } : { clase: 'gris', txt: 'Revisando la Kyocera del taller…' };
+  const seg = Math.max(0, Math.round((Date.now() - new Date(k.actualizado_en).getTime()) / 1000));
+  if (seg > 120) return etqEsperandoTimbre() ? { clase: 'gris', txt: 'Revisando la Kyocera del taller…' } : { clase: 'gris', txt: 'Kyocera: la compu del taller no reporta (apagada o sin internet). No se puede mandar.' };
+  if (k.estado === 'lista') return { clase: 'verde', txt: k.trabajos_en_cola > 0 ? 'Kyocera del taller: imprimiendo…' : 'Kyocera del taller: encendida y lista' };
+  return { clase: 'rojo', txt: 'Kyocera: ' + (k.mensaje || 'no está lista') + '. No se puede mandar.' };
+}
+// Revisión fresca antes de mandar una hoja: timbra y espera hasta ~8 s.
+async function etqKyoRevisar() {
+  if (etqKyoLista()) return true;
+  etqTimbrar('revisar kyocera', true);
+  for (let i = 0; i < 4 && !etqKyoLista(); i++) { await new Promise(r => setTimeout(r, 2000)); await etqLeerRemoto(); }
+  return etqKyoLista();
 }
 // ¿Este aparato puede mandar a imprimir? Directo (compu del taller) o por la cola.
 function etqPuedeMandar() { return etqTieneImpresora() || etqRemotoListo(); }
@@ -402,7 +425,8 @@ function etqVigilarImpresora() {
     if (document.visibilityState !== 'visible' || etq.ocupado) return;
     vuelta++;
     if (etqPuedeTenerImpresora()) etqRevisarImpresora();
-    if (!etqTieneImpresora() && Date.now() - etqRem.timbre > 60000) etqTimbrar('pantalla abierta');
+    // Sin Brother aquí, o con una prenda abierta (hojas de caja: hay que saber de la Kyocera).
+    if ((!etqTieneImpresora() || etqFila()) && Date.now() - etqRem.timbre > 60000) etqTimbrar('pantalla abierta');
     if (vuelta % 3 === 0 || !etqTieneImpresora()) { if (Date.now() - etqRem.t > 18000) etqLeerRemoto(); else etqPintarFoco(); }
   }, 6000);
 }
@@ -622,16 +646,16 @@ function etqCajasHtml(f) {
   } else {
     const d = enCaja + 1;
     acciones = `<div class="etq-caja-botones">
-      ${completas >= 1 ? `<button type="button" class="etq-btn-caja" onclick="etqCajaSacar(1, false)">${etqIco('imprimir')} Sacar 1 caja <small>bolsas ${etqCtl(d)}–${etqCtl(d + n - 1)}</small></button>` : ''}
-      ${completas >= 2 ? `<button type="button" class="etq-btn-caja sec" onclick="etqCajaSacar(${completas}, false)">${etqIco('imprimir')} Sacar las ${completas} cajas completas <small>bolsas ${etqCtl(d)}–${etqCtl(d + completas * n - 1)}</small></button>` : ''}
-      ${libres % n && completas === 0 ? `<button type="button" class="etq-btn-caja sec" onclick="etqCajaSacar(1, true)">${etqIco('imprimir')} Caja con las ${libres} que hay <small>bolsas ${etqCtl(d)}–${etqCtl(f.ultimo)}${f.ultimo < f.bolsas ? ' · faltan etiquetas para llenarla' : ''}</small></button>` : ''}
+      ${completas >= 1 ? `<button type="button" ${etqKyoLista() && !etq.ocupado ? '' : 'disabled'} class="etq-btn-caja" onclick="etqCajaSacar(1, false)">${etqIco('imprimir')} Sacar 1 caja <small>bolsas ${etqCtl(d)}–${etqCtl(d + n - 1)}</small></button>` : ''}
+      ${completas >= 2 ? `<button type="button" ${etqKyoLista() && !etq.ocupado ? '' : 'disabled'} class="etq-btn-caja sec" onclick="etqCajaSacar(${completas}, false)">${etqIco('imprimir')} Sacar las ${completas} cajas completas <small>bolsas ${etqCtl(d)}–${etqCtl(d + completas * n - 1)}</small></button>` : ''}
+      ${libres % n && completas === 0 ? `<button type="button" ${etqKyoLista() && !etq.ocupado ? '' : 'disabled'} class="etq-btn-caja sec" onclick="etqCajaSacar(1, true)">${etqIco('imprimir')} Caja con las ${libres} que hay <small>bolsas ${etqCtl(d)}–${etqCtl(f.ultimo)}${f.ultimo < f.bolsas ? ' · faltan etiquetas para llenarla' : ''}</small></button>` : ''}
     </div>`;
   }
   const lista = etq.verCajas && etq.cajas.length ? `<div class="etq-caja-lista">${etq.cajas.map((c, i) => `
       <div class="etq-caja-fila">
         <span><strong>Caja ${c.numero}</strong> · bolsas ${etqCtl(c.desde)}–${etqCtl(c.hasta)} · ${etqNum(etqPrendasCaja(f, c))} prendas${c.veces > 1 ? ` · sacada ${c.veces} veces` : ''}</span>
         <span class="etq-caja-acc">
-          <button type="button" onclick="etqCajaOtraVez('${c.id}')">Volver a sacar</button>
+          <button type="button" ${etqKyoLista() && !etq.ocupado ? '' : 'disabled title="La Kyocera del taller no está lista"'} onclick="etqCajaOtraVez('${c.id}')">Volver a sacar</button>
           <button type="button" onclick="etqCajaAqui('${c.id}')" title="Abre la hoja en este aparato para imprimirla aquí">Imprimir aquí</button>
           ${i === 0 ? `<button type="button" class="rojo" onclick="etqCajaBorrar('${c.id}', ${c.numero})">Borrar</button>` : ''}
         </span>
@@ -639,6 +663,7 @@ function etqCajasHtml(f) {
   return `
     <div class="etq-cajas">
       <div class="etq-cajas-tit">${etqIco('lista')} Hojas de caja <small>(salen en la Kyocera del taller, hoja carta)</small></div>
+      <div class="etq-kyo ${etqKyoTexto().clase}">🖨 ${etqEsc(etqKyoTexto().txt)}</div>
       ${etqCajaColaHtml()}
       <div class="etq-linea"><span><strong>${etqNum(etq.cajas.length)}</strong> cajas · bolsas en caja <strong>${etqNum(enCaja)}</strong> de ${etqNum(f.ultimo)} etiquetadas · sin caja <strong class="falta">${etqNum(libres)}</strong></span></div>
       <label class="etq-caja-cant">Bolsas por caja
@@ -680,7 +705,12 @@ function etqCajaImprimir(w, f, cajas) {
 async function etqCajaSacar(cajas, incompleta) {
   const f = etqFila(); const n = etq.cajaCfg || ETQ_CAJA_BOLSAS;
   if (!f || etq.ocupado) return;
-  etq.ocupado = true;
+  etq.ocupado = true; etqRender();
+  if (!await etqKyoRevisar()) {
+    etq.ocupado = false; etqRender();
+    showToast(etqKyoTexto().txt + ' Encienda la Kyocera y vuelva a intentar: no se anotó ninguna caja.', 'warn', 9000);
+    return;
+  }
   let nuevas = [];
   try {
     const r = await supaFetch('rpc/etiqueta_caja_sacar', 'POST', { ...etqCajaParams(f), p_bolsas: n, p_cajas: cajas, p_incompleta: !!incompleta });
@@ -698,7 +728,12 @@ async function etqCajaSacar(cajas, incompleta) {
 async function etqCajaOtraVez(id) {
   const f = etqFila();
   if (!f || etq.ocupado) return;
-  etq.ocupado = true;
+  etq.ocupado = true; etqRender();
+  if (!await etqKyoRevisar()) {
+    etq.ocupado = false; etqRender();
+    showToast(etqKyoTexto().txt + ' Encienda la Kyocera y vuelva a intentar.', 'warn', 9000);
+    return;
+  }
   try {
     const c = await supaFetch('rpc/etiqueta_caja_reimprimir', 'POST', { p_id: id });
     await etqCajaMandarTaller(f, [c]);
