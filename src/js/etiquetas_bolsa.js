@@ -718,7 +718,7 @@ async function etqCajaBorrar(id, numero) {
 }
 // Una hoja carta ACOSTADA por caja, una línea por dato (Javier 3-dic): prenda,
 // talla, cantidad, proveedor, código y una línea chica de control nuestro.
-// Sin «de N» cajas: el total no se puede saber de antemano (Javier, 3-dic). Base: hoja_caja.py (v2, 27-nov,
+// Sin «de N» cajas ni el rango de n.º de bolsas (Javier, 3-dic); el rango queda en la app. Base: hoja_caja.py (v2, 27-nov,
 // el que se le hizo a Nelson) + «de N» y el rango de n.º de bolsas.
 function etqCajaHojaHtml(f, cajas) {
   const p = etq.provs.find(x => x.id === f.proveedor_id) || {};
@@ -731,7 +731,7 @@ function etqCajaHojaHtml(f, cajas) {
       <div class="r cant"><b>${prendas} UNIDADES</b></div>
       <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
       <div class="r cod"><b>${etqEsc(p.codigo_mined || '')}</b></div>
-      <div class="r nuestro"><b>Caja #${c.numero} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''} · N.º ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+      <div class="r nuestro"><b>Caja #${c.numero} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''}</b></div>
     </section>`;
   }).join('');
   // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
