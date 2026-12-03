@@ -766,7 +766,7 @@ function etqCajaHojaHtml(f, cajas) {
       });
     }
     window.addEventListener('load', cabe);
-  </script></head><body>${hojas}</body></html>`;
+  <\/script></head><body>${hojas}</body></html>`;
 }
 
 // Reponer: se tocan los números ya impresos.
