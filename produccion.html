@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-03 14:59 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-03 15:12 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1075,6 +1075,23 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-foco.rojo { color: #B42318; font-size: 14px; } .etq-foco.rojo i { background: #D92D20; }
 .etq-enlaces button:disabled, .etq-pie button:disabled { color: #AEB8C2; cursor: default; }
 
+/* Hojas de caja (v3.67) */
+.etq-cajas { margin-top: 16px; padding-top: 12px; border-top: 1px solid #E1E7EE; }
+.etq-cajas-tit { font-weight: 700; color: #1B2733; display: flex; align-items: center; gap: 6px; }
+.etq-cajas-tit small { font-weight: 400; color: #778; }
+.etq-caja-cant { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #445; margin: 4px 0 8px; }
+.etq-caja-cant input { width: 76px; height: 40px; text-align: center; font-size: 18px !important; font-weight: 700; padding: 2px; border-radius: 8px; }
+.etq-caja-nota { font-size: 13px; color: #667; padding: 4px 0 8px; }
+.etq-caja-botones { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.etq-btn-caja { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 0; border-radius: 10px; padding: 10px 14px; min-height: 48px; font: inherit; font-weight: 700; background: var(--azul); color: white; cursor: pointer; text-align: left; }
+.etq-btn-caja small { font-weight: 400; opacity: .85; }
+.etq-btn-caja.sec { background: white; color: var(--azul); border: 1px solid var(--azul2); }
+.etq-caja-lista { margin-top: 4px; }
+.etq-caja-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #EEF1F5; font-size: 13px; }
+.etq-caja-acc { display: flex; gap: 12px; }
+.etq-caja-acc button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--azul2); min-height: 36px; padding: 0; cursor: pointer; }
+.etq-caja-acc button.rojo { color: #B42318; }
+
 </style>
 </head>
 
@@ -1201,7 +1218,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 3-dic · 2:59 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 3-dic · 3:12 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -27324,6 +27341,10 @@ let etq = {
   abierta: null,      // prenda desplegada en la lista (una a la vez)
   cola: null,         // lo mandado al taller desde aquí: { impresion, estado, total, listos, fin }
   ocupado: false,
+  anio: null,         // año de la temporada (sale en la hoja de caja)
+  cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
+  cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
+  verCajas: false,
 };
 
 function etqOrdenEmp(cod) { const i = ETQ_ORDEN_EMP.indexOf(cod); return i < 0 ? 99 : i; }
@@ -27445,6 +27466,7 @@ async function initEtiquetasBolsa() {
     if (!etq.temporadaId) {
       const t = await supaFetch('temporada', 'GET', null, '?estado=eq.activa&select=id,anio&order=anio.desc&limit=1');
       etq.temporadaId = t[0] ? t[0].id : null;
+      etq.anio = t[0] ? t[0].anio : null;
     }
     if (!etq.temporadaId) { cont.innerHTML = '<div class="alert alert-error">No hay una temporada activa.</div>'; return; }
     await etqCargar();
@@ -27474,11 +27496,16 @@ async function etqCargar() {
 
 async function etqCargarHistorial() {
   const f = etqFila();
-  if (!f) { etq.hist = []; return; }
-  etq.hist = await supaFetch('etiqueta_bolsa_impresion', 'GET', null,
-    `?temporada_id=eq.${etq.temporadaId}&proveedor_id=eq.${f.proveedor_id}` +
-    `&prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}` +
-    '&order=creado_en.desc&limit=200');
+  if (!f) { etq.hist = []; etq.cajas = []; etq.cajaCfg = null; return; }
+  const filtro = `?temporada_id=eq.${etq.temporadaId}&proveedor_id=eq.${f.proveedor_id}` +
+    `&prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}`;
+  const [hist, cajas, cfg] = await Promise.all([
+    supaFetch('etiqueta_bolsa_impresion', 'GET', null, filtro + '&order=creado_en.desc&limit=200'),
+    supaFetch('etiqueta_caja', 'GET', null, filtro + '&anulada=eq.false&order=numero.desc&limit=500').catch(() => []),
+    supaFetch('etiqueta_caja_config', 'GET', null, filtro + '&select=bolsas_por_caja').catch(() => []),
+  ]);
+  etq.hist = hist; etq.cajas = cajas;
+  etq.cajaCfg = cfg[0] ? cfg[0].bolsas_por_caja : null;
 }
 
 // ── Pantalla ─────────────────────────────────────────────────────────────
@@ -27884,7 +27911,155 @@ function etqTallaHtml(f) {
       ${puedeReponer ? `<button type="button" class="etq-necesita-impresora" onclick="etqReponerAbrir()">${etqIco('recargar')} Reponer una</button>` : ''}
       ${etq.hist.length ? `<button type="button" onclick="etqVerHist()">${etqIco('lista')} ${etq.verHist ? 'Ocultar' : 'Ver'} lo impreso</button>` : ''}
     </div>`)}
-    ${hist}`;
+    ${hist}
+    ${etq.recien || etq.reponer ? '' : etqCajasHtml(f)}`;
+}
+
+// ── Hojas de caja (Kyocera, carta) ──────────────────────────────────────
+// Cada caja lleva un rango continuo de bolsas que YA tienen etiqueta. Las
+// bolsas por caja quedan guardadas por prenda y talla (etiqueta_caja_config).
+// Volver a sacar una hoja no suma; borrar solo la última (sus bolsas vuelven
+// a quedar sin caja).
+function etqEnCaja() { return etq.cajas.length ? Math.max(...etq.cajas.map(c => c.hasta)) : 0; }
+function etqPrendasCaja(f, c) { return (c.hasta - c.desde + 1) * 2 - (c.hasta >= f.bolsas && f.piezas % 2 === 1 ? 1 : 0); }
+function etqCajasHtml(f) {
+  const enCaja = etqEnCaja(), libres = Math.max(f.ultimo - enCaja, 0);
+  const n = etq.cajaCfg || 0;
+  const completas = n ? Math.floor(libres / n) : 0;
+  let acciones = '';
+  if (libres <= 0) {
+    acciones = f.ultimo ? (enCaja >= f.bolsas ? '<div class="etq-ok">✔ Todas las bolsas del pedido tienen caja.</div>'
+      : '<div class="etq-caja-nota">Todas las bolsas etiquetadas ya tienen caja. Cuando se impriman más etiquetas, aquí se sacan sus cajas.</div>')
+      : '<div class="etq-caja-nota">Todavía no hay bolsas etiquetadas.</div>';
+  } else if (!n) {
+    acciones = '<div class="etq-caja-nota">Escriba cuántas bolsas lleva cada caja (queda guardado).</div>';
+  } else {
+    const d = enCaja + 1;
+    acciones = `<div class="etq-caja-botones">
+      ${completas >= 1 ? `<button type="button" class="etq-btn-caja" onclick="etqCajaSacar(1, false)">${etqIco('imprimir')} Sacar 1 caja <small>bolsas ${etqCtl(d)}–${etqCtl(d + n - 1)}</small></button>` : ''}
+      ${completas >= 2 ? `<button type="button" class="etq-btn-caja sec" onclick="etqCajaSacar(${completas}, false)">${etqIco('imprimir')} Sacar las ${completas} cajas completas <small>bolsas ${etqCtl(d)}–${etqCtl(d + completas * n - 1)}</small></button>` : ''}
+      ${libres % n && completas === 0 ? `<button type="button" class="etq-btn-caja sec" onclick="etqCajaSacar(1, true)">${etqIco('imprimir')} Caja con las ${libres} que hay <small>bolsas ${etqCtl(d)}–${etqCtl(f.ultimo)}${f.ultimo < f.bolsas ? ' · faltan etiquetas para llenarla' : ''}</small></button>` : ''}
+    </div>`;
+  }
+  const lista = etq.verCajas && etq.cajas.length ? `<div class="etq-caja-lista">${etq.cajas.map((c, i) => `
+      <div class="etq-caja-fila">
+        <span><strong>Caja ${c.numero}</strong> · bolsas ${etqCtl(c.desde)}–${etqCtl(c.hasta)} · ${etqNum(etqPrendasCaja(f, c))} prendas${c.veces > 1 ? ` · sacada ${c.veces} veces` : ''}</span>
+        <span class="etq-caja-acc">
+          <button type="button" onclick="etqCajaOtraVez('${c.id}')">Volver a sacar</button>
+          ${i === 0 ? `<button type="button" class="rojo" onclick="etqCajaBorrar('${c.id}', ${c.numero})">Borrar</button>` : ''}
+        </span>
+      </div>`).join('')}</div>` : '';
+  return `
+    <div class="etq-cajas">
+      <div class="etq-cajas-tit">${etqIco('lista')} Hojas de caja <small>(Kyocera, hoja carta)</small></div>
+      <div class="etq-linea"><span><strong>${etqNum(etq.cajas.length)}</strong> cajas · bolsas en caja <strong>${etqNum(enCaja)}</strong> de ${etqNum(f.ultimo)} etiquetadas · sin caja <strong class="falta">${etqNum(libres)}</strong></span></div>
+      <label class="etq-caja-cant">Bolsas por caja
+        <input type="number" id="etq-caja-n" min="1" max="500" inputmode="numeric" value="${n || ''}" placeholder="25" onchange="etqCajaGuardarCantidad(this.value)">
+      </label>
+      ${acciones}
+      ${etq.cajas.length ? `<div class="etq-enlaces"><button type="button" onclick="etqVerCajas()">${etqIco('lista')} ${etq.verCajas ? 'Ocultar' : 'Ver'} las cajas</button></div>` : ''}
+      ${lista}
+    </div>`;
+}
+function etqVerCajas() { etq.verCajas = !etq.verCajas; etqRender(); }
+function etqCajaParams(f) {
+  return { p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id, p_prenda: f.prenda, p_color: f.color, p_talla: f.talla };
+}
+async function etqCajaGuardarCantidad(txt) {
+  const f = etqFila(); const n = parseInt(txt, 10);
+  if (!f) return;
+  if (!(n >= 1 && n <= 500)) { showToast('Las bolsas por caja van de 1 a 500', 'warn'); return; }
+  if (n === etq.cajaCfg) return;
+  try {
+    await supaFetch('rpc/etiqueta_caja_guardar_cantidad', 'POST', { ...etqCajaParams(f), p_bolsas: n });
+    etq.cajaCfg = n; etqRender();
+    showToast(`Guardado: ${n} bolsas por caja`, 'success');
+  } catch (e) { showToast('No se guardó la cantidad: ' + e.message, 'error'); }
+}
+// La ventana se abre en el mismo toque (si no, el navegador la bloquea).
+function etqCajaVentana() {
+  const w = window.open('', '_blank');
+  if (w) w.document.write('<p style="font:16px sans-serif;padding:20px">Preparando la hoja de caja…</p>');
+  else showToast('El navegador bloqueó la ventana de impresión: permita ventanas emergentes para esta página', 'warn', 8000);
+  return w;
+}
+function etqCajaImprimir(w, f, cajas) {
+  if (!w) return;
+  w.document.open(); w.document.write(etqCajaHojaHtml(f, cajas)); w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (_) { /* el usuario imprime a mano */ } }, 400);
+}
+async function etqCajaSacar(cajas, incompleta) {
+  const f = etqFila(); const n = etq.cajaCfg;
+  if (!f || etq.ocupado) return;
+  if (!n) { showToast('Primero escriba cuántas bolsas lleva cada caja', 'warn'); return; }
+  const w = etqCajaVentana();
+  etq.ocupado = true;
+  try {
+    const r = await supaFetch('rpc/etiqueta_caja_sacar', 'POST', { ...etqCajaParams(f), p_bolsas: n, p_cajas: cajas, p_incompleta: !!incompleta });
+    const nuevas = (r && r.cajas) || [];
+    etqCajaImprimir(w, f, nuevas);
+    await etqCargarHistorial();
+    showToast(nuevas.length === 1 ? `Caja ${nuevas[0].numero} anotada` : `${nuevas.length} cajas anotadas`, 'success');
+  } catch (e) {
+    if (w) w.close();
+    showToast('No se sacó la hoja: ' + e.message, 'error', 8000);
+  } finally { etq.ocupado = false; etqRender(); }
+}
+async function etqCajaOtraVez(id) {
+  const f = etqFila();
+  if (!f || etq.ocupado) return;
+  const w = etqCajaVentana();
+  etq.ocupado = true;
+  try {
+    const c = await supaFetch('rpc/etiqueta_caja_reimprimir', 'POST', { p_id: id });
+    etqCajaImprimir(w, f, [c]);
+    await etqCargarHistorial();
+  } catch (e) {
+    if (w) w.close();
+    showToast('No se pudo: ' + e.message, 'error');
+  } finally { etq.ocupado = false; etqRender(); }
+}
+async function etqCajaBorrar(id, numero) {
+  if (etq.ocupado) return;
+  if (!confirm(`¿Borrar la caja ${numero}? Sus bolsas vuelven a quedar sin caja y la próxima hoja usa otra vez ese número.`)) return;
+  etq.ocupado = true;
+  try {
+    await supaFetch('rpc/etiqueta_caja_borrar', 'POST', { p_id: id, p_motivo: 'Borrada desde la app' });
+    await etqCargarHistorial();
+    showToast(`Caja ${numero} borrada`, 'success');
+  } catch (e) { showToast('No se borró: ' + e.message, 'error'); }
+  finally { etq.ocupado = false; etqRender(); }
+}
+// Una hoja carta por caja, letra grande para leerla de lejos.
+function etqCajaHojaHtml(f, cajas) {
+  const p = etq.provs.find(x => x.id === f.proveedor_id) || {};
+  const emp = ETQ_EMPRESA[p.codigo] || p.codigo || '';
+  const hojas = cajas.map(c => `
+    <section class="h">
+      <div class="cab">UNIFORMES MINED ${etqEsc(etq.anio || '')} · ${etqEsc(emp)}</div>
+      <div class="prov">${etqEsc(p.nombre_etiqueta || p.nombre || '')}${p.codigo_mined ? ` · Código ${etqEsc(p.codigo_mined)}` : ''}</div>
+      <div class="prenda">${etqEsc(f.prenda)} ${etqEsc(f.color)}</div>
+      <div class="talla">${etqEsc(f.talla)}</div>
+      <div class="caja">CAJA ${c.numero}${c.total_cajas ? ` <span>de ${c.total_cajas}</span>` : ''}</div>
+      <div class="cant">${etqNum(c.hasta - c.desde + 1)} bolsas · ${etqNum(etqPrendasCaja(f, c))} prendas</div>
+      <div class="rango">Bolsas ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</div>
+    </section>`).join('');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Hoja de caja ${etqEsc(f.prenda)} ${etqEsc(f.talla)}</title><style>
+    @page { size: letter portrait; margin: 12mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; }
+    .h { height: 250mm; border: 2mm solid #000; padding: 10mm 8mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; break-after: page; page-break-after: always; }
+    .h:last-child { break-after: auto; page-break-after: auto; }
+    .cab { font-size: 22pt; font-weight: 700; letter-spacing: .5pt; }
+    .prov { font-size: 14pt; }
+    .prenda { font-size: 46pt; font-weight: 900; line-height: 1.05; }
+    .talla { font-size: 120pt; font-weight: 900; line-height: 1; }
+    .caja { font-size: 54pt; font-weight: 900; border-top: 1.5mm solid #000; border-bottom: 1.5mm solid #000; padding: 2mm 10mm; }
+    .caja span { font-size: 34pt; font-weight: 700; }
+    .cant { font-size: 30pt; font-weight: 700; }
+    .rango { font-size: 26pt; }
+  </style></head><body>${hojas}</body></html>`;
 }
 
 // Reponer: se tocan los números ya impresos.
@@ -28396,7 +28571,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261203-145936';
+  window.APP_BUILD = 'v20261203-151245';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

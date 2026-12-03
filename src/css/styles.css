@@ -1051,3 +1051,20 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-foco.ambar { color: #8A5A00; } .etq-foco.ambar i { background: #E0A526; }
 .etq-foco.rojo { color: #B42318; font-size: 14px; } .etq-foco.rojo i { background: #D92D20; }
 .etq-enlaces button:disabled, .etq-pie button:disabled { color: #AEB8C2; cursor: default; }
+
+/* Hojas de caja (v3.67) */
+.etq-cajas { margin-top: 16px; padding-top: 12px; border-top: 1px solid #E1E7EE; }
+.etq-cajas-tit { font-weight: 700; color: #1B2733; display: flex; align-items: center; gap: 6px; }
+.etq-cajas-tit small { font-weight: 400; color: #778; }
+.etq-caja-cant { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #445; margin: 4px 0 8px; }
+.etq-caja-cant input { width: 76px; height: 40px; text-align: center; font-size: 18px !important; font-weight: 700; padding: 2px; border-radius: 8px; }
+.etq-caja-nota { font-size: 13px; color: #667; padding: 4px 0 8px; }
+.etq-caja-botones { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.etq-btn-caja { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 0; border-radius: 10px; padding: 10px 14px; min-height: 48px; font: inherit; font-weight: 700; background: var(--azul); color: white; cursor: pointer; text-align: left; }
+.etq-btn-caja small { font-weight: 400; opacity: .85; }
+.etq-btn-caja.sec { background: white; color: var(--azul); border: 1px solid var(--azul2); }
+.etq-caja-lista { margin-top: 4px; }
+.etq-caja-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid #EEF1F5; font-size: 13px; }
+.etq-caja-acc { display: flex; gap: 12px; }
+.etq-caja-acc button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--azul2); min-height: 36px; padding: 0; cursor: pointer; }
+.etq-caja-acc button.rojo { color: #B42318; }
