@@ -753,7 +753,7 @@ function etqCajaHojaHtml(f, cajas) {
     .prenda { height: 32mm; } .prenda b { font-size: 96pt; letter-spacing: -1pt; }
     .talla  { height: 56mm; } .talla b  { font-size: 190pt; letter-spacing: -3pt; }
     .cant   { height: 42mm; } .cant b   { font-size: 60pt; line-height: 1; } .cant .n { font-size: 122pt; letter-spacing: -2pt; }
-    .prov   { height: 23mm; padding: 0 16mm; } .prov b   { font-size: 32pt; }
+    .prov   { height: 24mm; padding: 4mm 6mm; } .prov b   { font-size: 44pt; }
     .cod    { height: 27mm; } .cod .et { font-family: Arial, sans-serif; font-size: 15pt; font-weight: 700; letter-spacing: 0; margin-right: 6mm; vertical-align: middle; } .cod b    { font-size: 84pt; letter-spacing: 2pt; }
     .nuestro { flex: 1; justify-content: flex-end; } .nuestro b { font-size: 20pt; font-weight: 700; color: #000; }
   </style><script>
