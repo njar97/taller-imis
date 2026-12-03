@@ -734,7 +734,7 @@ function etqCajaHojaHtml(f, cajas) {
         <div class="c der"><small>TALLA</small><b class="talla">${etqEsc(f.talla)}</b></div>
       </div>
       <div class="f3">
-        <div class="c aj cant"><small>CANTIDAD</small><div><b class="num">${prendas}</b><b class="uni">UNIDADES</b></div></div>
+        <div class="c aj cant"><small>CANTIDAD</small><div><b class="num"${prendas > 99 ? ' style="font-size:125pt"' : ''}>${prendas}</b><b class="uni">UNIDADES</b></div></div>
         <div class="c aj bol"><small>BOLSAS</small><b class="num2">${bolsas}</b><span>${impar ? 'de 2 c/u (la última lleva 1)' : 'de 2 c/u'}</span></div>
       </div>
       <div class="c aj f4"><small>N.º DE BOLSAS</small><b>${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
@@ -755,27 +755,27 @@ function etqCajaHojaHtml(f, cajas) {
     .f1 { border-bottom: .8mm solid #000; }
     .f1 > div:first-child { flex: 1; }
     .f1 .prov { font-size: 40pt; margin-top: 1mm; }
-    .f1 .cod { font-size: 48pt; margin-top: 1mm; }
+    .f1 .cod { font-size: 62pt; margin-top: 0; }
     .der { text-align: right; }
     .f2 { border-bottom: .8mm solid #000; align-items: stretch; }
-    .f2 .caja { font-size: 140pt; }
+    .f2 .caja { font-size: 90pt; }
     .f2 .de { font-size: 26pt; font-weight: 700; display: block; }
     .f2 .prenda { flex: 1; padding-top: 3mm; }
     .f2 .prenda b { font-size: 80pt; }
     .f2 .prenda .color { font-size: 70pt; margin-top: 3mm; }
-    .f2 .talla { font-size: 140pt; }
+    .f2 .talla { font-size: 165pt; }
     .f3 { flex: 1; padding: 0; border-bottom: .8mm solid #000; min-height: 0; }
     .f3 .cant { flex: 1; min-width: 0; padding: 2mm 5mm; display: flex; flex-direction: column; justify-content: space-between; }
     .f3 .cant div { display: flex; align-items: baseline; gap: 5mm; }
-    .f3 .num { font-size: 150pt; }
-    .f3 .uni { font-size: 44pt; }
-    .f3 .bol { width: 72mm; border-left: .8mm solid #000; padding: 2mm 3mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
-    .f3 .num2 { font-size: 130pt; }
+    .f3 .num { font-size: 170pt; }
+    .f3 .uni { font-size: 54pt; }
+    .f3 .bol { width: 60mm; border-left: .8mm solid #000; padding: 2mm 3mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .f3 .num2 { font-size: 110pt; }
     .f3 .bol span { font-size: 16pt; }
     .f4 { align-items: baseline; justify-content: flex-start; }
-    .f4 b { font-size: 46pt; }
+    .f4 b { font-size: 36pt; }
     /* Filas de alto fijo; cada recuadro (.c) recorta y el ajuste achica lo que no cabe. */
-    .f1 { height: 27mm; } .f2 { height: 70mm; } .f4 { height: 21mm; }
+    .f1 { height: 31mm; } .f2 { height: 68mm; } .f4 { height: 17mm; }
     .c { overflow: hidden; }
     .f2 .prenda b { white-space: normal; }
   </style><script>
