@@ -293,7 +293,7 @@ function etqRevisarImpresora() {
 // base) y solo entonces reporta su estado (tabla etiqueta_impresora_estado) y
 // toma lo que haya en la cola. Aquí se timbra al abrir esta pantalla, cada
 // minuto mientras está abierta y a la vista, al tocar «Revisar» y al mandar.
-let etqRem = { fila: null, kyo: null, t: 0, enCurso: false, timbre: 0 };
+let etqRem = { fila: null, kyo: null, t: 0, enCurso: false, timbre: 0, vivo: 0, canal: null };
 const ETQ_CANAL = 'etiquetas-taller';
 async function etqTimbrar(motivo, forzar) {
   if (!forzar && Date.now() - etqRem.timbre < 20000) return;
@@ -305,8 +305,30 @@ async function etqTimbrar(motivo, forzar) {
       body: JSON.stringify({ messages: [{ topic: ETQ_CANAL, event: 'revisar', payload: { motivo: motivo || '' }, private: false }] }),
     });
   } catch (_) { /* sin red: la compu igual revisa sola cada 15 min */ }
-  // La compu contesta en 1-3 s: leer su estado fresco.
-  setTimeout(() => etqLeerRemoto(), 3500);
+  // La compu (v8) contesta en 1-3 s por Realtime; si no llegó nada, se lee la base.
+  const t0 = etqRem.timbre;
+  setTimeout(() => { if (etqRem.vivo < t0) etqLeerRemoto(); }, 4500);
+}
+// Estado al instante: la compu del taller (ayudante v8) avisa por Realtime
+// (evento «estado») en cuanto cambia algo mientras esta pantalla está abierta.
+function etqEscuchar() {
+  if (etqRem.canal || typeof initSupaClient !== 'function') return;
+  const sb = initSupaClient(); if (!sb) return;
+  etqRem.canal = sb.channel(ETQ_CANAL, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'estado' }, m => etqEstadoEnVivo(m && m.payload))
+    .subscribe();
+}
+function etqEstadoEnVivo(p) {
+  if (!p || !p.brother) return;
+  const antes = etqPuedeMandar(), kAntes = etqKyoTexto().txt, ahora = new Date().toISOString();
+  etqRem.fila = { id: 'brother', estado: p.brother.estado, mensaje: p.brother.mensaje, trabajos_en_cola: Number(p.brother.cola) || 0, actualizado_en: ahora, version: p.version };
+  if (p.kyocera) etqRem.kyo = { id: 'kyocera', estado: p.kyocera.estado, mensaje: p.kyocera.mensaje, trabajos_en_cola: 0, actualizado_en: ahora, version: p.version };
+  etqRem.t = etqRem.vivo = Date.now();
+  etqTrasLeer(antes, kAntes);
+}
+function etqTrasLeer(antes, kAntes) {
+  if ((etqPuedeMandar() !== antes || etqKyoTexto().txt !== kAntes) && !etq.ocupado && !etq.reponer) etqRender();
+  else etqPintarFoco();
 }
 // Recién timbrado y la compu todavía no contesta: se muestra «revisando».
 function etqEsperandoTimbre() { return Date.now() - etqRem.timbre < 12000; }
@@ -316,13 +338,14 @@ async function etqLeerRemoto() {
   const antes = etqPuedeMandar(), kAntes = etqKyoTexto().txt;
   try {
     const r = await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=in.(brother,kyocera)&select=id,estado,mensaje,trabajos_en_cola,actualizado_en,version');
-    etqRem.fila = r.find(x => x.id === 'brother') || null;
-    etqRem.kyo = r.find(x => x.id === 'kyocera') || null;
+    // La base se escribe solo cuando algo cambia: no pisar un aviso en vivo más nuevo.
+    const nuevo = (vieja, fila) => !fila ? vieja : (!vieja || new Date(fila.actualizado_en) >= new Date(vieja.actualizado_en) ? fila : vieja);
+    etqRem.fila = nuevo(etqRem.fila, r.find(x => x.id === 'brother'));
+    etqRem.kyo = nuevo(etqRem.kyo, r.find(x => x.id === 'kyocera'));
     etqRem.t = Date.now();
   } catch (_) { /* sin red: se queda con lo último */ }
   finally { etqRem.enCurso = false; }
-  if ((etqPuedeMandar() !== antes || etqKyoTexto().txt !== kAntes) && !etq.ocupado && !etq.reponer) etqRender();
-  else etqPintarFoco();
+  etqTrasLeer(antes, kAntes);
 }
 // La compu del taller reporta hace menos de 2 min, la impresora está lista y
 // su ayudante toma pedidos de la cola (v4 o más).
@@ -416,6 +439,7 @@ function etqPintarFoco() {
 // Mientras la pantalla de etiquetas está abierta, revisa cada 6 segundos
 // (la impresora de este aparato) y timbra a la del taller cada minuto.
 function etqVigilarImpresora() {
+  etqEscuchar();
   if (etqImp.reloj) return;
   etqRevisarTodo(false);
   let vuelta = 0;
@@ -427,7 +451,8 @@ function etqVigilarImpresora() {
     if (etqPuedeTenerImpresora()) etqRevisarImpresora();
     // Sin Brother aquí, o con una prenda abierta (hojas de caja: hay que saber de la Kyocera).
     if ((!etqTieneImpresora() || etqFila()) && Date.now() - etqRem.timbre > 60000) etqTimbrar('pantalla abierta');
-    if (vuelta % 3 === 0 || !etqTieneImpresora()) { if (Date.now() - etqRem.t > 18000) etqLeerRemoto(); else etqPintarFoco(); }
+    // Con avisos en vivo no hace falta leer la base; sin ellos (ayudante viejo o sin Realtime), cada ~18 s.
+    if (vuelta % 3 === 0 || !etqTieneImpresora()) { if (Date.now() - etqRem.t > 18000 && Date.now() - etqRem.vivo > 90000) etqLeerRemoto(); else etqPintarFoco(); }
   }, 6000);
 }
 

@@ -1,4 +1,4 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 7
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 8
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
@@ -16,6 +16,12 @@
 # real como imprimir_exacto.ps1. No depende de que la Brother esté lista.
 # v7 (3-dic-2026): reporta también el estado de la Kyocera, para que la app
 # no deje sacar hojas de caja si está apagada.
+# v8 (3-dic-2026): menos consultas a la base y estado al instante. Con la
+# pantalla de imprimir abierta (timbrazo cada minuto) revisa las impresoras
+# AQUÍ cada 3 s y avisa a la app por Realtime (evento «estado», no toca la
+# base) en cuanto algo cambia; a la base solo escribe cuando cambia o cada
+# 15 min, y la cola la mira una vez por timbrazo. La cola rápida (cada 4 s)
+# solo tras «trabajo nuevo» / «hoja de caja» o después de imprimir.
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
 #        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm).
 # Solo acepta pedidos de la app (origen permitido) y solo imprime si Windows
@@ -30,7 +36,7 @@ param(
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 7
+$Version = 8
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
 $AnchoPx = 382; $AltoPx = 156; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
@@ -161,26 +167,42 @@ $tokenArchivo = Join-Path $PSScriptRoot 'ayudante_token.txt'
 $token = ''; if (Test-Path $tokenArchivo) { $token = (Get-Content $tokenArchivo -Raw).Trim() }
 $repHora = [datetime]::MinValue; $repRevisado = [datetime]::MinValue; $repUltimo = ''
 $RespaldoSeg = 900          # sin timbrazos: reporta y revisa la cola cada 15 min
-$DespiertoSeg = 90          # tras un timbrazo: atento (cola cada 4 s) durante 90 s
+$DespiertoSeg = 90          # tras mandar algo a imprimir: cola cada 4 s durante 90 s
 $despiertoHasta = [datetime]::MinValue
-$forzarReporte = $true
+$AtentoSeg = 90             # pantalla de imprimir abierta: impresoras cada 3 s (aquí) durante 90 s
+$atentoHasta = [datetime]::MinValue
+$forzarReporte = $true      # mandar el estado por Realtime aunque no haya cambiado
+$repBase = ''; $repBaseHora = [datetime]::MinValue
 function Test-Despierto { return (Get-Date) -lt $script:despiertoHasta }
+function Test-Atento { return (Test-Despierto) -or ((Get-Date) -lt $script:atentoHasta) }
 function Send-Reporte {
   if (-not $token -or $SinReporte) { return }
-  if (-not $script:forzarReporte -and -not (Test-Despierto) -and ((Get-Date) - $script:repHora).TotalSeconds -lt $RespaldoSeg) { return }
-  if (((Get-Date) - $script:repRevisado).TotalSeconds -lt 5) { return }
+  $atento = Test-Atento
+  if (-not $script:forzarReporte -and -not $atento -and ((Get-Date) - $script:repBaseHora).TotalSeconds -lt $RespaldoSeg) { return }
+  if (((Get-Date) - $script:repRevisado).TotalSeconds -lt 3) { return }
   $script:repRevisado = Get-Date
   try {
     $e = Get-EstadoImpresora
     $k = Get-Kyocera
     $kEstado = if ($k.lista) { 'lista' } elseif (-not $k.nombre) { 'no_instalada' } else { 'desconectada' }
-    $firma = "$($e.estado)|$($e.trabajos_en_cola)|$kEstado"
-    if (-not $script:forzarReporte -and $firma -eq $script:repUltimo -and ((Get-Date) - $script:repHora).TotalSeconds -lt $RespaldoSeg) { return }
+    $firma = "$($e.estado)|$($e.trabajos_en_cola)|$kEstado|$($k.mensaje)"
+    # 1) A la app, al instante y sin tocar la base (solo si alguien la está mirando).
+    if (($atento -or $script:forzarReporte) -and ($script:forzarReporte -or $firma -ne $script:repUltimo) -and (Test-Aviso)) {
+      $est = @{ version = $Version; equipo = $env:COMPUTERNAME
+        brother = @{ estado = $e.estado; mensaje = $e.mensaje; cola = [int]$e.trabajos_en_cola }
+        kyocera = @{ estado = $kEstado; mensaje = $k.mensaje } }
+      $script:wsRef++
+      $sobre = @{ topic = $AvisoCanal; event = 'broadcast'; ref = "$($script:wsRef)"; payload = @{ type = 'broadcast'; event = 'estado'; payload = $est } }
+      Send-Ws ($sobre | ConvertTo-Json -Compress -Depth 6)
+    }
+    $script:repUltimo = $firma; $script:forzarReporte = $false
+    # 2) A la base: solo si cambió o cada 15 min (respaldo para quien no escucha Realtime).
+    if ($firma -eq $script:repBase -and ((Get-Date) - $script:repBaseHora).TotalSeconds -lt $RespaldoSeg) { return }
     $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version; p_kyocera = $kEstado; p_kyocera_mensaje = $k.mensaje } | ConvertTo-Json -Compress
     Invoke-RestMethod -Uri $SupaUrl -Method Post -TimeoutSec 6 -ContentType 'application/json; charset=utf-8' `
       -Headers @{ apikey = $SupaKey; Authorization = "Bearer $SupaKey" } -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo)) | Out-Null
-    $script:repUltimo = $firma; $script:repHora = Get-Date; $script:forzarReporte = $false
-  } catch { $script:repHora = (Get-Date).AddSeconds(30 - $RespaldoSeg) }   # falló (sin internet): reintenta en 30 s
+    $script:repBase = $firma; $script:repBaseHora = Get-Date
+  } catch { $script:repBaseHora = (Get-Date).AddSeconds(30 - $RespaldoSeg) }   # falló (sin internet): reintenta en 30 s
 }
 
 # Cola del celular: despierto, cada 4 s; dormido, cada 15 min (2 min sin
@@ -309,7 +331,7 @@ function Connect-Aviso {
     Send-Ws ('{"topic":"' + $AvisoCanal + '","event":"phx_join","payload":{"config":{"broadcast":{"self":false,"ack":false},"presence":{"key":""},"private":false}},"ref":"1","join_ref":"1"}')
     $script:wsRecibe = $null; $script:wsTexto = ''; $script:wsLatido = Get-Date
     # Recién conectado (o reconectado): pudo perderse un timbrazo.
-    $script:despiertoHasta = (Get-Date).AddSeconds(10); $script:forzarReporte = $true; $script:colaRevisado = [datetime]::MinValue
+    $script:atentoHasta = (Get-Date).AddSeconds(10); $script:forzarReporte = $true; $script:colaRevisado = [datetime]::MinValue
   } catch { if ($script:ws) { $script:ws.Dispose() }; $script:ws = $null }
 }
 function Receive-Aviso {
@@ -327,8 +349,11 @@ function Receive-Aviso {
       if (-not $r.EndOfMessage) { continue }
       $msg = $script:wsTexto; $script:wsTexto = ''
       if ($msg -match '"event"\s*:\s*"broadcast"' -and $msg -match '"event"\s*:\s*"revisar"') {
-        $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg)
+        # Alguien mira la pantalla de imprimir: estado al instante + una mirada a la cola.
+        $script:atentoHasta = (Get-Date).AddSeconds($AtentoSeg)
         $script:forzarReporte = $true; $script:repRevisado = [datetime]::MinValue; $script:colaRevisado = [datetime]::MinValue
+        # Mandaron algo a imprimir: cola rápida (cada 4 s).
+        if ($msg -match '"motivo"\s*:\s*"(trabajo nuevo|hoja de caja)"') { $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg) }
       }
     }
   } catch { if ($script:ws) { $script:ws.Dispose() }; $script:ws = $null; $script:wsRecibe = $null }
