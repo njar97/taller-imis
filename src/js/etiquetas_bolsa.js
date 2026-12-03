@@ -607,19 +607,18 @@ function etqTallaHtml(f) {
 // bolsas por caja quedan guardadas por prenda y talla (etiqueta_caja_config).
 // Volver a sacar una hoja no suma; borrar solo la última (sus bolsas vuelven
 // a quedar sin caja).
+const ETQ_CAJA_BOLSAS = 30;   // lo que cabe en la caja (Javier, 3-dic); se cambia por talla
 function etqEnCaja() { return etq.cajas.length ? Math.max(...etq.cajas.map(c => c.hasta)) : 0; }
 function etqPrendasCaja(f, c) { return (c.hasta - c.desde + 1) * 2 - (c.hasta >= f.bolsas && f.piezas % 2 === 1 ? 1 : 0); }
 function etqCajasHtml(f) {
   const enCaja = etqEnCaja(), libres = Math.max(f.ultimo - enCaja, 0);
-  const n = etq.cajaCfg || 0;
+  const n = etq.cajaCfg || ETQ_CAJA_BOLSAS;
   const completas = n ? Math.floor(libres / n) : 0;
   let acciones = '';
   if (libres <= 0) {
     acciones = f.ultimo ? (enCaja >= f.bolsas ? '<div class="etq-ok">✔ Todas las bolsas del pedido tienen caja.</div>'
       : '<div class="etq-caja-nota">Todas las bolsas etiquetadas ya tienen caja. Cuando se impriman más etiquetas, aquí se sacan sus cajas.</div>')
       : '<div class="etq-caja-nota">Todavía no hay bolsas etiquetadas.</div>';
-  } else if (!n) {
-    acciones = '<div class="etq-caja-nota">Escriba cuántas bolsas lleva cada caja (queda guardado).</div>';
   } else {
     const d = enCaja + 1;
     acciones = `<div class="etq-caja-botones">
@@ -641,7 +640,7 @@ function etqCajasHtml(f) {
       <div class="etq-cajas-tit">${etqIco('lista')} Hojas de caja <small>(Kyocera, hoja carta)</small></div>
       <div class="etq-linea"><span><strong>${etqNum(etq.cajas.length)}</strong> cajas · bolsas en caja <strong>${etqNum(enCaja)}</strong> de ${etqNum(f.ultimo)} etiquetadas · sin caja <strong class="falta">${etqNum(libres)}</strong></span></div>
       <label class="etq-caja-cant">Bolsas por caja
-        <input type="number" id="etq-caja-n" min="1" max="500" inputmode="numeric" value="${n || ''}" placeholder="25" onchange="etqCajaGuardarCantidad(this.value)">
+        <input type="number" id="etq-caja-n" min="1" max="500" inputmode="numeric" value="${n}" placeholder="${ETQ_CAJA_BOLSAS}" onchange="etqCajaGuardarCantidad(this.value)">
       </label>
       ${acciones}
       ${etq.cajas.length ? `<div class="etq-enlaces"><button type="button" onclick="etqVerCajas()">${etqIco('lista')} ${etq.verCajas ? 'Ocultar' : 'Ver'} las cajas</button></div>` : ''}
@@ -677,9 +676,8 @@ function etqCajaImprimir(w, f, cajas) {
   setTimeout(() => { try { w.print(); } catch (_) { /* el usuario imprime a mano */ } }, 400);
 }
 async function etqCajaSacar(cajas, incompleta) {
-  const f = etqFila(); const n = etq.cajaCfg;
+  const f = etqFila(); const n = etq.cajaCfg || ETQ_CAJA_BOLSAS;
   if (!f || etq.ocupado) return;
-  if (!n) { showToast('Primero escriba cuántas bolsas lleva cada caja', 'warn'); return; }
   const w = etqCajaVentana();
   etq.ocupado = true;
   try {
@@ -718,34 +716,61 @@ async function etqCajaBorrar(id, numero) {
   } catch (e) { showToast('No se borró: ' + e.message, 'error'); }
   finally { etq.ocupado = false; etqRender(); }
 }
-// Una hoja carta por caja, letra grande para leerla de lejos.
+// Una hoja carta ACOSTADA por caja: el diseño de hoja_caja.py (v2, 27-nov,
+// el que se le hizo a Nelson) + «de N» y el rango de n.º de bolsas.
 function etqCajaHojaHtml(f, cajas) {
   const p = etq.provs.find(x => x.id === f.proveedor_id) || {};
-  const emp = ETQ_EMPRESA[p.codigo] || p.codigo || '';
-  const hojas = cajas.map(c => `
+  const hojas = cajas.map(c => {
+    const bolsas = c.hasta - c.desde + 1, prendas = etqPrendasCaja(f, c), impar = prendas % 2 === 1;
+    return `
     <section class="h">
-      <div class="cab">UNIFORMES MINED ${etqEsc(etq.anio || '')} · ${etqEsc(emp)}</div>
-      <div class="prov">${etqEsc(p.nombre_etiqueta || p.nombre || '')}${p.codigo_mined ? ` · Código ${etqEsc(p.codigo_mined)}` : ''}</div>
-      <div class="prenda">${etqEsc(f.prenda)} ${etqEsc(f.color)}</div>
-      <div class="talla">${etqEsc(f.talla)}</div>
-      <div class="caja">CAJA ${c.numero}${c.total_cajas ? ` <span>de ${c.total_cajas}</span>` : ''}</div>
-      <div class="cant">${etqNum(c.hasta - c.desde + 1)} bolsas · ${etqNum(etqPrendasCaja(f, c))} prendas</div>
-      <div class="rango">Bolsas ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</div>
-    </section>`).join('');
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Hoja de caja ${etqEsc(f.prenda)} ${etqEsc(f.talla)}</title><style>
-    @page { size: letter portrait; margin: 12mm; }
+      <div class="f1">
+        <div><small>PROVEEDOR</small><b class="prov">${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
+        <div class="der"><small>CÓDIGO</small><b class="cod">${etqEsc(p.codigo_mined || '')}</b></div>
+      </div>
+      <div class="f2">
+        <div><small>CAJA</small><b class="caja">#${c.numero}</b>${c.total_cajas ? `<span class="de">de ${c.total_cajas}</span>` : ''}</div>
+        <div class="prenda"><small>PRENDA</small><b>${etqEsc(f.prenda)}</b><b class="color">${etqEsc(f.color)}</b></div>
+        <div class="der"><small>TALLA</small><b class="talla">${etqEsc(f.talla)}</b></div>
+      </div>
+      <div class="f3">
+        <div class="cant"><small>CANTIDAD</small><div><b class="num">${prendas}</b><b class="uni">UNIDADES</b></div></div>
+        <div class="bol"><small>BOLSAS</small><b class="num2">${bolsas}</b><span>${impar ? 'de 2 c/u (la última lleva 1)' : 'de 2 c/u'}</span></div>
+      </div>
+      <div class="f4"><small>N.º DE BOLSAS</small><b>${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+    </section>`;
+  }).join('');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Caja ${etqEsc(f.prenda)} ${etqEsc(f.talla)}</title><style>
+    @page { size: letter landscape; margin: 12.7mm; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; }
-    .h { height: 250mm; border: 2mm solid #000; padding: 10mm 8mm; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; break-after: page; page-break-after: always; }
+    .h { height: 189mm; border: 1.4mm solid #000; display: flex; flex-direction: column; break-after: page; page-break-after: always; }
     .h:last-child { break-after: auto; page-break-after: auto; }
-    .cab { font-size: 22pt; font-weight: 700; letter-spacing: .5pt; }
-    .prov { font-size: 14pt; }
-    .prenda { font-size: 46pt; font-weight: 900; line-height: 1.05; }
-    .talla { font-size: 120pt; font-weight: 900; line-height: 1; }
-    .caja { font-size: 54pt; font-weight: 900; border-top: 1.5mm solid #000; border-bottom: 1.5mm solid #000; padding: 2mm 10mm; }
-    .caja span { font-size: 34pt; font-weight: 700; }
-    .cant { font-size: 30pt; font-weight: 700; }
-    .rango { font-size: 26pt; }
+    small { display: block; font-size: 16pt; font-weight: 400; }
+    b { display: block; font-weight: 700; line-height: 1; }
+    .f1, .f2, .f3, .f4 { display: flex; justify-content: space-between; padding: 3mm 6mm; }
+    .f1 { border-bottom: .7mm solid #000; }
+    .f1 .prov { font-size: 26pt; margin-top: 1mm; }
+    .f1 .cod { font-size: 30pt; margin-top: 1mm; }
+    .der { text-align: right; }
+    .f2 { border-bottom: .7mm solid #000; align-items: flex-start; }
+    .f2 .caja { font-size: 104pt; }
+    .f2 .de { font-size: 18pt; font-weight: 700; }
+    .f2 .prenda { flex: 1; padding-left: 14mm; padding-top: 4mm; }
+    .f2 .prenda b { font-size: 44pt; }
+    .f2 .prenda .color { font-size: 38pt; margin-top: 2mm; }
+    .f2 .talla { font-size: 104pt; }
+    .f3 { flex: 1; padding: 0; border-bottom: .7mm solid #000; }
+    .f3 .cant { flex: 1; padding: 3mm 6mm; display: flex; flex-direction: column; justify-content: space-between; }
+    .f3 .cant div { display: flex; align-items: baseline; gap: 6mm; }
+    .f3 .num { font-size: 130pt; }
+    .f3 .uni { font-size: 34pt; }
+    .f3 .bol { width: 62mm; border-left: .7mm solid #000; padding: 3mm 4mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; }
+    .f3 .num2 { font-size: 70pt; }
+    .f3 .bol span { font-size: 14pt; }
+    .f4 { align-items: baseline; gap: 6mm; justify-content: flex-start; }
+    .f4 small { font-size: 16pt; }
+    .f4 b { font-size: 26pt; }
   </style></head><body>${hojas}</body></html>`;
 }
 
