@@ -729,15 +729,17 @@ function etqCajaHojaHtml(f, cajas) {
         <div class="c der"><small>CÓDIGO</small><b class="cod">${etqEsc(p.codigo_mined || '')}</b></div>
       </div>
       <div class="f2">
-        <div class="c"><small>CAJA</small><b class="caja">#${c.numero}</b>${c.total_cajas ? `<span class="de">de ${c.total_cajas}</span>` : ''}</div>
         <div class="c aj prenda"><small>PRENDA</small><b>${etqEsc(f.prenda)}</b><b class="color">${etqEsc(f.color)}</b></div>
         <div class="c der"><small>TALLA</small><b class="talla">${etqEsc(f.talla)}</b></div>
       </div>
       <div class="f3">
-        <div class="c aj cant"><small>CANTIDAD</small><div><b class="num"${prendas > 99 ? ' style="font-size:125pt"' : ''}>${prendas}</b><b class="uni">UNIDADES</b></div></div>
-        <div class="c aj bol"><small>BOLSAS</small><b class="num2">${bolsas}</b><span>${impar ? 'de 2 c/u (la última lleva 1)' : 'de 2 c/u'}</span></div>
+        <div class="c aj cant"><small>CANTIDAD</small><div><b class="num"${prendas > 99 ? ' style="font-size:118pt"' : ''}>${prendas}</b><b class="uni">UNIDADES</b></div></div>
+        <div class="grupo">
+          <div class="g"><small>CAJA</small><b class="gcaja">#${c.numero}${c.total_cajas ? `<span> de ${c.total_cajas}</span>` : ''}</b></div>
+          <div class="g"><small>BOLSAS</small><b class="gbol">${bolsas}<span> de 2 c/u${impar ? ' (la última 1)' : ''}</span></b></div>
+          <div class="g"><small>N.º DE BOLSAS</small><b class="gnum">${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+        </div>
       </div>
-      <div class="c aj f4"><small>N.º DE BOLSAS</small><b>${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
     </section>`;
   }).join('');
   // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
@@ -750,7 +752,7 @@ function etqCajaHojaHtml(f, cajas) {
     .h:last-child { break-after: auto; page-break-after: auto; }
     small { display: block; font-size: 17pt; font-weight: 400; }
     b { display: block; font-weight: 700; line-height: .92; white-space: nowrap; }
-    .f1, .f2, .f3, .f4 { display: flex; justify-content: space-between; padding: 2mm 5mm; gap: 5mm; }
+    .f1, .f2, .f3 { display: flex; justify-content: space-between; padding: 2mm 5mm; gap: 5mm; }
     .f1 > div, .f2 > div { min-width: 0; }
     .f1 { border-bottom: .8mm solid #000; }
     .f1 > div:first-child { flex: 1; }
@@ -758,24 +760,23 @@ function etqCajaHojaHtml(f, cajas) {
     .f1 .cod { font-size: 62pt; margin-top: 0; }
     .der { text-align: right; }
     .f2 { border-bottom: .8mm solid #000; align-items: stretch; }
-    .f2 .caja { font-size: 90pt; }
-    .f2 .de { font-size: 26pt; font-weight: 700; display: block; }
     .f2 .prenda { flex: 1; padding-top: 3mm; }
-    .f2 .prenda b { font-size: 80pt; }
-    .f2 .prenda .color { font-size: 70pt; margin-top: 3mm; }
-    .f2 .talla { font-size: 165pt; }
-    .f3 { flex: 1; padding: 0; border-bottom: .8mm solid #000; min-height: 0; }
+    .f2 .prenda b { font-size: 84pt; }
+    .f2 .prenda .color { font-size: 72pt; margin-top: 3mm; }
+    .f2 .talla { font-size: 190pt; }
+    .f3 { flex: 1; padding: 0; min-height: 0; }
     .f3 .cant { flex: 1; min-width: 0; padding: 2mm 5mm; display: flex; flex-direction: column; justify-content: space-between; }
     .f3 .cant div { display: flex; align-items: baseline; gap: 5mm; }
-    .f3 .num { font-size: 170pt; }
-    .f3 .uni { font-size: 54pt; }
-    .f3 .bol { width: 60mm; border-left: .8mm solid #000; padding: 2mm 3mm; text-align: center; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
-    .f3 .num2 { font-size: 110pt; }
-    .f3 .bol span { font-size: 16pt; }
-    .f4 { align-items: baseline; justify-content: flex-start; }
-    .f4 b { font-size: 36pt; }
+    .f3 .num { font-size: 175pt; }
+    .f3 .uni { font-size: 48pt; }
+    .grupo { width: 68mm; border-left: .8mm solid #000; display: flex; flex-direction: column; }
+    .g { flex: 1; padding: 1.5mm 4mm; border-bottom: .5mm solid #000; display: flex; flex-direction: column; justify-content: center; }
+    .g:last-child { border-bottom: 0; }
+    .g small { font-size: 13pt; }
+    .g b { font-size: 36pt; }
+    .g span { font-size: 14pt; font-weight: 700; }
     /* Filas de alto fijo; cada recuadro (.c) recorta y el ajuste achica lo que no cabe. */
-    .f1 { height: 31mm; } .f2 { height: 68mm; } .f4 { height: 17mm; }
+    .f1 { height: 31mm; } .f2 { height: 78mm; }
     .c { overflow: hidden; }
     .f2 .prenda b { white-space: normal; }
   </style><script>
