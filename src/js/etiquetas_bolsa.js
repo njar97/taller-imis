@@ -725,12 +725,12 @@ function etqCajaHojaHtml(f, cajas) {
     const bolsas = c.hasta - c.desde + 1, prendas = etqPrendasCaja(f, c), impar = prendas % 2 === 1;
     return `
     <section class="h">
-      <div class="r prenda"><small>PRENDA</small><b>${etqEsc(f.prenda)} ${etqEsc(f.color)}</b></div>
-      <div class="r talla"><small>TALLA</small><b>${etqEsc(f.talla)}</b></div>
-      <div class="r cant"><small>CANTIDAD</small><b>${prendas} UNIDADES</b></div>
-      <div class="r prov"><small>PROVEEDOR</small><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
-      <div class="r cod"><small>CÓDIGO</small><b>${etqEsc(p.codigo_mined || '')}</b></div>
-      <div class="r nuestro"><small>CONTROL</small><b>Caja #${c.numero}${c.total_cajas ? ` de ${c.total_cajas}` : ''} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''} · N.º ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
+      <div class="r prenda"><b>${etqEsc(f.prenda)} ${etqEsc(f.color)}</b></div>
+      <div class="r talla"><b>${etqEsc(f.talla)}</b></div>
+      <div class="r cant"><b>${prendas} UNIDADES</b></div>
+      <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
+      <div class="r cod"><b>${etqEsc(p.codigo_mined || '')}</b></div>
+      <div class="r nuestro"><b>Caja #${c.numero}${c.total_cajas ? ` de ${c.total_cajas}` : ''} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''} · N.º ${etqCtl(c.desde)} – ${etqCtl(c.hasta)}</b></div>
     </section>`;
   }).join('');
   // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
@@ -741,20 +741,20 @@ function etqCajaHojaHtml(f, cajas) {
     html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; }
     .h { width: 259mm; height: 195mm; border: 1.6mm solid #000; display: flex; flex-direction: column; overflow: hidden; break-after: page; page-break-after: always; }
     .h:last-child { break-after: auto; page-break-after: auto; }
-    /* Una línea por dato (Javier, 3-dic): etiqueta chica a la izquierda y el
-       dato a lo ancho. Lo del MINED grande; la línea de CONTROL es nuestra. */
-    .r { display: flex; align-items: center; gap: 4mm; padding: 0 5mm; border-bottom: .7mm solid #000; overflow: hidden; }
+    /* Una línea por dato, sin títulos, centrado (Javier, 3-dic). Lo del MINED
+       grande; la línea de abajo (caja · bolsas · n.º) es control nuestro. */
+    .r { display: flex; align-items: center; justify-content: center; padding: 0 6mm; border-bottom: .7mm solid #000; overflow: hidden; }
     .r:last-child { border-bottom: 0; }
-    .r small { width: 34mm; flex: none; font-size: 15pt; font-weight: 400; }
-    .r b { flex: 1; min-width: 0; display: block; font-weight: 700; line-height: .95; white-space: nowrap; }
-    .prenda { height: 36mm; } .prenda b { font-size: 100pt; }
-    .talla  { height: 50mm; } .talla b  { font-size: 150pt; }
-    .cant   { height: 42mm; } .cant b   { font-size: 120pt; }
-    .prov   { height: 20mm; } .prov b   { font-size: 46pt; }
-    .cod    { height: 28mm; } .cod b    { font-size: 80pt; }
-    .nuestro { flex: 1; } .nuestro b { font-size: 24pt; font-weight: 400; }
+    .r b { display: block; max-width: 100%; font-weight: 700; line-height: .95; white-space: nowrap; text-align: center; }
+    .prenda { height: 34mm; } .prenda b { font-size: 108pt; letter-spacing: -1pt; }
+    .talla  { height: 54mm; } .talla b  { font-size: 175pt; letter-spacing: -2pt; }
+    .cant   { height: 42mm; } .cant b   { font-size: 128pt; letter-spacing: -1pt; }
+    .prov   { height: 20mm; } .prov b   { font-size: 50pt; }
+    .cod    { height: 28mm; } .cod b    { font-size: 86pt; }
+    .nuestro { flex: 1; } .nuestro b { font-size: 26pt; font-weight: 400; }
   </style><script>
     // Cada dato parte grande y se achica solo si no cabe a lo ancho de su línea.
+    // (max-width 100%: el <b> mide a lo sumo la línea; si el texto es más largo, desborda)
     function tam(e) { return parseFloat(getComputedStyle(e).fontSize); }
     function cabe() {
       document.querySelectorAll('.r b').forEach(e => {
