@@ -728,10 +728,10 @@ function etqCajaHojaHtml(f, cajas) {
     <section class="h">
       <div class="r prenda"><b>${etqEsc(f.prenda)} ${etqEsc(f.color)}</b></div>
       <div class="r talla"><b>${etqEsc(f.talla)}</b></div>
-      <div class="r cant"><b>${prendas} UNIDADES</b></div>
+      <div class="r cant"><b><span class="n">${prendas}</span> UNIDADES</b></div>
       <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
       <div class="r cod"><b>${etqEsc(p.codigo_mined || '')}</b></div>
-      <div class="r nuestro"><b>Caja #${c.numero} · ${bolsas} bolsas de 2 c/u${impar ? ' (la última 1)' : ''}</b></div>
+      <div class="r nuestro"><b>CAJA ${c.numero} · ${bolsas} BOLSAS DE 2${impar ? ' (LA ÚLTIMA DE 1)' : ''}</b></div>
     </section>`;
   }).join('');
   // Letra lo más grande que quepa (Javier, 3-dic): cada texto parte grande y
@@ -744,15 +744,18 @@ function etqCajaHojaHtml(f, cajas) {
     .h:last-child { break-after: auto; page-break-after: auto; }
     /* Una línea por dato, sin títulos, centrado (Javier, 3-dic). Lo del MINED
        grande; la línea de abajo (caja · bolsas · n.º) es control nuestro. */
-    .r { display: flex; align-items: center; justify-content: center; padding: 0 6mm; border-bottom: .7mm solid #000; overflow: hidden; }
+    .h { border-width: 2.2mm; }
+    .r { display: flex; align-items: center; justify-content: center; padding: 0 6mm; border-bottom: .5mm solid #000; overflow: hidden; }
     .r:last-child { border-bottom: 0; }
     .r b { display: block; max-width: 100%; font-weight: 700; line-height: .95; white-space: nowrap; text-align: center; }
-    .prenda { height: 34mm; } .prenda b { font-size: 108pt; letter-spacing: -1pt; }
-    .talla  { height: 54mm; } .talla b  { font-size: 175pt; letter-spacing: -2pt; }
-    .cant   { height: 42mm; } .cant b   { font-size: 128pt; letter-spacing: -1pt; }
-    .prov   { height: 20mm; } .prov b   { font-size: 50pt; }
-    .cod    { height: 28mm; } .cod b    { font-size: 86pt; }
-    .nuestro { flex: 1; } .nuestro b { font-size: 26pt; font-weight: 400; }
+    /* Letra «negra» (Arial Black) en lo que se lee de lejos; si el aparato no la tiene, Arial negrita. */
+    .prenda b, .talla b, .cant b, .cod b { font-family: 'Arial Black', 'Arial Bold', Arial, sans-serif; font-weight: 900; }
+    .prenda { height: 32mm; } .prenda b { font-size: 96pt; letter-spacing: -1pt; }
+    .talla  { height: 58mm; } .talla b  { font-size: 190pt; letter-spacing: -3pt; }
+    .cant   { height: 44mm; } .cant b   { font-size: 60pt; line-height: 1; } .cant .n { font-size: 122pt; letter-spacing: -2pt; }
+    .prov   { height: 19mm; } .prov b   { font-size: 38pt; }
+    .cod    { height: 27mm; } .cod b    { font-size: 84pt; letter-spacing: 2pt; }
+    .nuestro { flex: 1; justify-content: flex-end; } .nuestro b { font-size: 20pt; font-weight: 700; color: #000; }
   </style><script>
     // Cada dato parte grande y se achica solo si no cabe a lo ancho de su línea.
     // (max-width 100%: el <b> mide a lo sumo la línea; si el texto es más largo, desborda)
