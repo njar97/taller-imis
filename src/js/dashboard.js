@@ -461,6 +461,9 @@ async function cargarDashboardHoy() {
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
+          // Tallas especiales: cuántos alumnos tiene cada proveedor y cuántos sin talla
+          tareas.push(['esp', () => supaFetch('talla_especial', 'GET', null,
+            `?temporada_id=eq.${sel.id}&estado=neq.excluido&select=empresa,talla&limit=1000`)]);
           tareas.push(['proveedores', () => cachedFetch('dash-proveedores',
             () => supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre'),
             { ttl: 600_000, group: 'proveedor' })]);
@@ -1377,7 +1380,7 @@ function tpIrEtiquetas(provId, clave) {
 }
 function _tallasPintar() {
   const el = document.getElementById('dash-tallas');
-  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderTallasProveedor() : '';
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderEspecialesInicio() + _renderTallasProveedor() : '';
 }
 function _renderTallasProveedor() {
   const r = dashboardCache.resumen || {};
@@ -1422,7 +1425,6 @@ function _renderTallasProveedor() {
         </div>
         ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
-        <button type="button" class="cv-a-contratos" style="margin:0 12px 12px;width:calc(100% - 24px)" onclick="contratosIr('especiales')">${ico('regla')} Tallas especiales: alumnos con medida propia</button>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -1466,6 +1468,39 @@ function _tpDetalleHtml(f, prov) {
           ${taller}
           ${f.activo ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
         </div>`;
+}
+
+// ─── Tallas especiales en Inicio (Javier, 4-dic: «a la mano», «más visible») ─
+// Tarjeta propia: cuántos alumnos con medida propia hay y un botón por
+// proveedor con su número; tocarlo abre la lista de ese proveedor.
+const TP_EMPRESA = { AMERICA: 'AME', IMIS: 'IMIS', NELSON: 'JAV' };   // proveedor.codigo → talla_especial.empresa
+function espIr(provId) {
+  if (provId) provRecordar(provId);
+  contratosIr('especiales');
+}
+function _renderEspecialesInicio() {
+  const r = dashboardCache.resumen || {};
+  const esp = r.esp || [];
+  if (!esp.length) return '';
+  const sinTalla = f => !String(f.talla == null ? '' : f.talla).trim();
+  const sin = esp.filter(sinTalla).length;
+  const provs = (r.proveedores || []).filter(p => TP_EMPRESA[p.codigo]).sort((a, b) => _tpOrden(a.codigo) - _tpOrden(b.codigo));
+  const botones = provs.map(p => {
+    const suyos = esp.filter(f => f.empresa === TP_EMPRESA[p.codigo]);
+    if (!suyos.length) return '';
+    const s = suyos.filter(sinTalla).length;
+    return `<button type="button" class="esp-prov" onclick="espIr('${p.id}')"><b>${dashNum(suyos.length)}</b><span>${dashEsc(TP_NOMBRE[p.codigo] || p.nombre || p.codigo)}</span>${s ? `<small>${s} sin talla</small>` : ''}</button>`;
+  }).join('');
+  return `
+      <div class="card tj esp-card">
+        <div class="tj-cab">
+          <span class="tj-ico tj-azul">${ico('regla')}</span>
+          <h2>Tallas especiales</h2>
+          <button type="button" class="tj-accion" onclick="espIr()">Ver lista ${ico('ir')}</button>
+        </div>
+        <div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
+        <div class="esp-provs">${botones}</div>
+      </div>`;
 }
 
 // ─── «Para revisar» (2026): etiquetas sin entrada a bodega y lo que urge ─

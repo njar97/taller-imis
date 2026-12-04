@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-04 15:43 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-04 16:16 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1151,6 +1151,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .tp-det .tp-nota { padding: 6px 0 0; }
 .tp-ir-etq { margin-top: 10px; width: 100%; justify-content: center; }
 
+/* Tallas especiales en Inicio */
+.esp-card { border: 2px solid var(--c-tender); }
+.esp-total { padding: 0 16px 10px; font-size: 13px; color: var(--tinta2); }
+.esp-total strong { color: var(--tinta); }
+.esp-provs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 12px 14px; }
+.esp-prov { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1px solid #DCE6F2; border-radius: 12px; background: #F6F9FC; color: var(--tinta); font: inherit; cursor: pointer; }
+.esp-prov:active { background: #E6EEF8; }
+.esp-prov b { font-size: 22px; line-height: 1.1; }
+.esp-prov span { font-size: 13px; font-weight: 700; }
+.esp-prov small { font-size: 11px; font-weight: 700; color: #B45309; }
+
 /* Para revisar */
 .rv-card { border: 2px solid #E0A100; background: #FFF8E1; }
 .rv-card .tj-cab h2 { color: #8A5A00; }
@@ -1312,7 +1323,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 3:43 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 4:16 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -5296,6 +5307,9 @@ async function cargarDashboardHoy() {
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
+          // Tallas especiales: cuántos alumnos tiene cada proveedor y cuántos sin talla
+          tareas.push(['esp', () => supaFetch('talla_especial', 'GET', null,
+            `?temporada_id=eq.${sel.id}&estado=neq.excluido&select=empresa,talla&limit=1000`)]);
           tareas.push(['proveedores', () => cachedFetch('dash-proveedores',
             () => supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre'),
             { ttl: 600_000, group: 'proveedor' })]);
@@ -6212,7 +6226,7 @@ function tpIrEtiquetas(provId, clave) {
 }
 function _tallasPintar() {
   const el = document.getElementById('dash-tallas');
-  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderTallasProveedor() : '';
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderEspecialesInicio() + _renderTallasProveedor() : '';
 }
 function _renderTallasProveedor() {
   const r = dashboardCache.resumen || {};
@@ -6257,7 +6271,6 @@ function _renderTallasProveedor() {
         </div>
         ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
-        <button type="button" class="cv-a-contratos" style="margin:0 12px 12px;width:calc(100% - 24px)" onclick="contratosIr('especiales')">${ico('regla')} Tallas especiales: alumnos con medida propia</button>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -6301,6 +6314,39 @@ function _tpDetalleHtml(f, prov) {
           ${taller}
           ${f.activo ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
         </div>`;
+}
+
+// ─── Tallas especiales en Inicio (Javier, 4-dic: «a la mano», «más visible») ─
+// Tarjeta propia: cuántos alumnos con medida propia hay y un botón por
+// proveedor con su número; tocarlo abre la lista de ese proveedor.
+const TP_EMPRESA = { AMERICA: 'AME', IMIS: 'IMIS', NELSON: 'JAV' };   // proveedor.codigo → talla_especial.empresa
+function espIr(provId) {
+  if (provId) provRecordar(provId);
+  contratosIr('especiales');
+}
+function _renderEspecialesInicio() {
+  const r = dashboardCache.resumen || {};
+  const esp = r.esp || [];
+  if (!esp.length) return '';
+  const sinTalla = f => !String(f.talla == null ? '' : f.talla).trim();
+  const sin = esp.filter(sinTalla).length;
+  const provs = (r.proveedores || []).filter(p => TP_EMPRESA[p.codigo]).sort((a, b) => _tpOrden(a.codigo) - _tpOrden(b.codigo));
+  const botones = provs.map(p => {
+    const suyos = esp.filter(f => f.empresa === TP_EMPRESA[p.codigo]);
+    if (!suyos.length) return '';
+    const s = suyos.filter(sinTalla).length;
+    return `<button type="button" class="esp-prov" onclick="espIr('${p.id}')"><b>${dashNum(suyos.length)}</b><span>${dashEsc(TP_NOMBRE[p.codigo] || p.nombre || p.codigo)}</span>${s ? `<small>${s} sin talla</small>` : ''}</button>`;
+  }).join('');
+  return `
+      <div class="card tj esp-card">
+        <div class="tj-cab">
+          <span class="tj-ico tj-azul">${ico('regla')}</span>
+          <h2>Tallas especiales</h2>
+          <button type="button" class="tj-accion" onclick="espIr()">Ver lista ${ico('ir')}</button>
+        </div>
+        <div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
+        <div class="esp-provs">${botones}</div>
+      </div>`;
 }
 
 // ─── «Para revisar» (2026): etiquetas sin entrada a bodega y lo que urge ─
@@ -29483,7 +29529,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261204-154341';
+  window.APP_BUILD = 'v20261204-161652';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

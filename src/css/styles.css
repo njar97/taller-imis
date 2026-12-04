@@ -1128,6 +1128,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .tp-det .tp-nota { padding: 6px 0 0; }
 .tp-ir-etq { margin-top: 10px; width: 100%; justify-content: center; }
 
+/* Tallas especiales en Inicio */
+.esp-card { border: 2px solid var(--c-tender); }
+.esp-total { padding: 0 16px 10px; font-size: 13px; color: var(--tinta2); }
+.esp-total strong { color: var(--tinta); }
+.esp-provs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 12px 14px; }
+.esp-prov { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 8px 4px; border: 1px solid #DCE6F2; border-radius: 12px; background: #F6F9FC; color: var(--tinta); font: inherit; cursor: pointer; }
+.esp-prov:active { background: #E6EEF8; }
+.esp-prov b { font-size: 22px; line-height: 1.1; }
+.esp-prov span { font-size: 13px; font-weight: 700; }
+.esp-prov small { font-size: 11px; font-weight: 700; color: #B45309; }
+
 /* Para revisar */
 .rv-card { border: 2px solid #E0A100; background: #FFF8E1; }
 .rv-card .tj-cab h2 { color: #8A5A00; }
