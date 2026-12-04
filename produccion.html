@@ -6226,7 +6226,7 @@ function tpIrEtiquetas(provId, clave) {
 }
 function _tallasPintar() {
   const el = document.getElementById('dash-tallas');
-  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderTallasProveedor() + _renderEspecialesInicio() : '';
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderEspecialesInicio() + _renderTallasProveedor() : '';
 }
 function _renderTallasProveedor() {
   const r = dashboardCache.resumen || {};
@@ -29529,7 +29529,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261204-161609';
+  window.APP_BUILD = 'v20261204-161652';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

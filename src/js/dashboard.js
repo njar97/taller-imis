@@ -1380,7 +1380,7 @@ function tpIrEtiquetas(provId, clave) {
 }
 function _tallasPintar() {
   const el = document.getElementById('dash-tallas');
-  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderTallasProveedor() + _renderEspecialesInicio() : '';
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderEspecialesInicio() + _renderTallasProveedor() : '';
 }
 function _renderTallasProveedor() {
   const r = dashboardCache.resumen || {};
