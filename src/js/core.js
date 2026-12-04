@@ -258,7 +258,10 @@ function showToast(msg, type = 'info', ms = 5000) {
 // Las ventanas del navegador («Aceptar / Cancelar») asustan, tapan la app y
 // en el celular a veces traen la casilla «no mostrar más».
 // ══════════════════════════════════════════════════════════════════════
-function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
+// Opcionales: titulo (renglón en negrita arriba), si / no (texto de los
+// botones), clase (p. ej. 'dlg-app-aviso': borde amarillo) y foco: 'no'
+// (el cursor arranca en «Cancelar»: un Enter sin leer no acepta).
+function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '', titulo = '', si = '', no = '', clase = '', foco = '' } = {}) {
   return new Promise(resolve => {
     const txt = String(mensaje == null ? '' : mensaje);
     const peligro = tipo === 'confirmar' && /\b(eliminar|borrar|borra|elimina|quitar|descartar|revertir|deshacer|anular|permanente)/i.test(txt);
@@ -267,7 +270,13 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     const caja = document.createElement('div');
-    caja.className = 'dlg-app';
+    caja.className = 'dlg-app' + (clase ? ' ' + clase : '');
+    if (titulo) {
+      const tit = document.createElement('div');
+      tit.className = 'dlg-app-tit';
+      tit.textContent = String(titulo);
+      caja.appendChild(tit);
+    }
     const msg = document.createElement('div');
     msg.className = 'dlg-app-msg';
     msg.textContent = txt;
@@ -295,14 +304,14 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
       bCancel = document.createElement('button');
       bCancel.type = 'button';
       bCancel.className = 'btn btn-ghost dlg-app-btn';
-      bCancel.textContent = 'Cancelar';
+      bCancel.textContent = no || 'Cancelar';
       bCancel.onclick = cancelar;
       bot.appendChild(bCancel);
     }
     const bOk = document.createElement('button');
     bOk.type = 'button';
     bOk.className = 'btn dlg-app-btn ' + (peligro ? 'btn-danger' : 'btn-primary');
-    bOk.textContent = tipo === 'aviso' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : (peligro ? 'Sí' : 'Sí, continuar');
+    bOk.textContent = si || (tipo === 'aviso' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : (peligro ? 'Sí' : 'Sí, continuar'));
     bOk.onclick = aceptar;
     bot.appendChild(bOk);
     caja.appendChild(bot);
@@ -317,7 +326,7 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
     document.body.appendChild(ov);
     // Foco: al escribir, en la casilla; en algo que borra, en «Cancelar».
     if (input) { input.focus(); input.select(); }
-    else if (peligro && bCancel) bCancel.focus();
+    else if ((peligro || foco === 'no') && bCancel) bCancel.focus();
     else bOk.focus();
   });
 }
@@ -669,6 +678,9 @@ function _salirDeVistasOcultas() {
     }
     const asig = document.getElementById('prod-sub-asignaciones-view');
     if (asig && asig.style.display === 'block' && typeof switchSubProd === 'function') switchSubProd('dashboard');
+    // 2026: Empaque por escuela y Estadística van escondidos (v3.70)
+    const activa = document.querySelector('.view.active');
+    if (activa && ['view-empaque', 'view-estadistica'].includes(activa.id) && typeof abrirPestana === 'function') abrirPestana('inicio');
   } catch (e) { console.warn('[modo temporada]', e); }
 }
 

@@ -1073,3 +1073,82 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-caja-acc { display: flex; gap: 12px; }
 .etq-caja-acc button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--azul2); min-height: 36px; padding: 0; cursor: pointer; }
 .etq-caja-acc button.rojo { color: #B42318; }
+/* ══ 2026 (v3.70) · «lo que manda es la orden de pedido» ══════════════
+   Inicio del taller entero, tallas por proveedor, para revisar, Contratos
+   y el aviso de bodega en Etiquetas. .solo-2026 = solo con la temporada
+   por cantidades y lo de antes escondido (core.js · tiOcultar2026). */
+body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
+
+/* Cómo vamos con 4 números (empacadas · en bodega · en costura · sin empezar) */
+.cv-nums.cv-nums-4 { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cv-nums.cv-nums-4 div { padding: 8px 6px; }
+.cv-nums.cv-nums-4 b { font-size: 16px; }
+.cv-nums.cv-nums-4 small { font-size: 10.5px; gap: 4px; white-space: normal; line-height: 1.15; }
+.cv-quien { font-weight: 400; font-size: 13px; color: var(--tinta2); }
+.cv-nota { font-size: 12px; color: var(--tinta2); margin: -4px 0 8px; }
+.cv-plazo-cab { padding: 0 16px 10px; }
+.cv-plazo { padding: 0 16px 14px; border-top: 1px solid var(--linea); }
+.cv-a-contratos { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; min-height: 44px; border: 1px dashed #B9C7D8; border-radius: 10px; background: #F6F9FC; color: var(--c-tender); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+
+/* Tallas por proveedor */
+.tp-card { border: 2px solid var(--c-tender); }
+.tp-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
+.tp-chip { border: 0; border-radius: 999px; padding: 7px 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 700; background: #E8ECF1; color: #3A4553; cursor: pointer; }
+.tp-chip.sel { background: var(--tinta); color: #fff; }
+.tp-total { padding: 0 16px 6px; font-size: 12px; color: var(--tinta2); }
+.tp-total strong { color: var(--tinta); font-size: 13px; }
+.tp-scroll { overflow-x: auto; padding: 0 8px; -webkit-overflow-scrolling: touch; }
+.tp-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tp-tabla thead th { font-size: 11px; color: #667; font-weight: 700; padding: 5px 2px; text-align: center; border-bottom: 1px solid #E3E8EF; }
+.tp-tabla thead th:first-child { text-align: left; padding-left: 6px; }
+.tp-tabla tbody th { text-align: left; font-weight: 600; font-size: 12px; white-space: nowrap; color: var(--tinta); padding: 4px 6px; border-bottom: 1px solid #F1F3F6; position: sticky; left: 0; background: #fff; z-index: 1; }
+.tp-tabla td { padding: 0; text-align: center; border-bottom: 1px solid #F1F3F6; }
+.tp-c button { display: block; width: 100%; min-width: 42px; min-height: 40px; padding: 4px 2px; border: 0; background: none; font: inherit; color: var(--tinta); line-height: 1.15; cursor: pointer; }
+.tp-c b { display: block; font-size: 14px; }
+.tp-c small { display: block; font-size: 10px; font-weight: 700; color: #6B3FA0; }
+.tp-c.ok button { background: #E8F6EE; }
+.tp-c.ok small { color: #2E9E5B; }
+.tp-c.sel button { outline: 2px solid var(--c-tender); outline-offset: -2px; border-radius: 6px; }
+.tp-v { color: #C3CAD3; }
+.tp-nota { padding: 8px 16px 12px; font-size: 11.5px; color: var(--tinta2); }
+.tp-det { margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: #F6F9FC; border: 1px solid #DCE6F2; }
+.tp-det-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.tp-det-prov { font-size: 12.5px; color: var(--tinta2); margin-top: 4px; }
+.tp-det-tit { font-size: 11px; font-weight: 700; color: #667; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .03em; }
+.tp-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+.tp-nums > div { background: #fff; border: 1px solid #E3E8EE; border-radius: 8px; padding: 6px 2px; min-width: 0; }
+.tp-nums strong { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tp-nums small { display: block; font-size: 10px; color: #667; line-height: 1.15; }
+.tp-alerta { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #FFF8E1; border: 1px solid #F1DFA6; color: #8A5A00; font-size: 12.5px; font-weight: 700; }
+.tp-det .tp-nota { padding: 6px 0 0; }
+.tp-ir-etq { margin-top: 10px; width: 100%; justify-content: center; }
+
+/* Para revisar */
+.rv-card { border: 2px solid #E0A100; background: #FFF8E1; }
+.rv-card .tj-cab h2 { color: #8A5A00; }
+.rv-card .tj-accion { background: rgba(255, 255, 255, .75); }
+.rv-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 10px 16px; border-top: 1px solid #F1DFA6; cursor: pointer; }
+.rv-fila:active { background: #FCEFC4; }
+.rv-txt { min-width: 0; font-size: 13.5px; }
+.rv-txt small { display: block; margin-top: 2px; font-size: 12px; color: #8A6D2E; }
+.rv-tag { flex: none; border-radius: 10px; padding: 2px 9px; background: #FFE7A3; color: #7A4B00; font-size: 13px; font-weight: 800; }
+.rv-card .av-fila { background: #fff; }
+
+/* Aviso con título (dialogoApp · titulo / clase) */
+.dlg-app-tit { margin-bottom: 8px; font-size: 17px; font-weight: 800; color: #1f2d3d; }
+.dlg-app.dlg-app-aviso { border: 3px solid #E0A100; }
+.dlg-app-aviso .dlg-app-tit { color: #8A5A00; }
+
+/* Etiquetas de bolsa: tanda impresa sin entrada a bodega */
+.etq-sin-ent { display: inline-block; margin-left: 4px; border-radius: 10px; padding: 1px 7px; background: #FFE7A3; color: #7A4B00; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+/* Contratos */
+.rc-con-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+.rc-con-cab h2 { font-size: 18px; font-weight: 800; color: var(--tinta); }
+#registro-cant-contenido .tp-chips { padding: 0 0 10px; }
+.rc-tela-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.rc-tela-col { background: #F6F8FB; border-radius: 12px; padding: 9px 10px; }
+.rc-tela-col > small { display: block; font-size: 11.5px; color: #556; }
+.rc-tela-col b { display: block; font-size: 18px; }
+.rc-tela-col b small { font-size: 11px; font-weight: 400; color: #778; }
+.rc-punto { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; border: 1px solid #B9C2CD; vertical-align: -1px; }
