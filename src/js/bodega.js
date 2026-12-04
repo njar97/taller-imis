@@ -125,13 +125,14 @@ function renderStock() {
                  demota a "Otras" (el caso normal es 🔒 Reservar en la sesión). -->
             <!-- Las 4 del día a día, con los mismos nombres que las tareas de Inicio -->
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
-              <button class="btn btn-success" onclick="switchTab('empaque')" title="Escuela → cuántas piezas de cada talla → empacar" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar para una escuela</button>
-              <button class="btn btn-primary" onclick="abrirEntregaModal()" title="Lo empacado de una escuela pasa a entregado, con fecha" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entregar a una escuela</button>
+              <button class="btn btn-success oculto-2026" onclick="switchTab('empaque')" title="Escuela → cuántas piezas de cada talla → empacar" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar para una escuela</button>
+              <button class="btn btn-primary oculto-2026" onclick="abrirEntregaModal()" title="Lo empacado de una escuela pasa a entregado, con fecha" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entregar a una escuela</button>
               <button class="btn btn-ghost" onclick="abrirEntradaManual()" title="Piezas que llegaron a bodega" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> Entró a bodega</button>
               <button class="btn btn-ghost" onclick="abrirConteoModal()" title="Poner lo que hay de verdad en el estante" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-calc"/></svg> Contar bodega</button>
             </div>
-            <!-- Otras acciones (menos frecuentes) -->
-            <details style="margin-top:6px">
+            <!-- Otras acciones (menos frecuentes). 2026: escondidas; lo empacado
+                 sale solo de las etiquetas de bolsa (una salida a mano lo contaría dos veces) -->
+            <details class="oculto-2026" style="margin-top:6px">
               <summary style="cursor:pointer;list-style:none;font-size:13px;color:#666;padding:10px 2px;user-select:none">⋯ Otras acciones</summary>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:4px">
                 <button class="btn btn-warning btn-sm" onclick="emqAbrirReserva()" title="Apartar stock por talla y cantidad para una escuela (elegís escuela y prenda en el modal)" style="text-align:left"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-candado"/></svg> Reservar tallas</button>

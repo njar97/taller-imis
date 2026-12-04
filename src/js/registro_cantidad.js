@@ -37,6 +37,9 @@ let regCant = {
   busqEsc: '',
   lineas: [],               // avancePedidoTemporada: escuela × prenda × talla
   contratos: [],
+  pedidoFilas: [],          // filas de la orden de pedido (escuela, contrato, prenda, talla)
+  tela: [],                 // rollos que dio el MINED (tela_rollo)
+  sub: 'orden',             // 2026 · Contratos: 'orden' | 'tela' | 'pago'
   escuelas: new Map(),      // id → escuela
   esp: [],                  // filas de talla_especial de la temporada
   fallidos: [],
@@ -73,7 +76,7 @@ async function initRegistroCantidad(tempId) {
   if (!cont) return;
   if (regCant.temporadaId !== tempId) {
     Object.assign(regCant, {
-      vista: 'escuelas', escuelaSel: null, busqEsc: '', busqEsp: '',
+      vista: 'escuelas', escuelaSel: null, busqEsc: '', busqEsp: '', sub: 'orden',
       filtroEstado: '', filtroEmpresa: '', abiertos: new Set(), borradores: new Map(),
       nuevoPara: null, nuevo: {}, cargado: false, esp: [], lineas: [],
     });
@@ -92,6 +95,10 @@ async function initRegistroCantidad(tempId) {
       () => supaFetchAll('escuela', '?select=id,alias,nombre,codigo_cde&order=nombre'),
       { ttl: 300_000, group: 'escuelas' })],
     ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&estado=neq.excluido&select=${TESP_SELECT}&order=nombre`)],
+    // Tela que dio el MINED (la misma consulta de Inicio): Contratos → Tela
+    ['tela',     () => cachedFetch('dashboard-tela',
+      () => supaFetchAll('tela_rollo', '?select=escuela_id,color,yardas,yardas_disponibles,fecha_retiro'),
+      { ttl: 60_000, group: 'tela' })],
   ];
   const res = await Promise.allSettled(tareas.map(([, fn]) => fn()));
   if (seq !== regCant.seq) return;   // hubo una carga más nueva: esa manda
@@ -109,7 +116,9 @@ async function initRegistroCantidad(tempId) {
   if (d.pedido || !regCant.cargado) {
     regCant.lineas = avancePedidoTemporada(d.pedido ? d.pedido.pedido : [], d.acap || [], d.equiv || []);
     regCant.contratos = d.pedido ? (d.pedido.contratos || []) : [];
+    regCant.pedidoFilas = d.pedido ? (d.pedido.pedido || []) : [];
   }
+  if (d.tela) regCant.tela = d.tela;
   if (d.escuelas) regCant.escuelas = new Map(d.escuelas.map(e => [e.id, e]));
   if (d.esp) regCant.esp = d.esp;
   regCant.cargado = true;
@@ -145,6 +154,11 @@ function regCantAplicarAtajos() {
   }
   if (hEsc && regCantEscuelasLista().some(o => o.id === hEsc)) {
     regCant.escuelaSel = hEsc;
+    return;
+  }
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago') {   // 2026 · Contratos
+    regCant.sub = hVista;
+    regCant.escuelaSel = null;
     return;
   }
   if (hVista === 'especiales' || hVista === 'escuelas') {
@@ -204,7 +218,7 @@ function tespConteoHtml(c) {
 
 // ── Pantalla ──────────────────────────────────────────────────────────
 
-const _RC_FALLIDOS = { pedido: 'pedido', acap: 'empacado', equiv: 'equivalencias de talla', escuelas: 'escuelas', esp: 'tallas especiales' };
+const _RC_FALLIDOS = { pedido: 'pedido', acap: 'empacado', equiv: 'equivalencias de talla', escuelas: 'escuelas', esp: 'tallas especiales', tela: 'tela' };
 
 function renderRegistroCantidad() {
   const cont = document.getElementById('registro-cant-contenido');
@@ -214,6 +228,8 @@ function renderRegistroCantidad() {
     : '';
   if (regCant.escuelaSel) {
     cont.innerHTML = aviso + regCantFichaHtml(regCant.escuelaSel);
+  } else if (rcEs2026()) {
+    cont.innerHTML = aviso + rcContratosHtml();
   } else {
     const escuelas = regCantEscuelasLista();
     const tabs = `
@@ -320,6 +336,132 @@ function regCantListaEscHtml() {
   }).join('');
 }
 
+// ── 2026 (v3.70) · CONTRATOS ─────────────────────────────────────────
+// «Las escuelas están solo por el contrato y las cantidades» y «lo que manda
+// es la orden de pedido» (Javier, 3/4-dic). Por proveedor: su contrato, la
+// orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago.
+// El proveedor elegido se recuerda en el aparato (el mismo de Inicio y de
+// Etiquetas de bolsa).
+const RC_PROV_NOMBRE = { JAV: 'Javier', IMIS: 'IMIS', AME: 'América' };
+const RC_PROV_ORDEN = ['AME', 'IMIS', 'JAV'];
+function rcEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
+function rcProvOrden(emp) { const i = RC_PROV_ORDEN.indexOf(emp); return i < 0 ? 99 : i; }
+function rcProvs() {
+  const m = new Map();
+  for (const c of regCant.contratos) {
+    if (c.proveedor_id && !m.has(c.proveedor_id)) m.set(c.proveedor_id, { id: c.proveedor_id, emp: c.empresa });
+  }
+  return [...m.values()].sort((a, b) => rcProvOrden(a.emp) - rcProvOrden(b.emp));
+}
+function rcProvSel(provs) {
+  const g = lsLeer('etq-empresa');
+  return (provs.find(p => p.id === g) || provs.find(p => p.emp === 'JAV') || provs[0] || {}).id || null;
+}
+function rcElegirProv(id) {
+  if (typeof provRecordar === 'function') provRecordar(id); else lsGuardar('etq-empresa', id);
+  renderRegistroCantidad();
+}
+function rcSub(v) { regCant.sub = v; renderRegistroCantidad(); }
+// Abre Contratos en una pestaña («tela», «orden» o «pago»).
+function contratosIr(vista) {
+  window._regHintVista = vista || null;
+  abrirPestana('registro');
+}
+// «Contrato ME-03/2026 · Javier · » de una escuela (puede tener más de uno).
+function rcContratoDeEsc(escId) {
+  const ids = new Set(regCant.pedidoFilas.filter(p => p.escuela_id === escId).map(p => p.contrato_id));
+  const cs = regCant.contratos.filter(c => ids.has(c.id));
+  if (!cs.length) return '';
+  return cs.map(c => `Contrato ${rcEsc(c.codigo || '')}${c.empresa ? ' · ' + rcEsc(RC_PROV_NOMBRE[c.empresa] || c.empresa) : ''}`).join(' / ') + ' · ';
+}
+function rcContratosHtml() {
+  const provs = rcProvs();
+  if (!provs.length) return '<div class="alert alert-info">Esta temporada todavía no tiene contratos.</div>';
+  const sel = rcProvSel(provs);
+  const contratos = regCant.contratos.filter(c => c.proveedor_id === sel);
+  const ids = new Set(contratos.map(c => c.id));
+  const porEsc = new Map();   // escuela → piezas de la orden de pedido
+  for (const p of regCant.pedidoFilas) {
+    if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
+  }
+  const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
+  const sub = ['orden', 'tela', 'pago'].includes(regCant.sub) ? regCant.sub : 'orden';
+  const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
+  const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
+  const codigos = contratos.map(c => c.codigo).filter(Boolean);
+  const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
+    : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
+    : rcOrdenHtml(porEsc);
+  return `
+    <div class="rc-con-cab">
+      <h2>Contratos</h2>
+      <button class="btn btn-sm btn-ghost" onclick="regCantRefrescar()" title="Volver a cargar" aria-label="Volver a cargar"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
+    </div>
+    <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
+    <div class="card rc-card">
+      <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
+      <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
+    </div>
+    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}</div>
+    ${cuerpo}`;
+}
+// Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
+function rcOrdenHtml(porEsc) {
+  const lista = [...porEsc.entries()].map(([id, n]) => ({ id, n, e: regCant.escuelas.get(id) || { id } }))
+    .sort((a, b) => (b.n - a.n) || regCantNombreEscuela(a.id).localeCompare(regCantNombreEscuela(b.id), 'es'));
+  if (!lista.length) return '<div class="alert alert-info">Este proveedor no tiene orden de pedido en la temporada.</div>';
+  return lista.map(o => `
+      <button type="button" class="rc-esc" onclick="regCantAbrirEscuela('${o.id}')">
+        <span class="rc-esc-top">
+          <span class="rc-esc-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(regCantNombreEscuela(o.id))}</span>
+          <span class="rc-pct" style="color:var(--tinta,#1F2733)">${rcNum(o.n)}<small>piezas</small></span>
+        </span>
+        ${o.e.codigo_cde ? `<span class="rc-sub">CDE ${rcEsc(o.e.codigo_cde)}</span>` : ''}
+      </button>`).join('');
+}
+// Tela que dio el MINED a las escuelas de este proveedor: por color y por escuela.
+function rcTelaHtml(porEsc) {
+  const rollos = (regCant.tela || []).filter(x => porEsc.has(x.escuela_id));
+  if (!rollos.length) return '<div class="alert alert-info">Todavía no hay tela entregada a las escuelas de este proveedor.</div>';
+  const base = typeof TELA_COLORES !== 'undefined' ? TELA_COLORES : [];
+  const porColor = new Map(), porE = new Map(), tot = { ent: 0, queda: 0 };
+  for (const x of rollos) {
+    const col = String(x.color || '').toUpperCase(), ent = Number(x.yardas) || 0, queda = Number(x.yardas_disponibles) || 0;
+    tot.ent += ent; tot.queda += queda;
+    const c = porColor.get(col) || { ent: 0, queda: 0 };
+    c.ent += ent; c.queda += queda; porColor.set(col, c);
+    let e = porE.get(x.escuela_id);
+    if (!e) { e = { id: x.escuela_id, ent: 0, c: new Map() }; porE.set(x.escuela_id, e); }
+    e.ent += ent; e.c.set(col, (e.c.get(col) || 0) + ent);
+  }
+  const colores = base.filter(([k]) => porColor.has(k))
+    .concat([...porColor.keys()].filter(k => !base.some(([b]) => b === k)).map(k => [k, k.charAt(0) + k.slice(1).toLowerCase(), '#DDE3EA']));
+  const yd = n => rcNum(Math.round(n));
+  return `
+    <div class="card rc-card">
+      <div class="rc-tela-grid">${colores.map(([k, nom, hex]) => `
+        <div class="rc-tela-col">
+          <small><span class="rc-punto" style="background:${hex}"></span>${rcEsc(nom)}</small>
+          <b>${yd(porColor.get(k).ent)} <small>yd</small></b>
+          <small>gastada <strong>${yd(porColor.get(k).ent - porColor.get(k).queda)}</strong> · quedan ${yd(porColor.get(k).queda)}</small>
+        </div>`).join('')}
+      </div>
+      <div class="rc-sub" style="margin-top:8px">Entregada <b>${yd(tot.ent)}</b> · gastada <b>${yd(tot.ent - tot.queda)}</b> · quedan <b>${yd(tot.queda)}</b> yd</div>
+    </div>
+    <div class="card rc-card-tabla">
+      <div class="rc-card-cab">Entregada por escuela (yardas)</div>
+      <div style="overflow-x:auto">
+      <table class="rc-tabla">
+        <thead><tr><th>Escuela</th>${colores.map(([, nom]) => `<th>${rcEsc(nom)}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody>${[...porE.values()].sort((a, b) => b.ent - a.ent).map(e => `
+          <tr><td>${rcEsc(regCantNombreEscuela(e.id))}</td>${colores.map(([k]) => `<td>${e.c.get(k) ? yd(e.c.get(k)) : '<span style="color:#C3CAD3">—</span>'}</td>`).join('')}<td><b>${yd(e.ent)}</b></td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr><td>Total</td>${colores.map(([k]) => `<td>${yd(porColor.get(k).ent)}</td>`).join('')}<td>${yd(tot.ent)}</td></tr></tfoot>
+      </table>
+      </div>
+    </div>`;
+}
+
 // ── Ficha de una escuela ──────────────────────────────────────────────
 
 function regCantAbrirEscuela(id) {
@@ -352,17 +494,18 @@ function regCantFichaHtml(escId) {
   const e = o.escuela;
   const nombreLargo = e.nombre && e.alias ? ` <span class="rc-sub">${rcEsc(e.nombre)}</span>` : '';
   const acciones = [
-    typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('empacar','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar</button>` : '',
-    typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('entrega','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entrega</button>` : '',
+    !rcEs2026() && typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('empacar','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar</button>` : '',
+    !rcEs2026() && typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('entrega','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entrega</button>` : '',
     typeof editarEscuela === 'function' ? `<button class="btn btn-ghost btn-sm" onclick="editarEscuela('${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lapiz"/></svg> Datos de la escuela</button>` : '',
   ].join('');
   return `
     <div class="rc-ficha">
-      <button class="btn btn-ghost rc-volver" onclick="regCantCerrarEscuela()">← Escuelas</button>
+      <button class="btn btn-ghost rc-volver" onclick="regCantCerrarEscuela()">${rcEs2026() ? '← Contratos' : '← Escuelas'}</button>
       <div class="card rc-card">
         <div class="rc-ficha-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(o.nombre)}${nombreLargo}</div>
         <div class="rc-sub">${e.codigo_cde ? 'CDE ' + rcEsc(e.codigo_cde) : ''}</div>
-        ${o.sol ? `
+        ${o.sol && rcEs2026() ? `<div class="rc-sub" style="margin-top:6px">${rcContratoDeEsc(escId)}<b>${rcNum(o.sol)}</b> piezas en la orden de pedido</div>` : ''}
+        ${o.sol && !rcEs2026() ? `
         <div class="rc-kpis" style="margin-top:8px">
           <div><b>${rcNum(o.sol)}</b><span>pedido</span></div>
           <div style="color:var(--success-text)"><b>${rcNum(o.emp)}</b><span>empacado</span></div>
@@ -375,12 +518,13 @@ function regCantFichaHtml(escId) {
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
       ${regCantPedidoHtml(o)}
-      ${regCantEspFichaHtml(o)}
+      ${rcEs2026() ? '' : regCantEspFichaHtml(o)}
     </div>`;
 }
 
 function regCantPedidoHtml(o) {
-  const titulo = '<div class="rc-card-cab"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Pedido por prenda y talla</div>';
+  const es26 = rcEs2026();   // 2026: solo la orden de pedido (no se empaca ni entrega por escuela)
+  const titulo = `<div class="rc-card-cab"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> ${es26 ? 'Orden de pedido' : 'Pedido'} por prenda y talla</div>`;
   if (!o.lineas.length) {
     return `<div class="card rc-card-tabla">${titulo}<div class="rc-sub" style="padding:10px 12px">Esta escuela no tiene pedido en la temporada.</div></div>`;
   }
@@ -391,20 +535,20 @@ function regCantPedidoHtml(o) {
   const fila = (l) => `
         <tr>
           <td><span class="rc-talla">${rcEsc(l.cod + String(l.talla).replace(/^T/, ''))}</span><span class="rc-prenda">${rcEsc(nombre(l.cod))}</span></td>
-          <td>${rcNum(l.sol)}</td>
+          <td>${rcNum(l.sol)}</td>${es26 ? '' : `
           <td class="rc-c-emp">${rcNum(l.emp)}</td>
           <td class="rc-c-ent">${rcNum(l.ent)}</td>
-          <td class="rc-c-falta${l.pend > 0 ? '' : ' cero'}">${rcNum(l.pend)}</td>
+          <td class="rc-c-falta${l.pend > 0 ? '' : ' cero'}">${rcNum(l.pend)}</td>`}
         </tr>`;
   return `
     <div class="card rc-card-tabla">
       ${titulo}
       <table class="rc-tabla">
-        <thead><tr><th>Talla</th><th>Pedido</th><th>Empac.</th><th>Entreg.</th><th>Falta</th></tr></thead>
+        <thead><tr><th>Talla</th><th>Pedido</th>${es26 ? '' : '<th>Empac.</th><th>Entreg.</th><th>Falta</th>'}</tr></thead>
         <tbody>${lineas.map(fila).join('')}</tbody>
-        <tfoot><tr><td>Total</td><td>${rcNum(o.sol)}</td><td class="rc-c-emp">${rcNum(o.emp)}</td><td class="rc-c-ent">${rcNum(o.ent)}</td><td class="rc-c-falta">${rcNum(o.pend)}</td></tr></tfoot>
+        <tfoot><tr><td>Total</td><td>${rcNum(o.sol)}</td>${es26 ? '' : `<td class="rc-c-emp">${rcNum(o.emp)}</td><td class="rc-c-ent">${rcNum(o.ent)}</td><td class="rc-c-falta">${rcNum(o.pend)}</td>`}</tr></tfoot>
       </table>
-      <div class="rc-sub" style="padding:6px 12px 10px">Falta = pedido − empacado − entregado.</div>
+      ${es26 ? '' : '<div class="rc-sub" style="padding:6px 12px 10px">Falta = pedido − empacado − entregado.</div>'}
     </div>`;
 }
 

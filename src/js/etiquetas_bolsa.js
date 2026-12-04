@@ -28,6 +28,7 @@ let etq = {
   abierta: null,      // prenda desplegada en la lista (una a la vez)
   cola: null,         // lo mandado al taller desde aquí: { impresion, estado, total, listos, fin }
   ocupado: false,
+  avisando: false,    // abierto el aviso de bodega (que no se abra dos veces)
   anio: null,         // año de la temporada (sale en la hoja de caja)
   cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
   cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
@@ -157,6 +158,14 @@ async function initEtiquetasBolsa() {
     }
     if (!etq.temporadaId) { cont.innerHTML = '<div class="alert alert-error">No hay una temporada activa.</div>'; return; }
     await etqCargar();
+    // Desde Inicio («Tallas por proveedor»): abre esa talla de ese proveedor.
+    const pista = window._etqHint;
+    window._etqHint = null;
+    if (pista && !etq.ocupado && !etq.recien && etq.provs.some(p => p.id === pista.emp)) {
+      Object.assign(etq, { emp: pista.emp, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null, verHist: false });
+      etq.sel = etq.cuenta.some(f => f.proveedor_id === pista.emp && f.activo && etqClave(f) === pista.clave) ? pista.clave : null;
+      if (etq.sel) await etqCargarHistorial();
+    }
     etqRender();
   } catch (e) {
     cont.innerHTML = `<div class="alert alert-error">No se pudo cargar: ${etqEsc(e.message)}</div>`;
@@ -493,7 +502,7 @@ function etqListaHtml() {
   const activas = filas.filter(f => f.activo), pend = filas.filter(f => !f.activo);
   const totB = activas.reduce((s, f) => s + f.bolsas, 0), totI = activas.reduce((s, f) => s + f.ultimo, 0);
   const ayuda = typeof ayudaHtml === 'function'
-    ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí la empresa, y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
+    ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí el proveedor y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
     : '';
 
   const empresas = etq.provs.map(x => `<button type="button" class="${x.id === etq.emp ? 'activa' : ''}" aria-pressed="${x.id === etq.emp}"
@@ -514,7 +523,7 @@ function etqListaHtml() {
     ${ayuda}
     <div class="etq-top">
       <strong>Etiquetas de bolsa</strong>
-      <span class="etq-seg" role="group" aria-label="Empresa">${empresas}</span>
+      <span class="etq-seg" role="group" aria-label="Proveedor">${empresas}</span>
     </div>
     ${p ? `<div class="etq-linea"><span>Código <strong>${etqEsc(p.codigo_mined || 'falta')}</strong> · ${etqNum(totI)} de ${etqNum(totB)} bolsas</span>
       <span class="etq-barra"><i style="width:${totB ? totI * 100 / totB : 0}%"></i></span></div>` : ''}
@@ -536,7 +545,7 @@ function etqRenglonesHtml() {
   const lista = etqFiltradas();
   const filtrando = !!(etq.tipo || etq.busca.trim());
   if (!lista.length) {
-    return `<div class="etq-nota" style="padding:10px 0">${filtrando ? 'No hay ninguna prenda así en esta empresa.' : 'Esta empresa no tiene prendas en el pedido.'}
+    return `<div class="etq-nota" style="padding:10px 0">${filtrando ? 'No hay ninguna prenda así de este proveedor.' : 'Este proveedor no tiene prendas en el pedido.'}
       ${filtrando ? '<button type="button" class="etq-chip" onclick="etqLimpiarFiltro()">Ver todas</button>' : ''}</div>`;
   }
   // Atajo: lo que ya está empezado y no se ha terminado.
@@ -974,7 +983,7 @@ function etqHistFilaHtml(h, f) {
   const esUltima = h.tipo === 'nueva' && !h.anulada && h.hasta === f.ultimo;
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
-      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small></div>
+      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small></div>
       ${esUltima && !etq.recien ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button>` : ''}
     </div>`;
 }
@@ -1093,6 +1102,12 @@ async function etqImprimirSiguientes() {
   if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
   if (!n) { showToast('Poné cuántas etiquetas', 'warn'); return; }
   if (etq.recien) { showToast('Primero decí si la tanda anterior salió bien', 'warn'); return; }
+  // Si bodega no tiene para lo que se va a imprimir: aviso, no bloqueo.
+  if (etq.avisando) return;
+  etq.avisando = true;
+  let seguir = true;
+  try { seguir = await etqAvisoBodega(f, n); } finally { etq.avisando = false; }
+  if (!seguir) return;
   etq.ocupado = true; etqPintarN();
   try {
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
@@ -1100,6 +1115,7 @@ async function etqImprimirSiguientes() {
       p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id,
       p_prenda: f.prenda, p_color: f.color, p_talla: f.talla, p_n: n,
     });
+    if (Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Javier la revisa.`, 'warn', 8000);
     const nums = [];
     for (let c = r.desde; c <= r.hasta; c++) nums.push(c);
     // La cuenta que devolvió la base manda (otro aparato pudo cambiarla).
@@ -1123,6 +1139,41 @@ async function etqImprimirSiguientes() {
     etq.ocupado = false; etqRender();
     window.scrollTo(0, 0);
   }
+}
+
+// ── Aviso de bodega (v3.70) ──────────────────────────────────────────────
+// Etiqueta impresa = bolsa empacada = salida de bodega. Si en bodega no hay
+// piezas sin etiqueta para lo que se va a imprimir, se AVISA y se deja
+// imprimir (Javier, 3-dic: «que lean la advertencia y que quede marcado,
+// porque puede haber errores de conteo»). La base marca la tanda (sin_entrada).
+const ETQ_PLURAL = { CAMISA: 'camisas', BLUSA: 'blusas', 'PANTALÓN': 'pantalones', FALDA: 'faldas', SHORT: 'shorts' };
+const ETQ_COLOR_PL = { BLANCA: 'blancas', AZUL: 'azules', CELESTE: 'celestes', BEIGE: 'beige' };
+function etqPrendasTxt(f, n) {
+  const p = String(f.prenda || '').toUpperCase(), c = String(f.color || '').toUpperCase();
+  const uno = n === 1;
+  const base = uno ? etqTipo(f).toLowerCase() : (ETQ_PLURAL[etqTipo(f)] || etqTipo(f).toLowerCase());
+  const extra = /ELÁSTICO/.test(p) ? ' c/ elástico' : '';
+  const color = uno ? c.toLowerCase() : (ETQ_COLOR_PL[c] || c.toLowerCase());
+  return `${etqNum(n)} ${base}${extra} ${color} ${f.talla}`;
+}
+async function etqAvisoBodega(f, n) {
+  const nuevas = Math.min((f.ultimo + n) * 2, f.piezas) - Math.min(f.ultimo * 2, f.piezas);
+  if (nuevas <= 0) return true;
+  let b = null;
+  try {
+    const filas = await supaFetch('vw_etiqueta_bolsa_bodega', 'GET', null,
+      `?prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}&select=en_bodega,empacado,bodega_libre&limit=1`);
+    b = filas && filas[0];
+  } catch (_) { return true; }   // sin el dato no se frena a nadie
+  if (!b) return true;
+  const libre = Number(b.bodega_libre) || 0;
+  if (nuevas <= libre) return true;
+  return dialogoApp({
+    tipo: 'confirmar', titulo: '⚠ En bodega no alcanza', clase: 'dlg-app-aviso', si: 'Imprimir igual', no: 'Cancelar', foco: 'no',
+    mensaje: `Vas a imprimir ${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqPrendasTxt(f, nuevas)}.\n`
+      + `En bodega hay ${etqNum(libre)} sin etiqueta (entraron ${etqNum(b.en_bodega)} · ya con etiqueta ${etqNum(b.empacado)}).\n\n`
+      + 'Podés imprimir igual: la tanda queda marcada para que Javier revise la entrada a bodega.',
+  });
 }
 
 function etqReponerAbrir() { etq.reponer = new Set(); etqRender(); }

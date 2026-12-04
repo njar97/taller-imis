@@ -13,34 +13,41 @@ let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporada
 // Además de alumnos/escuelas, Ctrl+K encuentra las funciones de la app.
 // `kw` = palabras con las que el usuario podría buscarla. `ir()` navega
 // (no ejecuta acciones destructivas — solo lleva al lugar).
+// oculto2026: lo de antes (alumnos, empaque por escuela) que en 2026 no se usa.
+// solo2026: lo nuevo de 2026. Vuelven a verse con Ajustes → «Mostrar lo de
+// temporadas anteriores» (core.js · tiOcultar2026).
 const HERRAMIENTAS = [
+  { icono:'📑', nombre:'Contratos: orden de pedido, tela y pago', kw:'contrato contratos orden pedido escuelas piezas tela yardas pago cobro proveedor', solo2026:true,
+    ir: () => { window._regHintVista = 'orden'; _herrTab('registro'); } },
+  { icono:'📊', nombre:'Tallas por proveedor (Inicio)', kw:'tallas proveedor pedido empacadas empacado faltan america imis javier nelson', solo2026:true,
+    ir: () => { _herrTab('inicio'); _herrLuego(() => { const el = document.getElementById('dash-tallas'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }); } },
   { icono:'📐', nombre:'Hoja de corte: bolsa delantera del pantalón', kw:'hoja corte bolsa delantera pantalon separacion abertura imprimir mined',
     ir: () => { _herrTab('corte'); _herrLuego(() => switchSubCorte('hojas')); } },
-  { icono:'⚡', nombre:'Grilla del padrón (edición tipo Excel)', kw:'grilla excel editar tallas rapido masivo pegar columnas',
+  { icono:'⚡', nombre:'Grilla del padrón (edición tipo Excel)', oculto2026:true, kw:'grilla excel editar tallas rapido masivo pegar columnas',
     ir: () => { if (typeof alumnosGlobalCache !== 'undefined') alumnosGlobalCache.vistaGrilla = true; _herrTab('registro'); } },
-  { icono:'👤', nombre:'Alumnos / tallaje (Registro)', kw:'alumnos registro tallar tallas padron capturar lista',
+  { icono:'👤', nombre:'Alumnos / tallaje (Registro)', oculto2026:true, kw:'alumnos registro tallar tallas padron capturar lista',
     ir: () => _herrTab('registro') },
-  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
+  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', oculto2026:true, kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
     ir: () => { window._regHintVista = 'especiales'; _herrTab('registro'); } },
-  { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', kw:'etiquetas imprimir pdf pegatinas',
+  { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', oculto2026:true, kw:'etiquetas imprimir pdf pegatinas',
     ir: () => _herrTab('registro') },
-  { icono:'📥', nombre:'Importar alumnos (pegar lista)', kw:'importar pegar lista excel subir alumnos nuevos',
+  { icono:'📥', nombre:'Importar alumnos (pegar lista)', oculto2026:true, kw:'importar pegar lista excel subir alumnos nuevos',
     ir: () => _herrTab('registro') },
-  { icono:'📊', nombre:'Resumen por talla (demanda vs corte/prod/bodega)', kw:'resumen talla demanda faltantes criticas balance existencia',
+  { icono:'📊', nombre:'Resumen por talla (demanda vs corte/prod/bodega)', oculto2026:true, kw:'resumen talla demanda faltantes criticas balance existencia',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('tallas')); } },
-  { icono:'📋', nombre:'Reporte por escuela (tallaje + contrato + tela)', kw:'escuela contrato avance tela yardas yardaje devolver',
+  { icono:'📋', nombre:'Reporte por escuela (tallaje + contrato + tela)', oculto2026:true, kw:'escuela contrato avance tela yardas yardaje devolver',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('escuela')); } },
-  { icono:'🔮', nombre:'Pronóstico de tallas', kw:'pronostico distribucion historica proxima temporada proyeccion',
+  { icono:'🔮', nombre:'Pronóstico de tallas', oculto2026:true, kw:'pronostico distribucion historica proxima temporada proyeccion',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('pronostico')); } },
-  { icono:'🧺', nombre:'Sesión de empaque', kw:'empacar empaque sesion piezas alumnos marcar bolsas entregar',
+  { icono:'🧺', nombre:'Sesión de empaque', oculto2026:true, kw:'empacar empaque sesion piezas alumnos marcar bolsas entregar',
     ir: () => _herrTab('empaque') },
   { icono:'🏷', nombre:'Etiquetas de bolsa (imprimir y reponer)', kw:'etiquetas bolsa imprimir reponer brother sticker control codigo proveedor',
     ir: () => _herrTab('etiquetas') },
-  { icono:'🔒', nombre:'Reservar tallas para una escuela', kw:'reservar reserva acaparar apartar bloquear stock tallas escuela',
+  { icono:'🔒', nombre:'Reservar tallas para una escuela', oculto2026:true, kw:'reservar reserva acaparar apartar bloquear stock tallas escuela',
     ir: () => { if (typeof emqAbrirReserva === 'function') emqAbrirReserva(); } },
   { icono:'📦', nombre:'Stock de bodega / entradas y salidas', kw:'bodega stock inventario entrada salida movimientos kardex',
     ir: () => _herrTab('bodega') },
-  { icono:'📄', nombre:'Hoja de entrega para director (PDF)', kw:'hoja entrega director firma pdf recibido',
+  { icono:'📄', nombre:'Hoja de entrega para director (PDF)', oculto2026:true, kw:'hoja entrega director firma pdf recibido',
     ir: () => _herrConfig('Hoja de entrega') },
   { icono:'💰', nombre:'Costos de mano de obra', kw:'costos mano obra precios monto dinero',
     ir: () => _herrConfig('Costos') },
@@ -100,7 +107,9 @@ function _herrConfig(titulo) {
 function buscarHerramientas(q) {
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
+  const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   return HERRAMIENTAS.filter(h => {
+    if (es26 ? h.oculto2026 : h.solo2026) return false;
     const txt = (h.nombre + ' ' + h.kw).toLowerCase();
     return tokens.every(t => txt.includes(t));
   }).slice(0, 6);
@@ -162,9 +171,13 @@ async function buscadorRun(q) {
   }
   // Tallas especiales: si Registro ya las tiene de esta temporada, esas
   // (están al día con lo que se edita); si no, se piden una vez.
+  // 2026: sin alumnos ni tallas especiales (solo escuelas, por su contrato).
+  const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   let especiales = [];
   try {
-    if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
+    if (es26) {
+      especiales = [];
+    } else if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
       especiales = regCant.esp;
     } else if (tempId) {
       if (!buscadorCache.especiales) {
@@ -186,11 +199,11 @@ async function buscadorRun(q) {
     .slice(0, 8);
   const escMap = {};
   for (const e of (buscadorCache.escuelas || [])) escMap[e.id] = e;
-  const als = (buscadorCache.alumnos || [])
+  const als = es26 ? [] : (buscadorCache.alumnos || [])
     .filter(a => (a.nombre || '').toLowerCase().includes(lq))
     .slice(0, 20);
   const nq = _buscNorm(q).trim();
-  const esps = (especiales || [])
+  const esps = es26 ? [] : (especiales || [])
     .filter(r => _buscNorm(r.nombre).includes(nq) || String(r.nie || '').includes(nq))
     .slice(0, 10);
 

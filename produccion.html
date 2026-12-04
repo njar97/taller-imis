@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-03 16:33 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-04 14:25 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1096,6 +1096,85 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-caja-acc { display: flex; gap: 12px; }
 .etq-caja-acc button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--azul2); min-height: 36px; padding: 0; cursor: pointer; }
 .etq-caja-acc button.rojo { color: #B42318; }
+/* ══ 2026 (v3.70) · «lo que manda es la orden de pedido» ══════════════
+   Inicio del taller entero, tallas por proveedor, para revisar, Contratos
+   y el aviso de bodega en Etiquetas. .solo-2026 = solo con la temporada
+   por cantidades y lo de antes escondido (core.js · tiOcultar2026). */
+body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
+
+/* Cómo vamos con 4 números (empacadas · en bodega · en costura · sin empezar) */
+.cv-nums.cv-nums-4 { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cv-nums.cv-nums-4 div { padding: 8px 6px; }
+.cv-nums.cv-nums-4 b { font-size: 16px; }
+.cv-nums.cv-nums-4 small { font-size: 10.5px; gap: 4px; white-space: normal; line-height: 1.15; }
+.cv-quien { font-weight: 400; font-size: 13px; color: var(--tinta2); }
+.cv-nota { font-size: 12px; color: var(--tinta2); margin: -4px 0 8px; }
+.cv-plazo-cab { padding: 0 16px 10px; }
+.cv-plazo { padding: 0 16px 14px; border-top: 1px solid var(--linea); }
+.cv-a-contratos { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; min-height: 44px; border: 1px dashed #B9C7D8; border-radius: 10px; background: #F6F9FC; color: var(--c-tender); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+
+/* Tallas por proveedor */
+.tp-card { border: 2px solid var(--c-tender); }
+.tp-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
+.tp-chip { border: 0; border-radius: 999px; padding: 7px 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 700; background: #E8ECF1; color: #3A4553; cursor: pointer; }
+.tp-chip.sel { background: var(--tinta); color: #fff; }
+.tp-total { padding: 0 16px 6px; font-size: 12px; color: var(--tinta2); }
+.tp-total strong { color: var(--tinta); font-size: 13px; }
+.tp-scroll { overflow-x: auto; padding: 0 8px; -webkit-overflow-scrolling: touch; }
+.tp-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tp-tabla thead th { font-size: 11px; color: #667; font-weight: 700; padding: 5px 2px; text-align: center; border-bottom: 1px solid #E3E8EF; }
+.tp-tabla thead th:first-child { text-align: left; padding-left: 6px; }
+.tp-tabla tbody th { text-align: left; font-weight: 600; font-size: 12px; white-space: nowrap; color: var(--tinta); padding: 4px 6px; border-bottom: 1px solid #F1F3F6; position: sticky; left: 0; background: #fff; z-index: 1; }
+.tp-tabla td { padding: 0; text-align: center; border-bottom: 1px solid #F1F3F6; }
+.tp-c button { display: block; width: 100%; min-width: 42px; min-height: 40px; padding: 4px 2px; border: 0; background: none; font: inherit; color: var(--tinta); line-height: 1.15; cursor: pointer; }
+.tp-c b { display: block; font-size: 14px; }
+.tp-c small { display: block; font-size: 10px; font-weight: 700; color: #6B3FA0; }
+.tp-c.ok button { background: #E8F6EE; }
+.tp-c.ok small { color: #2E9E5B; }
+.tp-c.sel button { outline: 2px solid var(--c-tender); outline-offset: -2px; border-radius: 6px; }
+.tp-v { color: #C3CAD3; }
+.tp-nota { padding: 8px 16px 12px; font-size: 11.5px; color: var(--tinta2); }
+.tp-det { margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; background: #F6F9FC; border: 1px solid #DCE6F2; }
+.tp-det-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.tp-det-prov { font-size: 12.5px; color: var(--tinta2); margin-top: 4px; }
+.tp-det-tit { font-size: 11px; font-weight: 700; color: #667; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .03em; }
+.tp-nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
+.tp-nums > div { background: #fff; border: 1px solid #E3E8EE; border-radius: 8px; padding: 6px 2px; min-width: 0; }
+.tp-nums strong { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
+.tp-nums small { display: block; font-size: 10px; color: #667; line-height: 1.15; }
+.tp-alerta { margin-top: 8px; padding: 6px 8px; border-radius: 8px; background: #FFF8E1; border: 1px solid #F1DFA6; color: #8A5A00; font-size: 12.5px; font-weight: 700; }
+.tp-det .tp-nota { padding: 6px 0 0; }
+.tp-ir-etq { margin-top: 10px; width: 100%; justify-content: center; }
+
+/* Para revisar */
+.rv-card { border: 2px solid #E0A100; background: #FFF8E1; }
+.rv-card .tj-cab h2 { color: #8A5A00; }
+.rv-card .tj-accion { background: rgba(255, 255, 255, .75); }
+.rv-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 10px 16px; border-top: 1px solid #F1DFA6; cursor: pointer; }
+.rv-fila:active { background: #FCEFC4; }
+.rv-txt { min-width: 0; font-size: 13.5px; }
+.rv-txt small { display: block; margin-top: 2px; font-size: 12px; color: #8A6D2E; }
+.rv-tag { flex: none; border-radius: 10px; padding: 2px 9px; background: #FFE7A3; color: #7A4B00; font-size: 13px; font-weight: 800; }
+.rv-card .av-fila { background: #fff; }
+
+/* Aviso con título (dialogoApp · titulo / clase) */
+.dlg-app-tit { margin-bottom: 8px; font-size: 17px; font-weight: 800; color: #1f2d3d; }
+.dlg-app.dlg-app-aviso { border: 3px solid #E0A100; }
+.dlg-app-aviso .dlg-app-tit { color: #8A5A00; }
+
+/* Etiquetas de bolsa: tanda impresa sin entrada a bodega */
+.etq-sin-ent { display: inline-block; margin-left: 4px; border-radius: 10px; padding: 1px 7px; background: #FFE7A3; color: #7A4B00; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+/* Contratos */
+.rc-con-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; }
+.rc-con-cab h2 { font-size: 18px; font-weight: 800; color: var(--tinta); }
+#registro-cant-contenido .tp-chips { padding: 0 0 10px; }
+.rc-tela-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.rc-tela-col { background: #F6F8FB; border-radius: 12px; padding: 9px 10px; }
+.rc-tela-col > small { display: block; font-size: 11.5px; color: #556; }
+.rc-tela-col b { display: block; font-size: 18px; }
+.rc-tela-col b small { font-size: 11px; font-weight: 400; color: #778; }
+.rc-punto { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; border: 1px solid #B9C2CD; vertical-align: -1px; }
 
 </style>
 </head>
@@ -1166,7 +1245,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
       <svg class="ico buscador-ico" aria-hidden="true"><use href="#i-buscar"/></svg>
       <input type="text" id="buscador-input" placeholder="Buscar" aria-label="Buscar escuela o pantalla"
              oninput="buscadorOnInput(event)" onfocus="buscadorOnInput(event)"
-             autocomplete="off" title="Buscá una escuela, un alumno de talla especial o una pantalla de la app · Atajo: Ctrl/⌘ + K">
+             autocomplete="off" title="Buscá una escuela o una pantalla de la app · Atajo: Ctrl/⌘ + K">
       <div id="buscador-results" class="buscador-results" style="display:none"></div>
     </div>
   </div>
@@ -1216,14 +1295,18 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
       <button type="button" class="menumas-btn" onclick="abrirPestana('corte')"><span class="tj-ico tj-azul"><svg class="ico" aria-hidden="true"><use href="#i-tijera"/></svg></span><span><strong>Corte</strong><small class="solo-asistencia">Trazos, tendidos, bultos y hojas de corte</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('produccion')"><span class="tj-ico tj-ambar"><svg class="ico" aria-hidden="true"><use href="#i-hilo"/></svg></span><span><strong>Producción</strong><small class="solo-asistencia">Bultos, plan por talla y operarias</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('bodega')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-bodega"/></svg></span><span><strong>Bodega</strong><small class="solo-asistencia">Lo que hay en el estante, entradas y conteo</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('empaque')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-caja"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Apartar lo de cada escuela</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Etiquetas de bolsa</strong><small class="solo-asistencia">Imprimir las que faltan y reponer una</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Registro</strong><small class="solo-asistencia">Escuelas, pedido y tallas especiales</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('estadistica')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-avance"/></svg></span><span><strong>Estadística</strong><small class="solo-asistencia">Números por escuela y por talla</small></span></button>
+      <!-- 2026 (v3.70): empacar = etiquetas de bolsa; las escuelas solo en Contratos.
+           Lo de antes (.oculto-2026) vuelve con Ajustes → «Mostrar lo de temporadas anteriores». -->
+      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa y hojas de caja</small></span></button>
+      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Contratos</strong><small class="solo-asistencia">Orden de pedido, tela y pago</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('empaque')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-caja"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Apartar lo de cada escuela</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Etiquetas de bolsa</strong><small class="solo-asistencia">Imprimir las que faltan y reponer una</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Registro</strong><small class="solo-asistencia">Escuelas, pedido y tallas especiales</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('estadistica')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-avance"/></svg></span><span><strong>Estadística</strong><small class="solo-asistencia">Números por escuela y por talla</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 3-dic · 4:33 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 2:25 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -1973,7 +2056,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
   <div id="alert-registro"></div>
   <div class="ayuda-tip" data-ayuda="registro" role="note">
     <span class="ayuda-tip-ico" aria-hidden="true"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg></span>
-    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span>
+    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> <span class="oculto-2026">Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span><span class="solo-2026">Elegí el proveedor: acá está su contrato, la orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago. Tocá una escuela para ver su pedido por talla.</span></span>
     <button type="button" class="ayuda-tip-x" onclick="cerrarAyuda('registro')" aria-label="Cerrar esta ayuda" title="Cerrar esta ayuda">✕</button>
   </div>
 
@@ -2485,7 +2568,7 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
   <div id="alert-bodega"></div>
   <div class="ayuda-tip" data-ayuda="bodega" role="note">
     <span class="ayuda-tip-ico" aria-hidden="true"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg></span>
-    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> Tocá <b>✚ Acciones de bodega</b> para anotar lo que entró, contar lo que hay, empacar o entregar a una escuela.</span>
+    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> Tocá <b>✚ Acciones de bodega</b> para anotar lo que entró<span class="oculto-2026">, contar lo que hay, empacar o entregar a una escuela</span><span class="solo-2026"> y contar lo que hay. Lo empacado sale de las etiquetas de bolsa impresas</span>.</span>
     <button type="button" class="ayuda-tip-x" onclick="cerrarAyuda('bodega')" aria-label="Cerrar esta ayuda" title="Cerrar esta ayuda">✕</button>
   </div>
   <div class="card">
@@ -3713,7 +3796,10 @@ function showToast(msg, type = 'info', ms = 5000) {
 // Las ventanas del navegador («Aceptar / Cancelar») asustan, tapan la app y
 // en el celular a veces traen la casilla «no mostrar más».
 // ══════════════════════════════════════════════════════════════════════
-function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
+// Opcionales: titulo (renglón en negrita arriba), si / no (texto de los
+// botones), clase (p. ej. 'dlg-app-aviso': borde amarillo) y foco: 'no'
+// (el cursor arranca en «Cancelar»: un Enter sin leer no acepta).
+function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '', titulo = '', si = '', no = '', clase = '', foco = '' } = {}) {
   return new Promise(resolve => {
     const txt = String(mensaje == null ? '' : mensaje);
     const peligro = tipo === 'confirmar' && /\b(eliminar|borrar|borra|elimina|quitar|descartar|revertir|deshacer|anular|permanente)/i.test(txt);
@@ -3722,7 +3808,13 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     const caja = document.createElement('div');
-    caja.className = 'dlg-app';
+    caja.className = 'dlg-app' + (clase ? ' ' + clase : '');
+    if (titulo) {
+      const tit = document.createElement('div');
+      tit.className = 'dlg-app-tit';
+      tit.textContent = String(titulo);
+      caja.appendChild(tit);
+    }
     const msg = document.createElement('div');
     msg.className = 'dlg-app-msg';
     msg.textContent = txt;
@@ -3750,14 +3842,14 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
       bCancel = document.createElement('button');
       bCancel.type = 'button';
       bCancel.className = 'btn btn-ghost dlg-app-btn';
-      bCancel.textContent = 'Cancelar';
+      bCancel.textContent = no || 'Cancelar';
       bCancel.onclick = cancelar;
       bot.appendChild(bCancel);
     }
     const bOk = document.createElement('button');
     bOk.type = 'button';
     bOk.className = 'btn dlg-app-btn ' + (peligro ? 'btn-danger' : 'btn-primary');
-    bOk.textContent = tipo === 'aviso' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : (peligro ? 'Sí' : 'Sí, continuar');
+    bOk.textContent = si || (tipo === 'aviso' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : (peligro ? 'Sí' : 'Sí, continuar'));
     bOk.onclick = aceptar;
     bot.appendChild(bOk);
     caja.appendChild(bot);
@@ -3772,7 +3864,7 @@ function dialogoApp({ tipo = 'aviso', mensaje = '', valor = '' } = {}) {
     document.body.appendChild(ov);
     // Foco: al escribir, en la casilla; en algo que borra, en «Cancelar».
     if (input) { input.focus(); input.select(); }
-    else if (peligro && bCancel) bCancel.focus();
+    else if ((peligro || foco === 'no') && bCancel) bCancel.focus();
     else bOk.focus();
   });
 }
@@ -4124,6 +4216,9 @@ function _salirDeVistasOcultas() {
     }
     const asig = document.getElementById('prod-sub-asignaciones-view');
     if (asig && asig.style.display === 'block' && typeof switchSubProd === 'function') switchSubProd('dashboard');
+    // 2026: Empaque por escuela y Estadística van escondidos (v3.70)
+    const activa = document.querySelector('.view.active');
+    if (activa && ['view-empaque', 'view-estadistica'].includes(activa.id) && typeof abrirPestana === 'function') abrirPestana('inicio');
   } catch (e) { console.warn('[modo temporada]', e); }
 }
 
@@ -4760,14 +4855,17 @@ async function initDashboard() {
   // PANTALLA ÚNICA: 1) cómo vamos · 2) los 4 pasos del día · 3) desglose ·
   // 4) «Todo lo demás». Los pasos se pintan antes de cargar datos: si la
   // red falla, igual se puede ir a trabajar.
+  // 2026 (v3.70): cómo vamos · tallas por proveedor · para revisar · 4 pasos.
   cont.innerHTML = `
     <div id="dash-como-vamos">
       <div class="card text-muted" style="padding:20px;text-align:center;margin-bottom:10px">Cargando cómo vamos...</div>
     </div>
+    <div id="dash-tallas"></div>
+    <div id="dash-revisar"></div>
     ${tareasInicioHtml()}
     <div id="dashboard-sub-contenido"></div>
     <button type="button" class="menumas-btn mas-inicio" onclick="switchTab('mas')">
-      <span class="tj-ico tj-gris">${ico('mas')}</span><span class="mas-txt"><strong>Más</strong><small class="solo-asistencia">Bodega, registro, estadística, ajustes y las pantallas completas</small></span>${ico('ir')}
+      <span class="tj-ico tj-gris">${ico('mas')}</span><span class="mas-txt"><strong>Más</strong><small class="solo-asistencia"><span class="solo-2026">Corte, producción, bodega, empaque, contratos y ajustes</span><span class="oculto-2026">Bodega, registro, estadística, ajustes y las pantallas completas</span></small></span>${ico('ir')}
     </button>
   `;
 
@@ -4796,6 +4894,18 @@ const TAREAS_INICIO = [
   { id: 'empacar',  n: 3, ico: 'caja', tit: 'Empacar',  sub: 'Apartar lo de una escuela' },
   { id: 'entregar', n: 4, ico: 'camion', tit: 'Entregar', sub: 'Lo empacado se va a la escuela' },
 ];
+// 2026 (v3.70): «lo que manda es la orden de pedido». Empacar = imprimir la
+// etiqueta de bolsa (2 prendas por bolsa); no se empaca ni se entrega por escuela.
+const TAREAS_2026 = [
+  { id: 'corte',     n: 1, ico: 'tijera',   tit: 'Cortar',  sub: 'El corte que sigue' },
+  { id: 'bulto',     n: 2, ico: 'hilo',     tit: 'Coser',   sub: 'Los bultos en costura' },
+  { id: 'bodega',    n: 3, ico: 'bodega',   tit: 'Bodega',  sub: 'Dar entrada' },
+  { id: 'etiquetas', n: 4, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
+];
+// true = temporada por cantidades (2026) con lo de antes escondido (core.js)
+function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
+function tareasDeHoy() { return dashEs2026() ? TAREAS_2026 : TAREAS_INICIO; }
+const AYUDA_INICIO_2026 = 'Arriba, cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; tocá una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. Los cuatro botones son los pasos del trabajo. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.';
 // Texto vivo debajo de cada paso («Sigue Plan T1 · faltan 6»…).
 function tareaSubtitulo(id, txt) {
   const el = document.getElementById('tarea-sub-' + id);
@@ -4807,13 +4917,13 @@ function tareaSubtitulo(id, txt) {
 
 function tareasInicioHtml() {
   const ayuda = typeof ayudaHtml === 'function'
-    ? ayudaHtml('inicio', 'Arriba, cómo va el trabajo: verde es lo que ya está en bodega, amarillo lo que está en costura y gris lo que falta empezar. «Detalle» lo abre por prenda y por talla. Los cuatro botones son los pasos del trabajo: tocá el que vas a anotar. «Urge» son las tallas con más piezas sin empezar. «Listo» son las escuelas a las que ya se les puede empacar algo; el número es cuántas piezas. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.')
+    ? ayudaHtml('inicio', dashEs2026() ? AYUDA_INICIO_2026 : 'Arriba, cómo va el trabajo: verde es lo que ya está en bodega, amarillo lo que está en costura y gris lo que falta empezar. «Detalle» lo abre por prenda y por talla. Los cuatro botones son los pasos del trabajo: tocá el que vas a anotar. «Urge» son las tallas con más piezas sin empezar. «Listo» son las escuelas a las que ya se les puede empacar algo; el número es cuántas piezas. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.')
     : '';
   return `
-    <section class="card tareas-card" aria-label="Pasos del trabajo">
+    <section class="card tareas-card" id="dash-tareas" data-modo="${dashEs2026() ? '2026' : 'antes'}" aria-label="Pasos del trabajo">
       ${ayuda}
       <div class="tareas-grid">
-        ${TAREAS_INICIO.map(t => `
+        ${tareasDeHoy().map(t => `
         <button type="button" class="tarea-btn paso-${t.n}" data-tarea="${t.id}" onclick="tareaIr('${t.id}')">
           <span class="paso-n" aria-hidden="true">${t.n}</span>
           <span class="tarea-ico" aria-hidden="true">${ico(t.ico)}</span>
@@ -4869,7 +4979,7 @@ async function cargarHoySigue() {
 // entra a la pantalla completa.
 function tareaIr(id) {
   _tareaIr(id);
-  if (TAREAS_INICIO.some(t => t.id === id)) document.body.classList.add('modo-paso');
+  if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id)) document.body.classList.add('modo-paso');
 }
 function _tareaIr(id) {
   const ir = typeof abrirPestana === 'function' ? abrirPestana : (t) => switchTab(t);
@@ -4891,6 +5001,12 @@ function _tareaIr(id) {
     case 'contar':       // Bodega → 🔢 conteo
       ir('bodega');
       if (typeof abrirConteoModal === 'function') abrirConteoModal();
+      return;
+    case 'bodega':       // 2026: Bodega (lo que hay, dar entrada, contar)
+      ir('bodega');
+      return;
+    case 'etiquetas':    // 2026: empacar = imprimir la etiqueta de bolsa
+      ir('etiquetas');
       return;
     case 'empacar':      // Empaque por cantidad, desde la lista de escuelas
       window._emqHintEscuela = null;
@@ -5135,9 +5251,10 @@ async function cargarDashboardHoy() {
         ['pedidoTemp', () => pedidoDeTemporada(sel.id)],
         ['acap', () => acaparadoTodo()],
         ['equiv', () => tallaEquivalencias()],
-        ['topEscuelas', () => supaFetch('vw_pedido_escuela', 'GET', null,
-          `?temporada_id=eq.${sel.id}&piezas_pendientes=gt.0&order=piezas_pendientes.desc&limit=5`)],
       ];
+      // 2026: no se empaca por escuela; la lista de escuelas pendientes no se usa
+      if (!dashEs2026()) tareas.push(['topEscuelas', () => supaFetch('vw_pedido_escuela', 'GET', null,
+        `?temporada_id=eq.${sel.id}&piezas_pendientes=gt.0&order=piezas_pendientes.desc&limit=5`)]);
       // Tela que entregó el MINED (rollos de bodega), para «Cómo vamos».
       if (sel === activa) {
         tareas.push(['tela', () => cachedFetch('dashboard-tela',
@@ -5161,8 +5278,22 @@ async function cargarDashboardHoy() {
       }
       // vw_plan_produccion es el plan de la temporada en curso
       if (sel === activa) {
-        tareas.push(['plan', () => supaFetch('vw_plan_produccion', 'GET', null,
-          '?select=cod_prenda,nombre_prenda,talla_2026,pedido,falta_hacer,en_proceso,falta_iniciar,contado,fuera')]);
+        // v3.70: + empacado (etiquetas impresas), en_bodega, bodega_libre y
+        // sin_entrada. Si la base todavía no los tiene, se piden los de antes.
+        const colPlan = '?select=cod_prenda,nombre_prenda,talla_2026,pedido,falta_hacer,en_proceso,falta_iniciar,contado,fuera';
+        tareas.push(['plan', () => supaFetch('vw_plan_produccion', 'GET', null, colPlan + ',empacado,en_bodega,bodega_libre,sin_entrada')
+          .catch(() => supaFetch('vw_plan_produccion', 'GET', null, colPlan))]);
+        // 2026: tallas por proveedor (lo pedido a cada uno y sus bolsas con etiqueta)
+        if (dashEs2026()) {
+          tareas.push(['etqCuenta', () => supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null,
+            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas&limit=1000`)]);
+          tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
+            () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
+            { ttl: 600_000, group: 'etiquetas' })]);
+          tareas.push(['proveedores', () => cachedFetch('dash-proveedores',
+            () => supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre'),
+            { ttl: 600_000, group: 'proveedor' })]);
+        }
         // Cuadro del plazo: avance de cada bulto (por tiempo), trabajo anotado por día y fechas
         tareas.push(['avance', () => supaFetch('vw_bulto_avance', 'GET', null,
           '?select=cod_prenda,cantidad,fraccion,estado_manual,fecha_terminado&limit=5000')]);
@@ -5259,6 +5390,10 @@ function _dashSelectorTemporada(temps, selId) {
 function renderDashboard() {
   const cont = document.getElementById('dashboard-sub-contenido');
   if (!cont) return;
+  dashboardCache.cv2026 = false;
+  // Los pasos cambian con la temporada (2026: Cortar · Coser · Bodega · Empacar)
+  const tareasEl = document.getElementById('dash-tareas');
+  if (tareasEl && tareasEl.dataset.modo !== (dashEs2026() ? '2026' : 'antes')) tareasEl.outerHTML = tareasInicioHtml();
   cargarHoySigue();
 
   const r = dashboardCache.resumen;
@@ -5286,7 +5421,11 @@ function renderDashboard() {
     dashboardCache.empresas = [...new Set(empEsc.values())].sort();
     if (_dashEmpresa && !dashboardCache.empresas.includes(_dashEmpresa)) _dashEmpresa = null;
     dashboardCache.empEsc = empEsc;
-    const lineas = _dashEmpresa ? todas.filter(l => empEsc.get(l.escuela_id) === _dashEmpresa) : todas;
+    // 2026 (v3.70): Inicio es del taller entero; lo de cada proveedor va en
+    // «Tallas por proveedor». El filtro por empresa queda para lo de antes.
+    const modo2026 = esActiva && dashEs2026();
+    dashboardCache.cv2026 = modo2026;
+    const lineas = (_dashEmpresa && !modo2026) ? todas.filter(l => empEsc.get(l.escuela_id) === _dashEmpresa) : todas;
     dashboardCache.cvLineas = lineas;
     const tot = lineas.reduce((t, l) => {
       t.sol += l.sol; t.ent += l.ent; t.emp += l.emp; t.pend += l.pend; return t;
@@ -5303,11 +5442,18 @@ function renderDashboard() {
     dashboardCache.cvTot = tot;
     dashboardCache.cvAvance = r.avance;
     // El cuadro del plazo se guarda para volver a pintarlo al abrir Detalle o Tela.
-    dashboardCache.cvPlazo = _dashEmpresa ? '' : _renderPlazo(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
-    comoVamos = dashboardCache.cvPlazo
+    dashboardCache.cvPlazo = (_dashEmpresa || modo2026) ? '' : _renderPlazo(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
+    comoVamos = modo2026
+      ? (_renderComoVamos2026() || '<div class="card" style="padding:12px;margin-bottom:10px">No se pudo cargar «Cómo vamos». Tocá Refrescar, abajo.</div>')
+      : (dashboardCache.cvPlazo
       + (_renderComoVamos(r.plan, r.produccionHoy, tot))
-      || `<div class="card" style="padding:12px;margin-bottom:10px">${dashEsc(sel?.nombre || '')}: ${dashNum(tot.sol)} piezas pedidas · ${dashNum(tot.emp)} empacadas · ${dashNum(tot.ent)} entregadas</div>`;
+      || `<div class="card" style="padding:12px;margin-bottom:10px">${dashEsc(sel?.nombre || '')}: ${dashNum(tot.sol)} piezas pedidas · ${dashNum(tot.emp)} empacadas · ${dashNum(tot.ent)} entregadas</div>`);
     banner = ''; kpis = ''; verStock = false;
+    if (modo2026) {
+      // Urge va dentro de «Para revisar»; empaque y entrega por escuela, escondidos.
+      _pasosSubtitulos2026();
+      cuerpo = '';
+    } else {
     // Si el pedido o lo empacado no cargó, no se dice «todo está empacado».
     const falloPedido = (dashboardCache.fallidos || []).some(k => k === 'pedidoTemp' || k === 'acap' || k === 'equiv');
     tareaSubtitulo('empacar', falloPedido ? 'No se pudo cargar · tocá recargar' : tot.pend > 0 ? `Faltan ${dashNum(tot.pend)} piezas por empacar` : 'Todo está empacado');
@@ -5317,6 +5463,7 @@ function renderDashboard() {
       + _renderEmpaquePorPrenda(lineas)
       // («Escuelas con más por entregar» repetía «Avance por escuela»: quitada)
       + _renderAvancePedido(r, lineas);
+    }
   } else {
     // Temporada con alumnos (2025) o sin datos
     const alumnos = r.alumnos || [];
@@ -5344,7 +5491,10 @@ function renderDashboard() {
 
   const cv = document.getElementById('dash-como-vamos');
   if (cv) cv.innerHTML = comoVamos;
-  if (r.modo === 'pedido' && esActiva) setTimeout(cargarListoEmpacar, 0);   // se llena aparte, sin frenar Inicio
+  // 2026: «Tallas por proveedor» y «Para revisar» (vacíos en otras temporadas)
+  _tallasPintar();
+  _revisarPintar();
+  if (r.modo === 'pedido' && esActiva && !dashboardCache.cv2026) setTimeout(cargarListoEmpacar, 0);   // se llena aparte, sin frenar Inicio
 
   cont.innerHTML = `
     ${avisoFallidos}
@@ -5406,15 +5556,18 @@ function dashVerPlan() {
 // está en costura y lo que falta empezar. Las tres partes suman el pedido.
 const CV_VERDE = '#2E9E5B', CV_AMBAR = '#F0A531', CV_GRIS = '#E3E8EF';
 const CV_MORADO = '#6B3FA0';   // lo entregado (mismo color que el paso «Entregar»)
+// 2026: si la fila trae «fuera» (lo empacado), va en morado aparte del verde.
 function _cvBarra(o, alto) {
   const pct = v => o.pedido > 0 ? (100 * v / o.pedido) : 0;
   const seg = (v, color) => v > 0 ? `<div style="width:${pct(v).toFixed(2)}%;background:${color}"></div>` : '';
-  return `<div style="display:flex;height:${alto}px;border-radius:${alto / 2}px;overflow:hidden;background:${CV_GRIS}">${seg(o.listo, CV_VERDE)}${seg(o.costura, CV_AMBAR)}</div>`;
+  const conEmp = o.fuera != null;
+  return `<div style="display:flex;height:${alto}px;border-radius:${alto / 2}px;overflow:hidden;background:${CV_GRIS}">${conEmp ? seg(o.fuera, CV_MORADO) : ''}${seg(conEmp ? o.listo - o.fuera : o.listo, CV_VERDE)}${seg(o.costura, CV_AMBAR)}</div>`;
 }
 function _cvLeyenda(o) {
   const punto = c => `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:4px"></span>`;
   const parte = (c, n, txt) => n <= 0 ? '' : `<span style="white-space:nowrap;margin-right:10px">${punto(c)}<strong>${dashNum(n)}</strong> ${txt}</span>`;
-  return parte(CV_VERDE, o.listo, 'en bodega') + parte(CV_AMBAR, o.costura, 'en costura') + parte('#B4BCC8', o.sin, 'sin empezar');
+  const conEmp = o.fuera != null;
+  return (conEmp ? parte(CV_MORADO, o.fuera, 'empacadas') : '') + parte(CV_VERDE, conEmp ? o.listo - o.fuera : o.listo, 'en bodega') + parte(CV_AMBAR, o.costura, 'en costura') + parte('#B4BCC8', o.sin, 'sin empezar');
 }
 // Prendas abiertas (se ve su tabla por talla). Tocar la prenda abre o cierra.
 const _cvAbiertas = new Set();
@@ -5424,9 +5577,16 @@ let _cvPorPrenda = false;
 function cvToggle(cod) {
   if (!cod) _cvPorPrenda = !_cvPorPrenda;
   else if (_cvAbiertas.has(cod)) _cvAbiertas.delete(cod); else _cvAbiertas.add(cod);
+  _cvRepintar();
+}
+// Vuelve a pintar «Cómo vamos»: el de 2026 o el de antes.
+function _cvRepintar() {
   const r = dashboardCache.resumen || {};
   const cv = document.getElementById('dash-como-vamos');
-  if (cv) cv.innerHTML = (dashboardCache.cvPlazo || '') + _renderComoVamos(r.plan, r.produccionHoy, dashboardCache.cvTot);
+  if (!cv) return;
+  cv.innerHTML = dashboardCache.cv2026
+    ? _renderComoVamos2026()
+    : (dashboardCache.cvPlazo || '') + _renderComoVamos(r.plan, r.produccionHoy, dashboardCache.cvTot);
 }
 // Nombre corto de escuela para tablas angostas (sin «Centro Escolar», etc.).
 function dashEscuelaCorta(e) {
@@ -5557,14 +5717,15 @@ const TELA_COLORES = [['AZUL', 'Azul', '#1F4E79'], ['BLANCA', 'Blanca', '#FFFFFF
 let _cvTelaAbierta = false;
 function cvTelaToggle() {
   _cvTelaAbierta = !_cvTelaAbierta;
-  const r = dashboardCache.resumen || {};
-  const cv = document.getElementById('dash-como-vamos');
-  if (cv) cv.innerHTML = (dashboardCache.cvPlazo || '') + _renderComoVamos(r.plan, r.produccionHoy, dashboardCache.cvTot);
+  _cvRepintar();
 }
 function _cvTela() {
   const r = dashboardCache.resumen || {};
   const empEsc = dashboardCache.empEsc || new Map();
-  const rollos = (r.tela || []).filter(x => !_dashEmpresa || empEsc.get(x.escuela_id) === _dashEmpresa);
+  // 2026: Inicio es del taller entero; por proveedor y por escuela está en Contratos → Tela.
+  const emp2026 = !!dashboardCache.cv2026;
+  const emp = emp2026 ? null : _dashEmpresa;
+  const rollos = (r.tela || []).filter(x => !emp || empEsc.get(x.escuela_id) === emp);
   if (!rollos.length) return '';
   const cero = () => ({ ent: 0, queda: 0 });
   const tot = cero(), porColor = new Map(), porEsc = new Map();
@@ -5593,7 +5754,7 @@ function _cvTela() {
   const tend = (r.tendidos || []).filter(t => desde && t.fecha >= desde && t.yd > 0);
   const totTend = tend.reduce((s, t) => s + t.yd, 0);
   const tendidosHtml = !tend.length ? '' : `
-          <div style="font-size:11px;color:#667;font-weight:600;margin-top:10px">Gastada por tendido${_dashEmpresa ? ' (todo el taller)' : ''}</div>
+          <div style="font-size:11px;color:#667;font-weight:600;margin-top:10px">Gastada por tendido${emp ? ' (todo el taller)' : ''}</div>
           <table style="width:100%;border-collapse:collapse;font-size:12px;background:#FAFBFC;border-radius:8px;overflow:hidden;margin-top:4px">
             <tbody>${tend.map(t => `
               <tr style="border-top:1px solid #ECEFF3">
@@ -5618,8 +5779,9 @@ function _cvTela() {
           </div>
           <div style="font-size:12px;color:#556;margin-top:8px">Entregada <strong>${yd(tot.ent)}</strong> · gastada <strong style="color:#B7791F">${yd(tot.ent - tot.queda)}</strong> · quedan <strong>${yd(tot.queda)}</strong> yd</div>
           ${tendidosHtml}
-          <div style="font-size:11px;color:#667;font-weight:600;margin-top:10px">Entregada por escuela</div>
-          <div style="overflow-x:auto;margin-top:8px">
+          ${emp2026 ? `<button type="button" class="cv-a-contratos" onclick="contratosIr('tela')">Por proveedor y por escuela: Contratos › Tela</button>` : ''}
+          <div class="oculto-2026" style="font-size:11px;color:#667;font-weight:600;margin-top:10px">Entregada por escuela</div>
+          <div class="oculto-2026" style="overflow-x:auto;margin-top:8px">
           <table style="width:100%;border-collapse:collapse;font-size:12px;background:#FAFBFC;border-radius:8px;overflow:hidden">
             <thead><tr style="font-size:11px;color:#555">
               <th style="padding:6px;text-align:left">Escuela</th>
@@ -5645,11 +5807,13 @@ function _cvTela() {
 function _cvTallas(o) {
   const td = 'padding:5px 6px;text-align:right';
   const filas = o.tallas.slice().sort((a, b) => dashOrdenTalla(a.talla, b.talla));
+  const conEmp = o.fuera != null;   // 2026: lo empacado (etiqueta impresa) aparte
   return `
           <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;background:#FAFBFC;border-radius:8px;overflow:hidden">
             <thead><tr style="font-size:11px;color:#555">
               <th style="padding:6px;text-align:left">Talla</th>
               <th style="${td}">Pedido</th>
+              ${conEmp ? `<th style="${td};color:${CV_MORADO}">Empac.</th>` : ''}
               <th style="${td};color:${CV_VERDE}">En bodega</th>
               <th style="${td};color:#B7791F">En costura</th>
               <th style="${td}">Sin empezar</th>
@@ -5658,7 +5822,8 @@ function _cvTallas(o) {
               <tr style="border-top:1px solid #ECEFF3">
                 <td style="padding:5px 6px;font-weight:700">${dashEsc(t.talla)}</td>
                 <td style="${td}">${dashNum(t.pedido)}</td>
-                <td style="${td}">${dashNum(t.listo)}</td>
+                ${conEmp ? `<td style="${td}">${dashNum(t.fuera)}</td>` : ''}
+                <td style="${td}">${dashNum(conEmp ? t.listo - t.fuera : t.listo)}</td>
                 <td style="${td}">${t.costura > 0
                   ? `<a href="#" onclick="event.stopPropagation();cvVerBultos('${o.cod}','${dashEsc(t.talla)}');return false" title="Ver los bultos de esta talla" style="color:#B7791F;font-weight:700;text-decoration:underline">${dashNum(t.costura)}</a>`
                   : dashNum(t.costura)}</td>
@@ -5763,8 +5928,17 @@ function _plazoCalculo(plan, avance, diario, cfg, ahora, planchado, ops) {
     metaMin: quedan > 0 ? restaMin / quedan : restaMin, hoyVan, ritmo, ritmoMin, termina, filas };
 }
 function _renderPlazo(plan, avance, diario, cfg, ahora, planchado, ops) {
+  const x = _plazoPartes(plan, avance, diario, cfg, ahora, planchado, ops);
+  return x ? `
+    <div class="card" style="padding:12px;margin-bottom:10px">${x.cab}${x.cuerpo}
+    </div>` : '';
+}
+// El cuadro del plazo en dos partes: cab (entrega y días que faltan) y cuerpo
+// (deberíamos / llevamos / atraso, meta, ritmo y «Por prenda»). En 2026 las
+// dos van dentro de «Cómo vamos».
+function _plazoPartes(plan, avance, diario, cfg, ahora, planchado, ops) {
   const p = _plazoCalculo(plan, avance, diario, cfg, ahora, planchado, ops);
-  if (!p) return '';
+  if (!p) return null;
   const n = v => dashNum(Math.round(v));
   const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const fecha = d => `${d.getDate()} de ${meses[d.getMonth()]}`;
@@ -5787,12 +5961,12 @@ function _renderPlazo(plan, avance, diario, cfg, ahora, planchado, ops) {
         : 'A ese ritmo no se termina.')
     : 'Ritmo de la semana: todavía no hay trabajo anotado.';
   const sinT = p.filas.some(o => o.sinTiempo);
-  return `
-    <div class="card" style="padding:12px;margin-bottom:10px">
+  const cab = `
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
         <strong style="font-size:16px">Entrega: ${fecha(p.entrega)}</strong>
         <span style="font-size:15px;font-weight:700;color:${p.quedan <= 6 ? '#B91C1C' : '#111'}">Faltan ${p.quedan} días de trabajo</span>
-      </div>
+      </div>`;
+  const cuerpo = `
       <div style="display:flex;gap:6px;margin-top:10px">
         ${caja('Deberíamos llevar', pct(p.pctDeberiamos), '#111')}
         ${caja('Llevamos', pct(p.pctLlevamos), '#2563EB')}
@@ -5816,8 +5990,8 @@ function _renderPlazo(plan, avance, diario, cfg, ahora, planchado, ops) {
           ${p.filas.sort((a, b) => dashOrdenPrenda(a.cod) - dashOrdenPrenda(b.cod)).map(o => `<tr style="text-align:right;border-top:1px solid #F3F4F6"><td style="text-align:left;padding:4px 0">${dashEsc(dashPrendaNombre(o.cod))}</td>${p.porTiempo ? `<td>${(Math.round(o.min * 10) / 10).toLocaleString('es-SV')}${o.sinTiempo ? '*' : ''}</td>` : ''}<td>${n(o.falta)}</td><td>${n(o.listas)}</td><td>${n(o.enProceso)}</td></tr>`).join('')}
         </table>
         <div style="font-size:11px;color:#6B7280;margin-top:6px">${p.porTiempo ? 'Los porcentajes, el atraso y la fecha se calculan por tiempo de costura: cada prenda pesa según sus minutos (un pantalón pesa más que una camisa). ' : ''}«En bultos» son prendas equivalentes: cada operación anotada suma según su tiempo, aunque la prenda no esté terminada.${sinT ? ' * Sin tiempos cargados: se usó el promedio.' : ''}</div>
-      </details>
-    </div>`;
+      </details>`;
+  return { cab, cuerpo };
 }
 
 function _renderComoVamos(plan, prod, totEmp) {
@@ -5895,6 +6069,281 @@ function _renderComoVamos(plan, prod, totEmp) {
       </div>`;
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// TEMPORADA 2026 (v3.70) · «lo que manda es la orden de pedido» (Javier, 3/4-dic)
+// · Lo empacado sale de las etiquetas de bolsa impresas (2 prendas por bolsa):
+//   vw_plan_produccion.fuera ya lo cuenta.
+// · Inicio es del taller entero: cómo vamos, tallas por proveedor, para
+//   revisar y los 4 pasos. Las escuelas quedan solo en Contratos.
+// ══════════════════════════════════════════════════════════════════════
+
+// Por prenda y talla: listas (empacadas + en bodega), lo empacado aparte, en
+// costura y sin empezar. listo + costura + sin = pedido.
+function _cv2026Datos(plan) {
+  const porPrenda = new Map();
+  const tot = { pedido: 0, listo: 0, fuera: 0, costura: 0, sin: 0 };
+  for (const f of plan || []) {
+    let o = porPrenda.get(f.cod_prenda);
+    if (!o) { o = { cod: f.cod_prenda, pedido: 0, listo: 0, fuera: 0, costura: 0, sin: 0, tallas: [] }; porPrenda.set(f.cod_prenda, o); }
+    const pedido = Number(f.pedido) || 0, falta = Number(f.falta_hacer) || 0;
+    const listo = Math.max(0, pedido - falta);
+    const v = {
+      pedido, listo,
+      fuera: Math.min(Number(f.fuera) || 0, listo),         // empacado (etiqueta impresa)
+      costura: Math.min(Number(f.en_proceso) || 0, falta),  // cortado o cosiéndose
+      sin: Number(f.falta_iniciar) || 0,                    // ni cortado
+    };
+    for (const c of Object.keys(tot)) { o[c] += v[c]; tot[c] += v[c]; }
+    o.tallas.push({ talla: f.talla_2026, ...v });
+  }
+  const filas = [...porPrenda.values()].sort((a, b) => dashOrdenPrenda(a.cod) - dashOrdenPrenda(b.cod));
+  return { filas, tot };
+}
+
+function _renderComoVamos2026() {
+  const r = dashboardCache.resumen || {};
+  if (!r.plan || !r.plan.length) return '';
+  const { filas, tot } = _cv2026Datos(r.plan);
+  const pct = o => o.pedido > 0 ? Math.floor(100 * o.listo / o.pedido) : 0;
+  const pz = _plazoPartes(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
+  const p = r.produccionHoy || {};
+  const detalle = !_cvPorPrenda ? '' : `
+        <div style="padding:8px 12px;border-bottom:1px solid #F0F0F0;font-size:12px;color:#555">
+          Terminado hoy <strong>${dashNum(p.piezas)}</strong> · en 7 días <strong>${dashNum(p.piezas7)}</strong>
+        </div>` + filas.map(o => `
+        <div class="cv-prenda" role="button" tabindex="0" aria-expanded="${_cvAbiertas.has(o.cod)}" onclick="cvToggle('${o.cod}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cvToggle('${o.cod}')}" style="padding:9px 12px;border-bottom:1px solid #F0F0F0;cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px">
+            <span style="font-weight:600;font-size:13px"><span class="fl-flecha${_cvAbiertas.has(o.cod) ? ' abierta' : ''}">${ico('ir')}</span>${dashEsc(dashPrendaNombre(o.cod))} <span style="font-weight:400;color:#888;font-size:11px">· ${dashNum(o.pedido)} pedidas</span></span>
+            <span style="font-size:12px;font-weight:700;color:${o.listo > 0 ? CV_VERDE : '#999'}">${pct(o)}%</span>
+          </div>
+          ${_cvBarra(o, 10)}
+          <div style="font-size:11px;color:#444;margin-top:4px;line-height:1.7">${_cvLeyenda(o)}</div>
+          ${_cvAbiertas.has(o.cod) ? _cvTallas(o) : ''}
+        </div>`).join('') + _cvTela();
+  return `
+      <div class="card tj">
+        <div class="tj-cab">
+          <span class="tj-ico tj-verde">${ico('avance')}</span>
+          <h2>Cómo vamos<span class="cv-quien"> · taller entero</span></h2>
+          <button type="button" class="tj-accion redondo" onclick="initDashboard()" title="Volver a cargar los números" aria-label="Volver a cargar los números">${ico('recargar')}</button>
+        </div>
+        ${pz ? `<div class="cv-plazo-cab">${pz.cab}</div>` : ''}
+        <div class="cv">
+          <div class="cv-top">
+            <div class="cv-pct">${pct(tot)}<small>%</small><span>listas</span></div>
+            <div class="cv-total"><strong>${dashNum(tot.pedido)}</strong>piezas de la orden de pedido</div>
+          </div>
+          <div class="cv-nota">Listas = empacadas + en bodega · los 3 proveedores juntos</div>
+          ${_cvBarra(tot, 14)}
+          <div class="cv-nums cv-nums-4">
+            <div style="--p:${CV_MORADO}"><b>${dashNum(tot.fuera)}</b><small>Empacadas</small></div>
+            <div style="--p:${CV_VERDE}"><b>${dashNum(tot.listo - tot.fuera)}</b><small>En bodega</small></div>
+            <div style="--p:${CV_AMBAR}"><b>${dashNum(tot.costura)}</b><small>En costura</small></div>
+            <div style="--p:#B9C2CD"><b>${dashNum(tot.sin)}</b><small>Sin empezar</small></div>
+          </div>
+        </div>
+        ${pz ? `<div class="cv-plazo">${pz.cuerpo}</div>` : ''}
+        <button type="button" class="cv-ver${_cvPorPrenda ? ' abierta' : ''}" aria-expanded="${_cvPorPrenda}" onclick="cvToggle()">
+          <span>Detalle por prenda, talla y tela</span>${ico('ir')}
+        </button>
+        ${detalle}
+      </div>`;
+}
+
+// Texto vivo del paso 4 (los 1 y 2 los pone cargarHoySigue; el 3 es fijo).
+function _pasosSubtitulos2026() {
+  const r = dashboardCache.resumen || {};
+  const imp = (r.etqCuenta || []).reduce((s, f) => s + (Number(f.impresas) || 0), 0);
+  if (imp > 0) tareaSubtitulo('etiquetas', `${dashNum(imp)} ${imp === 1 ? 'bolsa impresa' : 'bolsas impresas'}`);
+  tareaSubtitulo('bodega', 'Dar entrada');   // como en la maqueta aprobada: siempre a la vista
+}
+
+// ─── Tallas por proveedor («lo que más buscan Imelda y Nelson», 4-dic) ─
+// De vw_etiqueta_bolsa_cuenta: lo pedido a cada proveedor por prenda y talla
+// y sus bolsas con etiqueta (2 prendas c/u). El proveedor elegido se recuerda
+// en el aparato con la misma clave de Etiquetas de bolsa ('etq-empresa').
+const TP_NOMBRE = { AMERICA: 'América', IMIS: 'IMIS', NELSON: 'Javier' };
+const TP_ORDEN = ['AMERICA', 'IMIS', 'NELSON'];
+let _tpAbierta = null;   // 'PRENDA|COLOR|TALLA' abierta debajo de la tabla
+function _tpOrden(cod) { const i = TP_ORDEN.indexOf(cod); return i < 0 ? 99 : i; }
+function _tpClave(f) { return `${f.prenda}|${f.color}|${f.talla}`; }
+function _tpEmp(f) { return Math.min((Number(f.impresas) || 0) * 2, Number(f.piezas) || 0); }
+function _tpNombre(prenda, color) {
+  const p = String(prenda || '').toUpperCase();
+  if (p === 'FALDA C/ ELÁSTICO') return 'Falda c/ elást.';
+  return p.charAt(0) + p.slice(1).toLowerCase() + ' ' + String(color || '').toLowerCase();
+}
+function _tpProvs() {
+  const r = dashboardCache.resumen || {};
+  const con = new Set((r.etqCuenta || []).map(f => f.proveedor_id));
+  return (r.proveedores || []).filter(p => con.has(p.id)).sort((a, b) => _tpOrden(a.codigo) - _tpOrden(b.codigo));
+}
+function _tpSel(provs) {
+  const g = lsLeer('etq-empresa');
+  return (provs.find(p => p.id === g) || provs.find(p => p.codigo === 'NELSON') || provs[0] || {}).id || null;
+}
+// El proveedor elegido vale para Inicio, Contratos y Etiquetas de bolsa
+// (si Etiquetas no está a media impresión).
+function provRecordar(id) {
+  lsGuardar('etq-empresa', id);
+  if (typeof etq !== 'undefined' && !etq.ocupado && !etq.recien && !etq.avisando && etq.emp !== id) {
+    Object.assign(etq, { emp: id, sel: null, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null });
+  }
+}
+function tpElegir(id) {
+  provRecordar(id);
+  _tpAbierta = null;
+  _tallasPintar();
+}
+function tpToggle(k) { _tpAbierta = _tpAbierta === k ? null : k; _tallasPintar(); }
+function tpCerrar() { _tpAbierta = null; _tallasPintar(); }
+// Abre Etiquetas de bolsa en esa prenda y talla del proveedor.
+function tpIrEtiquetas(provId, clave) {
+  lsGuardar('etq-empresa', provId);
+  window._etqHint = { emp: provId, clave };
+  abrirPestana('etiquetas');
+  document.body.classList.add('modo-paso');
+}
+function _tallasPintar() {
+  const el = document.getElementById('dash-tallas');
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderTallasProveedor() : '';
+}
+function _renderTallasProveedor() {
+  const r = dashboardCache.resumen || {};
+  const provs = _tpProvs();
+  if (!provs.length) return '';
+  const sel = _tpSel(provs);
+  const prov = provs.find(p => p.id === sel) || {};
+  const filas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const tallas = [...new Set(filas.map(f => f.talla))].sort(dashOrdenTalla);
+  const grupos = new Map();
+  for (const f of filas) {
+    const k = f.prenda + '|' + f.color;
+    let g = grupos.get(k);
+    if (!g) { g = { prenda: f.prenda, color: f.color, orden: Number(f.orden) || 0, t: new Map() }; grupos.set(k, g); }
+    g.t.set(f.talla, f);
+  }
+  const lista = [...grupos.values()].sort((a, b) => (a.orden - b.orden) || String(a.color).localeCompare(String(b.color)));
+  const totP = filas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
+  const totE = filas.reduce((s, f) => s + _tpEmp(f), 0);
+  const pct = totP > 0 ? Math.floor(100 * totE / totP) : 0;
+  const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="tpElegir('${p.id}')">${dashEsc(TP_NOMBRE[p.codigo] || p.nombre || p.codigo)}</button>`).join('');
+  const celda = (g, t) => {
+    const f = g.t.get(t);
+    if (!f) return '<td class="tp-v">·</td>';
+    const k = _tpClave(f), pz = Number(f.piezas) || 0, e = _tpEmp(f), ok = e >= pz;
+    return `<td class="tp-c${ok ? ' ok' : ''}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${ok ? ', completo' : e ? ', ' + e + ' empacadas' : ''}"><b>${dashNum(pz)}</b>${ok ? '<small>✓</small>' : e > 0 ? `<small>${dashNum(e)} emp.</small>` : ''}</button></td>`;
+  };
+  const abierta = _tpAbierta ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
+  return `
+      <div class="card tj tp-card">
+        <div class="tj-cab">
+          <span class="tj-ico tj-azul">${ico('etiqueta')}</span>
+          <h2>Tallas por proveedor</h2>
+        </div>
+        <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
+        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong> · cada teléfono recuerda el último proveedor</div>
+        <div class="tp-scroll">
+          <table class="tp-tabla">
+            <thead><tr><th scope="col">Prenda</th>${tallas.map(t => `<th scope="col">${dashEsc(t)}</th>`).join('')}</tr></thead>
+            <tbody>${lista.map(g => `<tr><th scope="row">${dashEsc(_tpNombre(g.prenda, g.color))}</th>${tallas.map(t => celda(g, t)).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
+        <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
+      </div>`;
+}
+// Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
+function _tpDetalleHtml(f, prov) {
+  const r = dashboardCache.resumen || {};
+  const m = (r.etqPrendas || []).find(x => x.prenda === f.prenda && x.color === f.color);
+  const cod = m ? (m.cod_prenda === 'B' ? 'C' : m.cod_prenda) : null;
+  const pf = cod ? (r.plan || []).find(x => x.cod_prenda === cod && x.talla_2026 === f.talla) : null;
+  const pz = Number(f.piezas) || 0, e = _tpEmp(f);
+  const faltanB = Math.max(0, (Number(f.bolsas) || 0) - (Number(f.impresas) || 0));
+  const quien = TP_NOMBRE[prov.codigo] || prov.nombre || '';
+  const estado = !f.activo ? ' · todavía no lleva etiqueta' : faltanB > 0 ? ` · faltan ${dashNum(faltanB)} ${faltanB === 1 ? 'bolsa' : 'bolsas'}` : ' · ✓ completo';
+  let taller = '';
+  if (pf) {
+    const pedido = Number(pf.pedido) || 0, falta = Number(pf.falta_hacer) || 0, fuera = Number(pf.fuera) || 0;
+    const libre = pf.bodega_libre != null ? (Number(pf.bodega_libre) || 0) : Math.max(0, pedido - falta - fuera);
+    const costura = Math.min(Number(pf.en_proceso) || 0, falta), sin = Number(pf.falta_iniciar) || 0;
+    const sinEnt = Number(pf.sin_entrada) || 0;
+    const cortes = (sin > 0 || costura > 0) ? _urgeCortes(cod, f.talla) : [];
+    taller = `
+          <div class="tp-det-tit">Taller entero (los 3 proveedores)</div>
+          <div class="tp-nums">
+            <div><strong>${dashNum(pedido)}</strong><small>Pedido</small></div>
+            <div><strong style="color:${CV_MORADO}">${dashNum(fuera)}</strong><small>Empacadas</small></div>
+            <div><strong style="color:${CV_VERDE}">${dashNum(libre)}</strong><small>En bodega sin etiqueta</small></div>
+            <div><strong style="color:#B7791F">${dashNum(costura)}</strong><small>En costura</small></div>
+            <div><strong style="color:${DASH_NARANJA}">${dashNum(sin)}</strong><small>Sin empezar</small></div>
+          </div>
+          ${sinEnt > 0 ? `<div class="tp-alerta">⚠ ${dashNum(sinEnt)} con etiqueta sin entrada a bodega</div>` : ''}
+          ${cortes.map(c => `
+          <div class="urge-corte">
+            <span><strong>${dashEsc(c.codigo)}</strong><small>${c.porTela} por tela${c.capas ? ` · ${dashNum(c.capas)} telas` : ''}</small></span>
+            <button type="button" class="btn btn-primary" onclick="urgeTender('${c.id}')">${ico('tijera')} Tender</button>
+          </div>`).join('')}
+          ${!cortes.length && sin > 0 ? '<div class="tp-nota">No sale en ningún corte pendiente del plan.</div>' : ''}`;
+  }
+  return `
+        <div class="tp-det">
+          <div class="tp-det-cab"><strong>${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}</strong><button type="button" class="tj-accion" onclick="tpCerrar()">Cerrar</button></div>
+          <div class="tp-det-prov">${dashEsc(quien)}: pedido <strong>${dashNum(pz)}</strong> · empacadas <strong>${dashNum(e)}</strong>${estado}</div>
+          ${taller}
+          ${f.activo ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
+        </div>`;
+}
+
+// ─── «Para revisar» (2026): etiquetas sin entrada a bodega y lo que urge ─
+// Imprimir sin entrada no se bloquea (Javier, 3-dic: «que lean la advertencia
+// y que quede marcado, porque puede haber errores de conteo»): se avisa aquí.
+let _urgeVer = false;
+function urgeVerToggle() { _urgeVer = !_urgeVer; _revisarPintar(); }
+function _revisarPintar() {
+  const el = document.getElementById('dash-revisar');
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _renderParaRevisar() : '';
+}
+function _renderParaRevisar() {
+  const r = dashboardCache.resumen || {};
+  const plan = r.plan || [];
+  const sinEnt = plan.filter(f => (Number(f.sin_entrada) || 0) > 0)
+    .sort((a, b) => (Number(b.sin_entrada) || 0) - (Number(a.sin_entrada) || 0));
+  const urge = plan.filter(f => (Number(f.falta_iniciar) || 0) > 0)
+    .sort((a, b) => (Number(b.falta_iniciar) || 0) - (Number(a.falta_iniciar) || 0)).slice(0, 4);
+  if (!sinEnt.length && !urge.length) return '';
+  const tecla = `onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}"`;
+  const filasSin = sinEnt.map(f => `
+        <div class="rv-fila" role="button" tabindex="0" ${tecla} onclick="cvVerBultos('${dashEsc(f.cod_prenda)}','${dashEsc(f.talla_2026)}')" title="Ver los bultos de esta talla">
+          <span class="rv-txt"><b>${dashEsc(dashPrendaNombre(f.cod_prenda))} ${dashEsc(f.talla_2026)}</b> · con etiqueta sin entrada a bodega
+            <small>${dashNum(f.empacado)} con etiqueta · ${dashNum(f.en_bodega)} entraron</small></span>
+          <span class="rv-tag">${dashNum(f.sin_entrada)}</span>
+        </div>`).join('');
+  // «Camisa blanca T16 · T14 · T20»: cada prenda se dice una vez
+  let resumen = '', ant = null;
+  for (const f of urge) {
+    resumen += (resumen ? ' · ' : '') + (f.cod_prenda === ant ? '' : dashPrendaNombre(f.cod_prenda) + ' ') + f.talla_2026;
+    ant = f.cod_prenda;
+  }
+  const max = Math.max(...urge.map(f => Number(f.falta_iniciar) || 0), 1);
+  const filasUrge = !urge.length ? '' : `
+        <div class="rv-fila" role="button" tabindex="0" aria-expanded="${_urgeVer}" ${tecla} onclick="urgeVerToggle()">
+          <span class="rv-txt"><b>Urge empezar</b> · ${dashEsc(resumen)}<small class="solo-asistencia">Las tallas con más piezas sin empezar: tocá para ver en qué corte salen.</small></span>
+          <span class="fl-flecha${_urgeVer ? ' abierta' : ''}" style="font-size:18px">${ico('ir')}</span>
+        </div>
+        ${_urgeVer ? urge.map(f => _urgeFilaHtml(f, max)).join('') : ''}`;
+  return `
+      <div class="card tj rv-card">
+        <div class="tj-cab">
+          <span class="tj-ico tj-naranja">${ico('alerta')}</span>
+          <h2>Para revisar</h2>
+          <button type="button" class="tj-accion" onclick="dashVerPlan()">Plan ${ico('ir')}</button>
+        </div>
+        ${filasSin}${filasUrge}
+      </div>`;
+}
+
 // ─── «Qué urge»: las tallas con más piezas sin empezar (ni cortadas) ──
 // Tocar una talla la abre: sus números y en qué corte pendiente sale, con
 // el botón para ir a tender ese corte. Solo una abierta a la vez.
@@ -5904,6 +6353,9 @@ function urgeToggle(k) {
   urgePintar();
 }
 function urgePintar() {
+  // 2026: Urge va dentro de «Para revisar» y la talla abierta en «Tallas por
+  // proveedor» también muestra sus cortes: se repintan las dos.
+  if (dashboardCache.cv2026) { _revisarPintar(); _tallasPintar(); return; }
   const el = document.getElementById('dash-urge');
   const r = dashboardCache.resumen || {};
   if (el) el.outerHTML = _renderQueUrge(r.plan);
@@ -5940,44 +6392,47 @@ function _renderQueUrge(plan) {
           <button type="button" class="tj-accion" onclick="dashVerPlan()">Plan ${ico('ir')}</button>
         </div>
         <div class="solo-asistencia" style="padding:4px 12px 0;font-size:12px;color:#666">Las tallas con más piezas sin empezar: lo que conviene cortar después.</div>
-        ${filas.map(f => {
-          const k = f.cod_prenda + '|' + f.talla_2026;
-          const abierta = _urgeAbierta === k;
-          const pedido = Number(f.pedido) || 0, falta = Number(f.falta_hacer) || 0, sin = Number(f.falta_iniciar) || 0;
-          const listo = Math.max(0, pedido - falta), costura = Math.min(Number(f.en_proceso) || 0, falta);
-          let detalle = '';
-          if (abierta) {
-            const cortes = _urgeCortes(f.cod_prenda, f.talla_2026);
-            detalle = `
-          <div class="av-detalle">
-            <div class="av-nums">
-              <div><strong style="color:${DASH_NARANJA}">${dashNum(sin)}</strong><small>Sin empezar</small></div>
-              <div><strong style="color:#B7791F">${dashNum(costura)}</strong><small>En costura</small></div>
-              <div><strong style="color:${CV_VERDE}">${dashNum(listo)}</strong><small>En bodega</small></div>
-              <div><strong>${dashNum(pedido)}</strong><small>Pedido</small></div>
-            </div>
-            ${f.contado === false ? '<div style="font-size:12px;color:#8a4b00;margin-top:6px">La bodega de esta prenda no se ha contado este año: puede haber piezas que bajen este número.</div>' : ''}
-            ${cortes.length ? cortes.map(c => `
-            <div class="urge-corte">
-              <span><strong>${dashEsc(c.codigo)}</strong><small>${c.porTela} por tela${c.capas ? ` · ${dashNum(c.capas)} telas` : ''}</small></span>
-              <button type="button" class="btn btn-primary" onclick="event.stopPropagation();urgeTender('${c.id}')">${ico('tijera')} Tender</button>
-            </div>`).join('') : `
-            <div class="urge-corte">
-              <span><strong>Sin corte pendiente</strong><small>No sale en ningún tendido del plan</small></span>
-              <button type="button" class="btn btn-ghost" onclick="event.stopPropagation();dashVerPlan()">Plan ›</button>
-            </div>`}
-          </div>`;
-          }
-          return `
-        <div class="av-fila${abierta ? ' abierta' : ''}" role="button" tabindex="0" aria-expanded="${abierta}" onclick="urgeToggle('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();urgeToggle('${k}')}">
-          <div class="av-cab">
-            <span class="av-nombre"><span class="fl-flecha${abierta ? ' abierta' : ''}">${ico('ir')}</span>${dashEsc(dashPrendaNombre(f.cod_prenda))} ${dashEsc(f.talla_2026)}${f.contado === false ? ' <span style="font-size:10.5px;font-weight:400;color:#8a4b00">· sin contar</span>' : ''}</span>
-            <span class="av-falta"><strong>${dashNum(sin)}</strong><span class="solo-asistencia"> sin empezar de ${dashNum(pedido)}</span></span>
+        ${filas.map(f => _urgeFilaHtml(f, max)).join('')}
+      </div>`;
+}
+// Una talla de «Urge»: tocarla la abre con sus números y en qué corte
+// pendiente sale. La usan «Urge» (antes) y «Para revisar» (2026).
+function _urgeFilaHtml(f, max) {
+  const k = f.cod_prenda + '|' + f.talla_2026;
+  const abierta = _urgeAbierta === k;
+  const pedido = Number(f.pedido) || 0, falta = Number(f.falta_hacer) || 0, sin = Number(f.falta_iniciar) || 0;
+  const listo = Math.max(0, pedido - falta), costura = Math.min(Number(f.en_proceso) || 0, falta);
+  let detalle = '';
+  if (abierta) {
+    const cortes = _urgeCortes(f.cod_prenda, f.talla_2026);
+    detalle = `
+        <div class="av-detalle">
+          <div class="av-nums">
+            <div><strong style="color:${DASH_NARANJA}">${dashNum(sin)}</strong><small>Sin empezar</small></div>
+            <div><strong style="color:#B7791F">${dashNum(costura)}</strong><small>En costura</small></div>
+            <div><strong style="color:${CV_VERDE}">${dashNum(listo)}</strong><small>En bodega</small></div>
+            <div><strong>${dashNum(pedido)}</strong><small>Pedido</small></div>
           </div>
-          <div class="av-barra"><div style="width:${(100 * sin / max).toFixed(2)}%;background:#E8853A"></div></div>
-          ${detalle}
+          ${f.contado === false ? '<div style="font-size:12px;color:#8a4b00;margin-top:6px">La bodega de esta prenda no se ha contado este año: puede haber piezas que bajen este número.</div>' : ''}
+          ${cortes.length ? cortes.map(c => `
+          <div class="urge-corte">
+            <span><strong>${dashEsc(c.codigo)}</strong><small>${c.porTela} por tela${c.capas ? ` · ${dashNum(c.capas)} telas` : ''}</small></span>
+            <button type="button" class="btn btn-primary" onclick="event.stopPropagation();urgeTender('${c.id}')">${ico('tijera')} Tender</button>
+          </div>`).join('') : `
+          <div class="urge-corte">
+            <span><strong>Sin corte pendiente</strong><small>No sale en ningún tendido del plan</small></span>
+            <button type="button" class="btn btn-ghost" onclick="event.stopPropagation();dashVerPlan()">Plan ›</button>
+          </div>`}
         </div>`;
-        }).join('')}
+  }
+  return `
+      <div class="av-fila${abierta ? ' abierta' : ''}" role="button" tabindex="0" aria-expanded="${abierta}" onclick="urgeToggle('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();urgeToggle('${k}')}">
+        <div class="av-cab">
+          <span class="av-nombre"><span class="fl-flecha${abierta ? ' abierta' : ''}">${ico('ir')}</span>${dashEsc(dashPrendaNombre(f.cod_prenda))} ${dashEsc(f.talla_2026)}${f.contado === false ? ' <span style="font-size:10.5px;font-weight:400;color:#8a4b00">· sin contar</span>' : ''}</span>
+          <span class="av-falta"><strong>${dashNum(sin)}</strong><span class="solo-asistencia"> sin empezar de ${dashNum(pedido)}</span></span>
+        </div>
+        <div class="av-barra"><div style="width:${(100 * sin / max).toFixed(2)}%;background:#E8853A"></div></div>
+        ${detalle}
       </div>`;
 }
 
@@ -8516,34 +8971,41 @@ let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporada
 // Además de alumnos/escuelas, Ctrl+K encuentra las funciones de la app.
 // `kw` = palabras con las que el usuario podría buscarla. `ir()` navega
 // (no ejecuta acciones destructivas — solo lleva al lugar).
+// oculto2026: lo de antes (alumnos, empaque por escuela) que en 2026 no se usa.
+// solo2026: lo nuevo de 2026. Vuelven a verse con Ajustes → «Mostrar lo de
+// temporadas anteriores» (core.js · tiOcultar2026).
 const HERRAMIENTAS = [
+  { icono:'📑', nombre:'Contratos: orden de pedido, tela y pago', kw:'contrato contratos orden pedido escuelas piezas tela yardas pago cobro proveedor', solo2026:true,
+    ir: () => { window._regHintVista = 'orden'; _herrTab('registro'); } },
+  { icono:'📊', nombre:'Tallas por proveedor (Inicio)', kw:'tallas proveedor pedido empacadas empacado faltan america imis javier nelson', solo2026:true,
+    ir: () => { _herrTab('inicio'); _herrLuego(() => { const el = document.getElementById('dash-tallas'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }); } },
   { icono:'📐', nombre:'Hoja de corte: bolsa delantera del pantalón', kw:'hoja corte bolsa delantera pantalon separacion abertura imprimir mined',
     ir: () => { _herrTab('corte'); _herrLuego(() => switchSubCorte('hojas')); } },
-  { icono:'⚡', nombre:'Grilla del padrón (edición tipo Excel)', kw:'grilla excel editar tallas rapido masivo pegar columnas',
+  { icono:'⚡', nombre:'Grilla del padrón (edición tipo Excel)', oculto2026:true, kw:'grilla excel editar tallas rapido masivo pegar columnas',
     ir: () => { if (typeof alumnosGlobalCache !== 'undefined') alumnosGlobalCache.vistaGrilla = true; _herrTab('registro'); } },
-  { icono:'👤', nombre:'Alumnos / tallaje (Registro)', kw:'alumnos registro tallar tallas padron capturar lista',
+  { icono:'👤', nombre:'Alumnos / tallaje (Registro)', oculto2026:true, kw:'alumnos registro tallar tallas padron capturar lista',
     ir: () => _herrTab('registro') },
-  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
+  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', oculto2026:true, kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
     ir: () => { window._regHintVista = 'especiales'; _herrTab('registro'); } },
-  { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', kw:'etiquetas imprimir pdf pegatinas',
+  { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', oculto2026:true, kw:'etiquetas imprimir pdf pegatinas',
     ir: () => _herrTab('registro') },
-  { icono:'📥', nombre:'Importar alumnos (pegar lista)', kw:'importar pegar lista excel subir alumnos nuevos',
+  { icono:'📥', nombre:'Importar alumnos (pegar lista)', oculto2026:true, kw:'importar pegar lista excel subir alumnos nuevos',
     ir: () => _herrTab('registro') },
-  { icono:'📊', nombre:'Resumen por talla (demanda vs corte/prod/bodega)', kw:'resumen talla demanda faltantes criticas balance existencia',
+  { icono:'📊', nombre:'Resumen por talla (demanda vs corte/prod/bodega)', oculto2026:true, kw:'resumen talla demanda faltantes criticas balance existencia',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('tallas')); } },
-  { icono:'📋', nombre:'Reporte por escuela (tallaje + contrato + tela)', kw:'escuela contrato avance tela yardas yardaje devolver',
+  { icono:'📋', nombre:'Reporte por escuela (tallaje + contrato + tela)', oculto2026:true, kw:'escuela contrato avance tela yardas yardaje devolver',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('escuela')); } },
-  { icono:'🔮', nombre:'Pronóstico de tallas', kw:'pronostico distribucion historica proxima temporada proyeccion',
+  { icono:'🔮', nombre:'Pronóstico de tallas', oculto2026:true, kw:'pronostico distribucion historica proxima temporada proyeccion',
     ir: () => { _herrTab('estadistica'); _herrLuego(() => switchSubEst('pronostico')); } },
-  { icono:'🧺', nombre:'Sesión de empaque', kw:'empacar empaque sesion piezas alumnos marcar bolsas entregar',
+  { icono:'🧺', nombre:'Sesión de empaque', oculto2026:true, kw:'empacar empaque sesion piezas alumnos marcar bolsas entregar',
     ir: () => _herrTab('empaque') },
   { icono:'🏷', nombre:'Etiquetas de bolsa (imprimir y reponer)', kw:'etiquetas bolsa imprimir reponer brother sticker control codigo proveedor',
     ir: () => _herrTab('etiquetas') },
-  { icono:'🔒', nombre:'Reservar tallas para una escuela', kw:'reservar reserva acaparar apartar bloquear stock tallas escuela',
+  { icono:'🔒', nombre:'Reservar tallas para una escuela', oculto2026:true, kw:'reservar reserva acaparar apartar bloquear stock tallas escuela',
     ir: () => { if (typeof emqAbrirReserva === 'function') emqAbrirReserva(); } },
   { icono:'📦', nombre:'Stock de bodega / entradas y salidas', kw:'bodega stock inventario entrada salida movimientos kardex',
     ir: () => _herrTab('bodega') },
-  { icono:'📄', nombre:'Hoja de entrega para director (PDF)', kw:'hoja entrega director firma pdf recibido',
+  { icono:'📄', nombre:'Hoja de entrega para director (PDF)', oculto2026:true, kw:'hoja entrega director firma pdf recibido',
     ir: () => _herrConfig('Hoja de entrega') },
   { icono:'💰', nombre:'Costos de mano de obra', kw:'costos mano obra precios monto dinero',
     ir: () => _herrConfig('Costos') },
@@ -8603,7 +9065,9 @@ function _herrConfig(titulo) {
 function buscarHerramientas(q) {
   const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
+  const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   return HERRAMIENTAS.filter(h => {
+    if (es26 ? h.oculto2026 : h.solo2026) return false;
     const txt = (h.nombre + ' ' + h.kw).toLowerCase();
     return tokens.every(t => txt.includes(t));
   }).slice(0, 6);
@@ -8665,9 +9129,13 @@ async function buscadorRun(q) {
   }
   // Tallas especiales: si Registro ya las tiene de esta temporada, esas
   // (están al día con lo que se edita); si no, se piden una vez.
+  // 2026: sin alumnos ni tallas especiales (solo escuelas, por su contrato).
+  const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   let especiales = [];
   try {
-    if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
+    if (es26) {
+      especiales = [];
+    } else if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
       especiales = regCant.esp;
     } else if (tempId) {
       if (!buscadorCache.especiales) {
@@ -8689,11 +9157,11 @@ async function buscadorRun(q) {
     .slice(0, 8);
   const escMap = {};
   for (const e of (buscadorCache.escuelas || [])) escMap[e.id] = e;
-  const als = (buscadorCache.alumnos || [])
+  const als = es26 ? [] : (buscadorCache.alumnos || [])
     .filter(a => (a.nombre || '').toLowerCase().includes(lq))
     .slice(0, 20);
   const nq = _buscNorm(q).trim();
-  const esps = (especiales || [])
+  const esps = es26 ? [] : (especiales || [])
     .filter(r => _buscNorm(r.nombre).includes(nq) || String(r.nie || '').includes(nq))
     .slice(0, 10);
 
@@ -16075,6 +16543,9 @@ let regCant = {
   busqEsc: '',
   lineas: [],               // avancePedidoTemporada: escuela × prenda × talla
   contratos: [],
+  pedidoFilas: [],          // filas de la orden de pedido (escuela, contrato, prenda, talla)
+  tela: [],                 // rollos que dio el MINED (tela_rollo)
+  sub: 'orden',             // 2026 · Contratos: 'orden' | 'tela' | 'pago'
   escuelas: new Map(),      // id → escuela
   esp: [],                  // filas de talla_especial de la temporada
   fallidos: [],
@@ -16111,7 +16582,7 @@ async function initRegistroCantidad(tempId) {
   if (!cont) return;
   if (regCant.temporadaId !== tempId) {
     Object.assign(regCant, {
-      vista: 'escuelas', escuelaSel: null, busqEsc: '', busqEsp: '',
+      vista: 'escuelas', escuelaSel: null, busqEsc: '', busqEsp: '', sub: 'orden',
       filtroEstado: '', filtroEmpresa: '', abiertos: new Set(), borradores: new Map(),
       nuevoPara: null, nuevo: {}, cargado: false, esp: [], lineas: [],
     });
@@ -16130,6 +16601,10 @@ async function initRegistroCantidad(tempId) {
       () => supaFetchAll('escuela', '?select=id,alias,nombre,codigo_cde&order=nombre'),
       { ttl: 300_000, group: 'escuelas' })],
     ['esp',      () => supaFetchAll('talla_especial', `?temporada_id=eq.${tempId}&estado=neq.excluido&select=${TESP_SELECT}&order=nombre`)],
+    // Tela que dio el MINED (la misma consulta de Inicio): Contratos → Tela
+    ['tela',     () => cachedFetch('dashboard-tela',
+      () => supaFetchAll('tela_rollo', '?select=escuela_id,color,yardas,yardas_disponibles,fecha_retiro'),
+      { ttl: 60_000, group: 'tela' })],
   ];
   const res = await Promise.allSettled(tareas.map(([, fn]) => fn()));
   if (seq !== regCant.seq) return;   // hubo una carga más nueva: esa manda
@@ -16147,7 +16622,9 @@ async function initRegistroCantidad(tempId) {
   if (d.pedido || !regCant.cargado) {
     regCant.lineas = avancePedidoTemporada(d.pedido ? d.pedido.pedido : [], d.acap || [], d.equiv || []);
     regCant.contratos = d.pedido ? (d.pedido.contratos || []) : [];
+    regCant.pedidoFilas = d.pedido ? (d.pedido.pedido || []) : [];
   }
+  if (d.tela) regCant.tela = d.tela;
   if (d.escuelas) regCant.escuelas = new Map(d.escuelas.map(e => [e.id, e]));
   if (d.esp) regCant.esp = d.esp;
   regCant.cargado = true;
@@ -16183,6 +16660,11 @@ function regCantAplicarAtajos() {
   }
   if (hEsc && regCantEscuelasLista().some(o => o.id === hEsc)) {
     regCant.escuelaSel = hEsc;
+    return;
+  }
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago') {   // 2026 · Contratos
+    regCant.sub = hVista;
+    regCant.escuelaSel = null;
     return;
   }
   if (hVista === 'especiales' || hVista === 'escuelas') {
@@ -16242,7 +16724,7 @@ function tespConteoHtml(c) {
 
 // ── Pantalla ──────────────────────────────────────────────────────────
 
-const _RC_FALLIDOS = { pedido: 'pedido', acap: 'empacado', equiv: 'equivalencias de talla', escuelas: 'escuelas', esp: 'tallas especiales' };
+const _RC_FALLIDOS = { pedido: 'pedido', acap: 'empacado', equiv: 'equivalencias de talla', escuelas: 'escuelas', esp: 'tallas especiales', tela: 'tela' };
 
 function renderRegistroCantidad() {
   const cont = document.getElementById('registro-cant-contenido');
@@ -16252,6 +16734,8 @@ function renderRegistroCantidad() {
     : '';
   if (regCant.escuelaSel) {
     cont.innerHTML = aviso + regCantFichaHtml(regCant.escuelaSel);
+  } else if (rcEs2026()) {
+    cont.innerHTML = aviso + rcContratosHtml();
   } else {
     const escuelas = regCantEscuelasLista();
     const tabs = `
@@ -16358,6 +16842,132 @@ function regCantListaEscHtml() {
   }).join('');
 }
 
+// ── 2026 (v3.70) · CONTRATOS ─────────────────────────────────────────
+// «Las escuelas están solo por el contrato y las cantidades» y «lo que manda
+// es la orden de pedido» (Javier, 3/4-dic). Por proveedor: su contrato, la
+// orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago.
+// El proveedor elegido se recuerda en el aparato (el mismo de Inicio y de
+// Etiquetas de bolsa).
+const RC_PROV_NOMBRE = { JAV: 'Javier', IMIS: 'IMIS', AME: 'América' };
+const RC_PROV_ORDEN = ['AME', 'IMIS', 'JAV'];
+function rcEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
+function rcProvOrden(emp) { const i = RC_PROV_ORDEN.indexOf(emp); return i < 0 ? 99 : i; }
+function rcProvs() {
+  const m = new Map();
+  for (const c of regCant.contratos) {
+    if (c.proveedor_id && !m.has(c.proveedor_id)) m.set(c.proveedor_id, { id: c.proveedor_id, emp: c.empresa });
+  }
+  return [...m.values()].sort((a, b) => rcProvOrden(a.emp) - rcProvOrden(b.emp));
+}
+function rcProvSel(provs) {
+  const g = lsLeer('etq-empresa');
+  return (provs.find(p => p.id === g) || provs.find(p => p.emp === 'JAV') || provs[0] || {}).id || null;
+}
+function rcElegirProv(id) {
+  if (typeof provRecordar === 'function') provRecordar(id); else lsGuardar('etq-empresa', id);
+  renderRegistroCantidad();
+}
+function rcSub(v) { regCant.sub = v; renderRegistroCantidad(); }
+// Abre Contratos en una pestaña («tela», «orden» o «pago»).
+function contratosIr(vista) {
+  window._regHintVista = vista || null;
+  abrirPestana('registro');
+}
+// «Contrato ME-03/2026 · Javier · » de una escuela (puede tener más de uno).
+function rcContratoDeEsc(escId) {
+  const ids = new Set(regCant.pedidoFilas.filter(p => p.escuela_id === escId).map(p => p.contrato_id));
+  const cs = regCant.contratos.filter(c => ids.has(c.id));
+  if (!cs.length) return '';
+  return cs.map(c => `Contrato ${rcEsc(c.codigo || '')}${c.empresa ? ' · ' + rcEsc(RC_PROV_NOMBRE[c.empresa] || c.empresa) : ''}`).join(' / ') + ' · ';
+}
+function rcContratosHtml() {
+  const provs = rcProvs();
+  if (!provs.length) return '<div class="alert alert-info">Esta temporada todavía no tiene contratos.</div>';
+  const sel = rcProvSel(provs);
+  const contratos = regCant.contratos.filter(c => c.proveedor_id === sel);
+  const ids = new Set(contratos.map(c => c.id));
+  const porEsc = new Map();   // escuela → piezas de la orden de pedido
+  for (const p of regCant.pedidoFilas) {
+    if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
+  }
+  const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
+  const sub = ['orden', 'tela', 'pago'].includes(regCant.sub) ? regCant.sub : 'orden';
+  const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
+  const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
+  const codigos = contratos.map(c => c.codigo).filter(Boolean);
+  const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
+    : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
+    : rcOrdenHtml(porEsc);
+  return `
+    <div class="rc-con-cab">
+      <h2>Contratos</h2>
+      <button class="btn btn-sm btn-ghost" onclick="regCantRefrescar()" title="Volver a cargar" aria-label="Volver a cargar"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
+    </div>
+    <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
+    <div class="card rc-card">
+      <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
+      <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
+    </div>
+    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}</div>
+    ${cuerpo}`;
+}
+// Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
+function rcOrdenHtml(porEsc) {
+  const lista = [...porEsc.entries()].map(([id, n]) => ({ id, n, e: regCant.escuelas.get(id) || { id } }))
+    .sort((a, b) => (b.n - a.n) || regCantNombreEscuela(a.id).localeCompare(regCantNombreEscuela(b.id), 'es'));
+  if (!lista.length) return '<div class="alert alert-info">Este proveedor no tiene orden de pedido en la temporada.</div>';
+  return lista.map(o => `
+      <button type="button" class="rc-esc" onclick="regCantAbrirEscuela('${o.id}')">
+        <span class="rc-esc-top">
+          <span class="rc-esc-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(regCantNombreEscuela(o.id))}</span>
+          <span class="rc-pct" style="color:var(--tinta,#1F2733)">${rcNum(o.n)}<small>piezas</small></span>
+        </span>
+        ${o.e.codigo_cde ? `<span class="rc-sub">CDE ${rcEsc(o.e.codigo_cde)}</span>` : ''}
+      </button>`).join('');
+}
+// Tela que dio el MINED a las escuelas de este proveedor: por color y por escuela.
+function rcTelaHtml(porEsc) {
+  const rollos = (regCant.tela || []).filter(x => porEsc.has(x.escuela_id));
+  if (!rollos.length) return '<div class="alert alert-info">Todavía no hay tela entregada a las escuelas de este proveedor.</div>';
+  const base = typeof TELA_COLORES !== 'undefined' ? TELA_COLORES : [];
+  const porColor = new Map(), porE = new Map(), tot = { ent: 0, queda: 0 };
+  for (const x of rollos) {
+    const col = String(x.color || '').toUpperCase(), ent = Number(x.yardas) || 0, queda = Number(x.yardas_disponibles) || 0;
+    tot.ent += ent; tot.queda += queda;
+    const c = porColor.get(col) || { ent: 0, queda: 0 };
+    c.ent += ent; c.queda += queda; porColor.set(col, c);
+    let e = porE.get(x.escuela_id);
+    if (!e) { e = { id: x.escuela_id, ent: 0, c: new Map() }; porE.set(x.escuela_id, e); }
+    e.ent += ent; e.c.set(col, (e.c.get(col) || 0) + ent);
+  }
+  const colores = base.filter(([k]) => porColor.has(k))
+    .concat([...porColor.keys()].filter(k => !base.some(([b]) => b === k)).map(k => [k, k.charAt(0) + k.slice(1).toLowerCase(), '#DDE3EA']));
+  const yd = n => rcNum(Math.round(n));
+  return `
+    <div class="card rc-card">
+      <div class="rc-tela-grid">${colores.map(([k, nom, hex]) => `
+        <div class="rc-tela-col">
+          <small><span class="rc-punto" style="background:${hex}"></span>${rcEsc(nom)}</small>
+          <b>${yd(porColor.get(k).ent)} <small>yd</small></b>
+          <small>gastada <strong>${yd(porColor.get(k).ent - porColor.get(k).queda)}</strong> · quedan ${yd(porColor.get(k).queda)}</small>
+        </div>`).join('')}
+      </div>
+      <div class="rc-sub" style="margin-top:8px">Entregada <b>${yd(tot.ent)}</b> · gastada <b>${yd(tot.ent - tot.queda)}</b> · quedan <b>${yd(tot.queda)}</b> yd</div>
+    </div>
+    <div class="card rc-card-tabla">
+      <div class="rc-card-cab">Entregada por escuela (yardas)</div>
+      <div style="overflow-x:auto">
+      <table class="rc-tabla">
+        <thead><tr><th>Escuela</th>${colores.map(([, nom]) => `<th>${rcEsc(nom)}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody>${[...porE.values()].sort((a, b) => b.ent - a.ent).map(e => `
+          <tr><td>${rcEsc(regCantNombreEscuela(e.id))}</td>${colores.map(([k]) => `<td>${e.c.get(k) ? yd(e.c.get(k)) : '<span style="color:#C3CAD3">—</span>'}</td>`).join('')}<td><b>${yd(e.ent)}</b></td></tr>`).join('')}
+        </tbody>
+        <tfoot><tr><td>Total</td>${colores.map(([k]) => `<td>${yd(porColor.get(k).ent)}</td>`).join('')}<td>${yd(tot.ent)}</td></tr></tfoot>
+      </table>
+      </div>
+    </div>`;
+}
+
 // ── Ficha de una escuela ──────────────────────────────────────────────
 
 function regCantAbrirEscuela(id) {
@@ -16390,17 +17000,18 @@ function regCantFichaHtml(escId) {
   const e = o.escuela;
   const nombreLargo = e.nombre && e.alias ? ` <span class="rc-sub">${rcEsc(e.nombre)}</span>` : '';
   const acciones = [
-    typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('empacar','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar</button>` : '',
-    typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('entrega','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entrega</button>` : '',
+    !rcEs2026() && typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('empacar','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar</button>` : '',
+    !rcEs2026() && typeof _avanceEscIrA === 'function' && o.sol ? `<button class="btn btn-ghost btn-sm" onclick="_avanceEscIrA('entrega','${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entrega</button>` : '',
     typeof editarEscuela === 'function' ? `<button class="btn btn-ghost btn-sm" onclick="editarEscuela('${escId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lapiz"/></svg> Datos de la escuela</button>` : '',
   ].join('');
   return `
     <div class="rc-ficha">
-      <button class="btn btn-ghost rc-volver" onclick="regCantCerrarEscuela()">← Escuelas</button>
+      <button class="btn btn-ghost rc-volver" onclick="regCantCerrarEscuela()">${rcEs2026() ? '← Contratos' : '← Escuelas'}</button>
       <div class="card rc-card">
         <div class="rc-ficha-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(o.nombre)}${nombreLargo}</div>
         <div class="rc-sub">${e.codigo_cde ? 'CDE ' + rcEsc(e.codigo_cde) : ''}</div>
-        ${o.sol ? `
+        ${o.sol && rcEs2026() ? `<div class="rc-sub" style="margin-top:6px">${rcContratoDeEsc(escId)}<b>${rcNum(o.sol)}</b> piezas en la orden de pedido</div>` : ''}
+        ${o.sol && !rcEs2026() ? `
         <div class="rc-kpis" style="margin-top:8px">
           <div><b>${rcNum(o.sol)}</b><span>pedido</span></div>
           <div style="color:var(--success-text)"><b>${rcNum(o.emp)}</b><span>empacado</span></div>
@@ -16413,12 +17024,13 @@ function regCantFichaHtml(escId) {
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
       ${regCantPedidoHtml(o)}
-      ${regCantEspFichaHtml(o)}
+      ${rcEs2026() ? '' : regCantEspFichaHtml(o)}
     </div>`;
 }
 
 function regCantPedidoHtml(o) {
-  const titulo = '<div class="rc-card-cab"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Pedido por prenda y talla</div>';
+  const es26 = rcEs2026();   // 2026: solo la orden de pedido (no se empaca ni entrega por escuela)
+  const titulo = `<div class="rc-card-cab"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> ${es26 ? 'Orden de pedido' : 'Pedido'} por prenda y talla</div>`;
   if (!o.lineas.length) {
     return `<div class="card rc-card-tabla">${titulo}<div class="rc-sub" style="padding:10px 12px">Esta escuela no tiene pedido en la temporada.</div></div>`;
   }
@@ -16429,20 +17041,20 @@ function regCantPedidoHtml(o) {
   const fila = (l) => `
         <tr>
           <td><span class="rc-talla">${rcEsc(l.cod + String(l.talla).replace(/^T/, ''))}</span><span class="rc-prenda">${rcEsc(nombre(l.cod))}</span></td>
-          <td>${rcNum(l.sol)}</td>
+          <td>${rcNum(l.sol)}</td>${es26 ? '' : `
           <td class="rc-c-emp">${rcNum(l.emp)}</td>
           <td class="rc-c-ent">${rcNum(l.ent)}</td>
-          <td class="rc-c-falta${l.pend > 0 ? '' : ' cero'}">${rcNum(l.pend)}</td>
+          <td class="rc-c-falta${l.pend > 0 ? '' : ' cero'}">${rcNum(l.pend)}</td>`}
         </tr>`;
   return `
     <div class="card rc-card-tabla">
       ${titulo}
       <table class="rc-tabla">
-        <thead><tr><th>Talla</th><th>Pedido</th><th>Empac.</th><th>Entreg.</th><th>Falta</th></tr></thead>
+        <thead><tr><th>Talla</th><th>Pedido</th>${es26 ? '' : '<th>Empac.</th><th>Entreg.</th><th>Falta</th>'}</tr></thead>
         <tbody>${lineas.map(fila).join('')}</tbody>
-        <tfoot><tr><td>Total</td><td>${rcNum(o.sol)}</td><td class="rc-c-emp">${rcNum(o.emp)}</td><td class="rc-c-ent">${rcNum(o.ent)}</td><td class="rc-c-falta">${rcNum(o.pend)}</td></tr></tfoot>
+        <tfoot><tr><td>Total</td><td>${rcNum(o.sol)}</td>${es26 ? '' : `<td class="rc-c-emp">${rcNum(o.emp)}</td><td class="rc-c-ent">${rcNum(o.ent)}</td><td class="rc-c-falta">${rcNum(o.pend)}</td>`}</tr></tfoot>
       </table>
-      <div class="rc-sub" style="padding:6px 12px 10px">Falta = pedido − empacado − entregado.</div>
+      ${es26 ? '' : '<div class="rc-sub" style="padding:6px 12px 10px">Falta = pedido − empacado − entregado.</div>'}
     </div>`;
 }
 
@@ -17781,13 +18393,14 @@ function renderStock() {
                  demota a "Otras" (el caso normal es 🔒 Reservar en la sesión). -->
             <!-- Las 4 del día a día, con los mismos nombres que las tareas de Inicio -->
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
-              <button class="btn btn-success" onclick="switchTab('empaque')" title="Escuela → cuántas piezas de cada talla → empacar" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar para una escuela</button>
-              <button class="btn btn-primary" onclick="abrirEntregaModal()" title="Lo empacado de una escuela pasa a entregado, con fecha" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entregar a una escuela</button>
+              <button class="btn btn-success oculto-2026" onclick="switchTab('empaque')" title="Escuela → cuántas piezas de cada talla → empacar" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Empacar para una escuela</button>
+              <button class="btn btn-primary oculto-2026" onclick="abrirEntregaModal()" title="Lo empacado de una escuela pasa a entregado, con fecha" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entregar a una escuela</button>
               <button class="btn btn-ghost" onclick="abrirEntradaManual()" title="Piezas que llegaron a bodega" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> Entró a bodega</button>
               <button class="btn btn-ghost" onclick="abrirConteoModal()" title="Poner lo que hay de verdad en el estante" style="text-align:left;min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-calc"/></svg> Contar bodega</button>
             </div>
-            <!-- Otras acciones (menos frecuentes) -->
-            <details style="margin-top:6px">
+            <!-- Otras acciones (menos frecuentes). 2026: escondidas; lo empacado
+                 sale solo de las etiquetas de bolsa (una salida a mano lo contaría dos veces) -->
+            <details class="oculto-2026" style="margin-top:6px">
               <summary style="cursor:pointer;list-style:none;font-size:13px;color:#666;padding:10px 2px;user-select:none">⋯ Otras acciones</summary>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:4px">
                 <button class="btn btn-warning btn-sm" onclick="emqAbrirReserva()" title="Apartar stock por talla y cantidad para una escuela (elegís escuela y prenda en el modal)" style="text-align:left"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-candado"/></svg> Reservar tallas</button>
@@ -27346,6 +27959,7 @@ let etq = {
   abierta: null,      // prenda desplegada en la lista (una a la vez)
   cola: null,         // lo mandado al taller desde aquí: { impresion, estado, total, listos, fin }
   ocupado: false,
+  avisando: false,    // abierto el aviso de bodega (que no se abra dos veces)
   anio: null,         // año de la temporada (sale en la hoja de caja)
   cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
   cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
@@ -27475,6 +28089,14 @@ async function initEtiquetasBolsa() {
     }
     if (!etq.temporadaId) { cont.innerHTML = '<div class="alert alert-error">No hay una temporada activa.</div>'; return; }
     await etqCargar();
+    // Desde Inicio («Tallas por proveedor»): abre esa talla de ese proveedor.
+    const pista = window._etqHint;
+    window._etqHint = null;
+    if (pista && !etq.ocupado && !etq.recien && etq.provs.some(p => p.id === pista.emp)) {
+      Object.assign(etq, { emp: pista.emp, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null, verHist: false });
+      etq.sel = etq.cuenta.some(f => f.proveedor_id === pista.emp && f.activo && etqClave(f) === pista.clave) ? pista.clave : null;
+      if (etq.sel) await etqCargarHistorial();
+    }
     etqRender();
   } catch (e) {
     cont.innerHTML = `<div class="alert alert-error">No se pudo cargar: ${etqEsc(e.message)}</div>`;
@@ -27811,7 +28433,7 @@ function etqListaHtml() {
   const activas = filas.filter(f => f.activo), pend = filas.filter(f => !f.activo);
   const totB = activas.reduce((s, f) => s + f.bolsas, 0), totI = activas.reduce((s, f) => s + f.ultimo, 0);
   const ayuda = typeof ayudaHtml === 'function'
-    ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí la empresa, y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
+    ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí el proveedor y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
     : '';
 
   const empresas = etq.provs.map(x => `<button type="button" class="${x.id === etq.emp ? 'activa' : ''}" aria-pressed="${x.id === etq.emp}"
@@ -27832,7 +28454,7 @@ function etqListaHtml() {
     ${ayuda}
     <div class="etq-top">
       <strong>Etiquetas de bolsa</strong>
-      <span class="etq-seg" role="group" aria-label="Empresa">${empresas}</span>
+      <span class="etq-seg" role="group" aria-label="Proveedor">${empresas}</span>
     </div>
     ${p ? `<div class="etq-linea"><span>Código <strong>${etqEsc(p.codigo_mined || 'falta')}</strong> · ${etqNum(totI)} de ${etqNum(totB)} bolsas</span>
       <span class="etq-barra"><i style="width:${totB ? totI * 100 / totB : 0}%"></i></span></div>` : ''}
@@ -27854,7 +28476,7 @@ function etqRenglonesHtml() {
   const lista = etqFiltradas();
   const filtrando = !!(etq.tipo || etq.busca.trim());
   if (!lista.length) {
-    return `<div class="etq-nota" style="padding:10px 0">${filtrando ? 'No hay ninguna prenda así en esta empresa.' : 'Esta empresa no tiene prendas en el pedido.'}
+    return `<div class="etq-nota" style="padding:10px 0">${filtrando ? 'No hay ninguna prenda así de este proveedor.' : 'Este proveedor no tiene prendas en el pedido.'}
       ${filtrando ? '<button type="button" class="etq-chip" onclick="etqLimpiarFiltro()">Ver todas</button>' : ''}</div>`;
   }
   // Atajo: lo que ya está empezado y no se ha terminado.
@@ -28292,7 +28914,7 @@ function etqHistFilaHtml(h, f) {
   const esUltima = h.tipo === 'nueva' && !h.anulada && h.hasta === f.ultimo;
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
-      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small></div>
+      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small></div>
       ${esUltima && !etq.recien ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button>` : ''}
     </div>`;
 }
@@ -28411,6 +29033,12 @@ async function etqImprimirSiguientes() {
   if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
   if (!n) { showToast('Poné cuántas etiquetas', 'warn'); return; }
   if (etq.recien) { showToast('Primero decí si la tanda anterior salió bien', 'warn'); return; }
+  // Si bodega no tiene para lo que se va a imprimir: aviso, no bloqueo.
+  if (etq.avisando) return;
+  etq.avisando = true;
+  let seguir = true;
+  try { seguir = await etqAvisoBodega(f, n); } finally { etq.avisando = false; }
+  if (!seguir) return;
   etq.ocupado = true; etqPintarN();
   try {
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
@@ -28418,6 +29046,7 @@ async function etqImprimirSiguientes() {
       p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id,
       p_prenda: f.prenda, p_color: f.color, p_talla: f.talla, p_n: n,
     });
+    if (Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Javier la revisa.`, 'warn', 8000);
     const nums = [];
     for (let c = r.desde; c <= r.hasta; c++) nums.push(c);
     // La cuenta que devolvió la base manda (otro aparato pudo cambiarla).
@@ -28441,6 +29070,41 @@ async function etqImprimirSiguientes() {
     etq.ocupado = false; etqRender();
     window.scrollTo(0, 0);
   }
+}
+
+// ── Aviso de bodega (v3.70) ──────────────────────────────────────────────
+// Etiqueta impresa = bolsa empacada = salida de bodega. Si en bodega no hay
+// piezas sin etiqueta para lo que se va a imprimir, se AVISA y se deja
+// imprimir (Javier, 3-dic: «que lean la advertencia y que quede marcado,
+// porque puede haber errores de conteo»). La base marca la tanda (sin_entrada).
+const ETQ_PLURAL = { CAMISA: 'camisas', BLUSA: 'blusas', 'PANTALÓN': 'pantalones', FALDA: 'faldas', SHORT: 'shorts' };
+const ETQ_COLOR_PL = { BLANCA: 'blancas', AZUL: 'azules', CELESTE: 'celestes', BEIGE: 'beige' };
+function etqPrendasTxt(f, n) {
+  const p = String(f.prenda || '').toUpperCase(), c = String(f.color || '').toUpperCase();
+  const uno = n === 1;
+  const base = uno ? etqTipo(f).toLowerCase() : (ETQ_PLURAL[etqTipo(f)] || etqTipo(f).toLowerCase());
+  const extra = /ELÁSTICO/.test(p) ? ' c/ elástico' : '';
+  const color = uno ? c.toLowerCase() : (ETQ_COLOR_PL[c] || c.toLowerCase());
+  return `${etqNum(n)} ${base}${extra} ${color} ${f.talla}`;
+}
+async function etqAvisoBodega(f, n) {
+  const nuevas = Math.min((f.ultimo + n) * 2, f.piezas) - Math.min(f.ultimo * 2, f.piezas);
+  if (nuevas <= 0) return true;
+  let b = null;
+  try {
+    const filas = await supaFetch('vw_etiqueta_bolsa_bodega', 'GET', null,
+      `?prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}&select=en_bodega,empacado,bodega_libre&limit=1`);
+    b = filas && filas[0];
+  } catch (_) { return true; }   // sin el dato no se frena a nadie
+  if (!b) return true;
+  const libre = Number(b.bodega_libre) || 0;
+  if (nuevas <= libre) return true;
+  return dialogoApp({
+    tipo: 'confirmar', titulo: '⚠ En bodega no alcanza', clase: 'dlg-app-aviso', si: 'Imprimir igual', no: 'Cancelar', foco: 'no',
+    mensaje: `Vas a imprimir ${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqPrendasTxt(f, nuevas)}.\n`
+      + `En bodega hay ${etqNum(libre)} sin etiqueta (entraron ${etqNum(b.en_bodega)} · ya con etiqueta ${etqNum(b.empacado)}).\n\n`
+      + 'Podés imprimir igual: la tanda queda marcada para que Javier revise la entrada a bodega.',
+  });
 }
 
 function etqReponerAbrir() { etq.reponer = new Set(); etqRender(); }
@@ -28773,7 +29437,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261203-163332';
+  window.APP_BUILD = 'v20261204-142502';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
