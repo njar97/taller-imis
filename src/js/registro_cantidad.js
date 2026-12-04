@@ -389,11 +389,12 @@ function rcContratosHtml() {
   const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
   const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
   const codigos = contratos.map(c => c.codigo).filter(Boolean);
+  const emp = (provs.find(p => p.id === sel) || {}).emp || '';
   const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
     : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
     // Tallas especiales (4-dic): los alumnos con medida propia, de los 3 proveedores
     // (el filtro «Empresa» de la lista los separa). Javier, 4-dic: «a la mano».
-    : sub === 'especiales' ? regCantEspecialesHtml()
+    : sub === 'especiales' ? rcEspeciales2026Html(emp)
     : rcOrdenHtml(porEsc);
   return `
     <div class="rc-con-cab">
@@ -401,11 +402,11 @@ function rcContratosHtml() {
       <button class="btn btn-sm btn-ghost" onclick="regCantRefrescar()" title="Volver a cargar" aria-label="Volver a cargar"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
     </div>
     <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
-    <div class="card rc-card">
+    ${sub === 'especiales' ? '' : `<div class="card rc-card">
       <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
       <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
-    </div>
-    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.length})`)}</div>
+    </div>`}
+    <div class="rc-tabs rc-tabs-4" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.filter(r => r.empresa === emp).length})`)}</div>
     ${cuerpo}`;
 }
 // Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
@@ -580,7 +581,10 @@ function tespFilaHtml(r) {
   const est = tespEstado(r.estado);
   const medidas = TESP_MEDIDAS.filter(m => tespTxt(r[m.campo]))
     .map(m => `${m.corto} ${rcEsc(r[m.campo])}`).join(' · ');
-  const meta = [r.grado, r.sexo, r.nie ? 'NIE ' + r.nie : '', r.empresa].filter(Boolean).map(rcEsc).join(' · ');
+  // 2026: fila corta (sin empresa ni observaciones; el estado solo si falta la talla).
+  // Las observaciones se ven al abrir la fila.
+  const corta = rcEs2026();
+  const meta = [r.grado, r.sexo, r.nie ? 'NIE ' + r.nie : '', corta ? '' : r.empresa].filter(Boolean).map(rcEsc).join(' · ');
   return `
     <div class="tesp-fila${abierto ? ' abierta' : ''}" id="tesp-${r.id}">
       <button type="button" class="tesp-cab" onclick="tespToggle('${r.id}')" aria-expanded="${abierto}">
@@ -588,10 +592,10 @@ function tespFilaHtml(r) {
           <span class="tesp-nombre">${rcEsc(r.nombre)}</span>
           ${meta ? `<span class="tesp-meta">${meta}</span>` : ''}
           <span class="tesp-talla">${tespTxt(r.talla) ? '👕 ' + rcEsc(r.talla) : '<em class="tesp-sin">sin talla</em>'}${medidas ? ` <span class="tesp-medidas-txt">· ${medidas}</span>` : ''}</span>
-          ${tespTxt(r.observaciones) ? `<span class="tesp-obs"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lapiz"/></svg> ${rcEsc(r.observaciones)}</span>` : ''}
+          ${!corta && tespTxt(r.observaciones) ? `<span class="tesp-obs"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lapiz"/></svg> ${rcEsc(r.observaciones)}</span>` : ''}
         </span>
         <span class="tesp-lado">
-          <span class="tesp-estado" style="background:${est.bg};color:${est.fg}">${est.ico} ${est.txt}</span>
+          ${corta && r.estado === 'tallado' ? '' : `<span class="tesp-estado" style="background:${est.bg};color:${est.fg}">${est.ico} ${est.txt}</span>`}
           <span class="tesp-sucio-dot"${sucio ? '' : ' hidden'}>● sin guardar</span>
         </span>
       </button>
@@ -870,7 +874,7 @@ function tespFiltro(campo, valor) {
 function tespBuscar(v) {
   regCant.busqEsp = v;
   const el = document.getElementById('rc-esp-lista');
-  if (el) el.innerHTML = regCantEspListaHtml();
+  if (el) el.innerHTML = el.dataset.emp != null ? rcEspLista2026Html(el.dataset.emp) : regCantEspListaHtml();
 }
 
 function regCantEspecialesHtml() {
@@ -901,6 +905,40 @@ function regCantEspecialesHtml() {
       </div>
     </div>
     <div id="rc-esp-lista">${regCantEspListaHtml()}</div>`;
+}
+
+// 2026 · Contratos › Especiales: la lista del proveedor elegido arriba, por
+// escuela. Solo buscar y tocar un alumno para ver o corregir su talla
+// (Javier, 4-dic: «se ve desordenada y tiene funciones de más»).
+function rcEspDe(emp) { return regCant.esp.filter(r => r.empresa === emp); }
+function rcEspeciales2026Html(emp) {
+  const todas = rcEspDe(emp);
+  if (!todas.length) return '<div class="alert alert-info">Este proveedor no tiene alumnos de talla especial.</div>';
+  const sin = todas.filter(r => !tespTxt(r.talla)).length;
+  return `
+    <div class="rc-sub" style="margin:0 2px 8px"><b>${todas.length}</b> ${todas.length === 1 ? 'alumno' : 'alumnos'} con medida propia${sin ? ` · <b style="color:#B45309">${sin} sin talla</b>` : ' · todos con talla'}</div>
+    <input type="search" class="rc-buscar" placeholder="Buscar por nombre, NIE o escuela" value="${rcEsc(regCant.busqEsp)}"
+      oninput="tespBuscar(this.value)" aria-label="Buscar alumno de talla especial">
+    <div id="rc-esp-lista" data-emp="${rcEsc(emp)}">${rcEspLista2026Html(emp)}</div>`;
+}
+function rcEspLista2026Html(emp) {
+  const q = rcNorm(regCant.busqEsp);
+  const filas = rcEspDe(emp).filter(r => !q || rcNorm(r.nombre).includes(q) || rcNorm(r.nie).includes(q) ||
+    rcNorm(regCantNombreEscuela(r.escuela_id)).includes(q));
+  if (!filas.length) return '<div class="alert alert-info">Nadie con ese nombre.</div>';
+  const grupos = new Map();
+  for (const r of filas) {
+    if (!grupos.has(r.escuela_id)) grupos.set(r.escuela_id, []);
+    grupos.get(r.escuela_id).push(r);
+  }
+  return [...grupos.entries()]
+    .map(([id, arr]) => ({ arr, nombre: regCantNombreEscuela(id) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .map(g => `
+      <div class="rc-grupo">
+        <div class="rc-grupo-cab"><span class="rc-grupo-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(g.nombre)} <span class="rc-n">${g.arr.length}</span></span></div>
+        ${g.arr.map(tespFilaHtml).join('')}
+      </div>`).join('');
 }
 
 function regCantEspListaHtml() {

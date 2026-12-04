@@ -518,6 +518,11 @@
 .rc-temporadas-lbl { font-size: 12px; font-weight: 600; color: #666; margin-right: 2px; }
 .rc-temporadas .btn, .rc-tabs .btn { min-height: 40px; }
 .rc-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+/* Contratos 2026: 4 pestañas parejas, en 2 filas en el celular y 1 fila en pantalla ancha */
+.rc-tabs.rc-tabs-4 { display: grid; grid-template-columns: 1fr 1fr; }
+.rc-tabs.rc-tabs-4 .btn { justify-content: center; min-width: 0; }
+@media (min-width: 640px) { .rc-tabs.rc-tabs-4 { grid-template-columns: repeat(4, 1fr); } }
+.rc-grupo-nom { overflow-wrap: anywhere; }
 .rc-card { padding: 12px; margin-bottom: 10px; }
 .rc-card-tabla { padding: 0; overflow: hidden; margin-bottom: 10px; }
 .rc-card-cab { background: var(--bg-card2); padding: 10px 12px; font-weight: 700; font-size: 14px; }
