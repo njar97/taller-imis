@@ -27,7 +27,7 @@ const HERRAMIENTAS = [
     ir: () => { if (typeof alumnosGlobalCache !== 'undefined') alumnosGlobalCache.vistaGrilla = true; _herrTab('registro'); } },
   { icono:'👤', nombre:'Alumnos / tallaje (Registro)', oculto2026:true, kw:'alumnos registro tallar tallas padron capturar lista',
     ir: () => _herrTab('registro') },
-  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', oculto2026:true, kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
+  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
     ir: () => { window._regHintVista = 'especiales'; _herrTab('registro'); } },
   { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', oculto2026:true, kw:'etiquetas imprimir pdf pegatinas',
     ir: () => _herrTab('registro') },
@@ -171,13 +171,11 @@ async function buscadorRun(q) {
   }
   // Tallas especiales: si Registro ya las tiene de esta temporada, esas
   // (están al día con lo que se edita); si no, se piden una vez.
-  // 2026: sin alumnos ni tallas especiales (solo escuelas, por su contrato).
+  // 2026: sin lista de alumnos; las tallas especiales sí se buscan (4-dic).
   const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   let especiales = [];
   try {
-    if (es26) {
-      especiales = [];
-    } else if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
+    if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
       especiales = regCant.esp;
     } else if (tempId) {
       if (!buscadorCache.especiales) {
@@ -203,7 +201,7 @@ async function buscadorRun(q) {
     .filter(a => (a.nombre || '').toLowerCase().includes(lq))
     .slice(0, 20);
   const nq = _buscNorm(q).trim();
-  const esps = es26 ? [] : (especiales || [])
+  const esps = (especiales || [])
     .filter(r => _buscNorm(r.nombre).includes(nq) || String(r.nie || '').includes(nq))
     .slice(0, 10);
 

@@ -1422,6 +1422,7 @@ function _renderTallasProveedor() {
         </div>
         ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
+        <button type="button" class="cv-a-contratos" style="margin:0 12px 12px;width:calc(100% - 24px)" onclick="contratosIr('especiales')">${ico('regla')} Tallas especiales: alumnos con medida propia</button>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -1488,7 +1489,7 @@ function _renderParaRevisar() {
   const filasSin = sinEnt.map(f => `
         <div class="rv-fila" role="button" tabindex="0" ${tecla} onclick="cvVerBultos('${dashEsc(f.cod_prenda)}','${dashEsc(f.talla_2026)}')" title="Ver los bultos de esta talla">
           <span class="rv-txt"><b>${dashEsc(dashPrendaNombre(f.cod_prenda))} ${dashEsc(f.talla_2026)}</b> · con etiqueta sin entrada a bodega
-            <small>${dashNum(f.empacado)} con etiqueta · ${dashNum(f.en_bodega)} entraron</small></span>
+            <small>${dashNum(f.empacado)} con etiqueta · ${dashNum(f.en_bodega)} entraron${f.contado === false ? ' · la bodega de esta prenda no se ha contado este año' : ''}</small></span>
           <span class="rv-tag">${dashNum(f.sin_entrada)}</span>
         </div>`).join('');
   // «Camisa blanca T16 · T14 · T20»: cada prenda se dice una vez

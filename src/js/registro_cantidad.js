@@ -156,7 +156,7 @@ function regCantAplicarAtajos() {
     regCant.escuelaSel = hEsc;
     return;
   }
-  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago') {   // 2026 · Contratos
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
     regCant.sub = hVista;
     regCant.escuelaSel = null;
     return;
@@ -385,12 +385,15 @@ function rcContratosHtml() {
     if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
   }
   const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
-  const sub = ['orden', 'tela', 'pago'].includes(regCant.sub) ? regCant.sub : 'orden';
+  const sub = ['orden', 'tela', 'pago', 'especiales'].includes(regCant.sub) ? regCant.sub : 'orden';
   const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
   const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
   const codigos = contratos.map(c => c.codigo).filter(Boolean);
   const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
     : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
+    // Tallas especiales (4-dic): los alumnos con medida propia, de los 3 proveedores
+    // (el filtro «Empresa» de la lista los separa). Javier, 4-dic: «a la mano».
+    : sub === 'especiales' ? regCantEspecialesHtml()
     : rcOrdenHtml(porEsc);
   return `
     <div class="rc-con-cab">
@@ -402,7 +405,7 @@ function rcContratosHtml() {
       <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
       <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
     </div>
-    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}</div>
+    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.length})`)}</div>
     ${cuerpo}`;
 }
 // Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
@@ -518,7 +521,7 @@ function regCantFichaHtml(escId) {
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
       ${regCantPedidoHtml(o)}
-      ${rcEs2026() ? '' : regCantEspFichaHtml(o)}
+      ${regCantEspFichaHtml(o)}
     </div>`;
 }
 

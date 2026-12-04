@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-04 14:25 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-04 15:22 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1245,7 +1245,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <svg class="ico buscador-ico" aria-hidden="true"><use href="#i-buscar"/></svg>
       <input type="text" id="buscador-input" placeholder="Buscar" aria-label="Buscar escuela o pantalla"
              oninput="buscadorOnInput(event)" onfocus="buscadorOnInput(event)"
-             autocomplete="off" title="Buscá una escuela o una pantalla de la app · Atajo: Ctrl/⌘ + K">
+             autocomplete="off" title="Buscá una escuela, un alumno de talla especial o una pantalla de la app · Atajo: Ctrl/⌘ + K">
       <div id="buscador-results" class="buscador-results" style="display:none"></div>
     </div>
   </div>
@@ -1299,6 +1299,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
            Lo de antes (.oculto-2026) vuelve con Ajustes → «Mostrar lo de temporadas anteriores». -->
       <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa y hojas de caja</small></span></button>
       <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Contratos</strong><small class="solo-asistencia">Orden de pedido, tela y pago</small></span></button>
+      <button type="button" class="menumas-btn solo-2026" onclick="contratosIr('especiales')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-regla"/></svg></span><span><strong>Tallas especiales</strong><small class="solo-asistencia">Alumnos con medida propia: nombre, talla y medidas</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('empaque')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-caja"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Apartar lo de cada escuela</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Etiquetas de bolsa</strong><small class="solo-asistencia">Imprimir las que faltan y reponer una</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Registro</strong><small class="solo-asistencia">Escuelas, pedido y tallas especiales</small></span></button>
@@ -1306,7 +1307,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 2:25 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 3:22 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -2056,7 +2057,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
   <div id="alert-registro"></div>
   <div class="ayuda-tip" data-ayuda="registro" role="note">
     <span class="ayuda-tip-ico" aria-hidden="true"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg></span>
-    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> <span class="oculto-2026">Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span><span class="solo-2026">Elegí el proveedor: acá está su contrato, la orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago. Tocá una escuela para ver su pedido por talla.</span></span>
+    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> <span class="oculto-2026">Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span><span class="solo-2026">Elegí el proveedor: acá está su contrato, la orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago. Tocá una escuela para ver su pedido por talla. Los alumnos con medida propia van en <b>Especiales</b>.</span></span>
     <button type="button" class="ayuda-tip-x" onclick="cerrarAyuda('registro')" aria-label="Cerrar esta ayuda" title="Cerrar esta ayuda">✕</button>
   </div>
 
@@ -6251,6 +6252,7 @@ function _renderTallasProveedor() {
         </div>
         ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
+        <button type="button" class="cv-a-contratos" style="margin:0 12px 12px;width:calc(100% - 24px)" onclick="contratosIr('especiales')">${ico('regla')} Tallas especiales: alumnos con medida propia</button>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -6317,7 +6319,7 @@ function _renderParaRevisar() {
   const filasSin = sinEnt.map(f => `
         <div class="rv-fila" role="button" tabindex="0" ${tecla} onclick="cvVerBultos('${dashEsc(f.cod_prenda)}','${dashEsc(f.talla_2026)}')" title="Ver los bultos de esta talla">
           <span class="rv-txt"><b>${dashEsc(dashPrendaNombre(f.cod_prenda))} ${dashEsc(f.talla_2026)}</b> · con etiqueta sin entrada a bodega
-            <small>${dashNum(f.empacado)} con etiqueta · ${dashNum(f.en_bodega)} entraron</small></span>
+            <small>${dashNum(f.empacado)} con etiqueta · ${dashNum(f.en_bodega)} entraron${f.contado === false ? ' · la bodega de esta prenda no se ha contado este año' : ''}</small></span>
           <span class="rv-tag">${dashNum(f.sin_entrada)}</span>
         </div>`).join('');
   // «Camisa blanca T16 · T14 · T20»: cada prenda se dice una vez
@@ -8985,7 +8987,7 @@ const HERRAMIENTAS = [
     ir: () => { if (typeof alumnosGlobalCache !== 'undefined') alumnosGlobalCache.vistaGrilla = true; _herrTab('registro'); } },
   { icono:'👤', nombre:'Alumnos / tallaje (Registro)', oculto2026:true, kw:'alumnos registro tallar tallas padron capturar lista',
     ir: () => _herrTab('registro') },
-  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', oculto2026:true, kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
+  { icono:'📏', nombre:'Tallas especiales (alumnos con medida propia)', kw:'tallas especiales medidas cintura cadera largo pecho nie alumnos csv',
     ir: () => { window._regHintVista = 'especiales'; _herrTab('registro'); } },
   { icono:'🏷', nombre:'Etiquetas de alumnos (PDF)', oculto2026:true, kw:'etiquetas imprimir pdf pegatinas',
     ir: () => _herrTab('registro') },
@@ -9129,13 +9131,11 @@ async function buscadorRun(q) {
   }
   // Tallas especiales: si Registro ya las tiene de esta temporada, esas
   // (están al día con lo que se edita); si no, se piden una vez.
-  // 2026: sin alumnos ni tallas especiales (solo escuelas, por su contrato).
+  // 2026: sin lista de alumnos; las tallas especiales sí se buscan (4-dic).
   const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   let especiales = [];
   try {
-    if (es26) {
-      especiales = [];
-    } else if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
+    if (typeof regCant !== 'undefined' && regCant.cargado && regCant.temporadaId === tempId) {
       especiales = regCant.esp;
     } else if (tempId) {
       if (!buscadorCache.especiales) {
@@ -9161,7 +9161,7 @@ async function buscadorRun(q) {
     .filter(a => (a.nombre || '').toLowerCase().includes(lq))
     .slice(0, 20);
   const nq = _buscNorm(q).trim();
-  const esps = es26 ? [] : (especiales || [])
+  const esps = (especiales || [])
     .filter(r => _buscNorm(r.nombre).includes(nq) || String(r.nie || '').includes(nq))
     .slice(0, 10);
 
@@ -16662,7 +16662,7 @@ function regCantAplicarAtajos() {
     regCant.escuelaSel = hEsc;
     return;
   }
-  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago') {   // 2026 · Contratos
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
     regCant.sub = hVista;
     regCant.escuelaSel = null;
     return;
@@ -16891,12 +16891,15 @@ function rcContratosHtml() {
     if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
   }
   const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
-  const sub = ['orden', 'tela', 'pago'].includes(regCant.sub) ? regCant.sub : 'orden';
+  const sub = ['orden', 'tela', 'pago', 'especiales'].includes(regCant.sub) ? regCant.sub : 'orden';
   const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
   const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
   const codigos = contratos.map(c => c.codigo).filter(Boolean);
   const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
     : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
+    // Tallas especiales (4-dic): los alumnos con medida propia, de los 3 proveedores
+    // (el filtro «Empresa» de la lista los separa). Javier, 4-dic: «a la mano».
+    : sub === 'especiales' ? regCantEspecialesHtml()
     : rcOrdenHtml(porEsc);
   return `
     <div class="rc-con-cab">
@@ -16908,7 +16911,7 @@ function rcContratosHtml() {
       <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
       <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
     </div>
-    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}</div>
+    <div class="rc-tabs" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.length})`)}</div>
     ${cuerpo}`;
 }
 // Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
@@ -17024,7 +17027,7 @@ function regCantFichaHtml(escId) {
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
       ${regCantPedidoHtml(o)}
-      ${rcEs2026() ? '' : regCantEspFichaHtml(o)}
+      ${regCantEspFichaHtml(o)}
     </div>`;
 }
 
@@ -29437,7 +29440,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261204-142502';
+  window.APP_BUILD = 'v20261204-152228';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
