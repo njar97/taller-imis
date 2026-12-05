@@ -1,4 +1,4 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 8
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 9
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
@@ -22,23 +22,28 @@
 # base) en cuanto algo cambia; a la base solo escribe cuando cambia o cada
 # 15 min, y la cola la mira una vez por timbrazo. La cola rápida (cada 4 s)
 # solo tras «trabajo nuevo» / «hoja de caja» o después de imprimir.
+# v9 (4-dic-2026): etiquetas de TALLAS ESPECIALES en el rollo de 102 x 50 mm.
+# El papel se elige por el tamaño de la imagen: 382 x 156 -> 51 x 26 mm;
+# 788 x 351 -> 102 x 50 mm. Hay que cambiar el rollo a mano antes de mandar.
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
-#        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm).
+#        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm)
+#        o 788 x 351 (la de 102 x 50 mm); todas las de un envío, del mismo tamaño.
 # Solo acepta pedidos de la app (origen permitido) y solo imprime si Windows
 # dice que la impresora está lista. Nadie de afuera de esta computadora lo ve.
 param(
   [string]$Impresora = 'Brother TD-4210D',
   [int]$Puerto = 17651,
   [string]$Papel = 'RD 51mm x 26mm',
+  [string]$PapelGrande = 'RD 102mm x 50mm',   # tallas especiales
   [string]$Kyocera = '',           # nombre de la Kyocera en Windows; vacío = la busca sola
   [string]$KyoceraIp = '192.168.1.13',  # se prueba que conteste (puerto 9100) antes de decir «lista»
   [string]$ArchivoPrueba = '',     # solo para pruebas: imprime a un archivo en vez de a la impresora
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 8
+$Version = 9
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
-$AnchoPx = 382; $AltoPx = 156; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
+$AnchoPx = 382; $AltoPx = 156; $AnchoGrandePx = 788; $AltoGrandePx = 351; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Web.Extensions
 
@@ -75,14 +80,18 @@ function Send-Etiquetas([string[]]$Png, [string]$Nombre) {
     foreach ($b64 in $Png) {
       $ms = New-Object IO.MemoryStream(, [Convert]::FromBase64String($b64))
       $img = [System.Drawing.Image]::FromStream($ms)
-      if ($img.Width -ne $AnchoPx -or $img.Height -ne $AltoPx) { throw "Una imagen no mide ${AnchoPx} x ${AltoPx}, no es una etiqueta" }
       $imagenes.Add($img)
+      $esChica = ($img.Width -eq $AnchoPx -and $img.Height -eq $AltoPx)
+      $esGrande = ($img.Width -eq $AnchoGrandePx -and $img.Height -eq $AltoGrandePx)
+      if (-not $esChica -and -not $esGrande) { throw "Una imagen no mide ${AnchoPx} x ${AltoPx} ni ${AnchoGrandePx} x ${AltoGrandePx}, no es una etiqueta" }
+      if ($img.Width -ne $imagenes[0].Width) { throw 'Las etiquetas de un envío tienen que ser todas del mismo tamaño' }
     }
+    $papelUsar = if ($imagenes[0].Width -eq $AnchoGrandePx) { $PapelGrande } else { $Papel }
     $doc = New-Object System.Drawing.Printing.PrintDocument
     $doc.PrinterSettings.PrinterName = $Impresora
     if (-not $doc.PrinterSettings.IsValid) { throw "No se encontró la impresora $Impresora" }
-    $tam = $doc.PrinterSettings.PaperSizes | Where-Object { $_.PaperName -eq $Papel } | Select-Object -First 1
-    if (-not $tam) { throw "La impresora no tiene el papel «$Papel»" }
+    $tam = $doc.PrinterSettings.PaperSizes | Where-Object { $_.PaperName -eq $papelUsar } | Select-Object -First 1
+    if (-not $tam) { throw "La impresora no tiene el papel «$papelUsar»" }
     $doc.DefaultPageSettings.PaperSize = $tam
     $doc.DefaultPageSettings.Landscape = $false
     $doc.DefaultPageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)

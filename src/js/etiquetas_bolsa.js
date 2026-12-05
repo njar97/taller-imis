@@ -33,6 +33,8 @@ let etq = {
   cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
   cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
   verCajas: false,
+  esp: [],            // alumnos con talla especial (todas las empresas)
+  verEsp: false,      // abierta la vista de tallas especiales
 };
 
 function etqOrdenEmp(cod) { const i = ETQ_ORDEN_EMP.indexOf(cod); return i < 0 ? 99 : i; }
@@ -173,10 +175,12 @@ async function initEtiquetasBolsa() {
 }
 
 async function etqCargar() {
-  const [provs, cuenta] = await Promise.all([
+  const [provs, cuenta, esp] = await Promise.all([
     supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre,codigo_mined,nombre_etiqueta,marca_etiqueta'),
     supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null, `?temporada_id=eq.${etq.temporadaId}&limit=1000`),
+    espqCargar(etq.temporadaId),
   ]);
+  etq.esp = esp;
   const conPedido = new Set(cuenta.map(f => f.proveedor_id));
   etq.provs = provs.filter(p => conPedido.has(p.id))
     .sort((a, b) => etqOrdenEmp(a.codigo) - etqOrdenEmp(b.codigo));
@@ -217,7 +221,8 @@ function etqRender() {
   const cont = document.getElementById('etq-contenido');
   if (!cont) return;
   const f = etqFila();
-  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etqListaHtml()}</div>`;
+  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  if (!f && etq.verEsp) espqPintarVista();
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
@@ -283,6 +288,7 @@ function etqRevisarImpresora() {
     try {
       const j = await etqPreguntarAyudante();
       nuevo = { estado: j.estado || 'error', mensaje: j.mensaje || '' };
+      etqImp.version = Number(j.version) || 0;
       etqImp.directo = !!j.imprime; etqImp.cola = Number(j.trabajos_en_cola) || 0;
     } catch (_) {
       nuevo = { estado: 'sin_ayudante', mensaje: 'No se pudo revisar la impresora' };
@@ -537,6 +543,7 @@ function etqListaHtml() {
       ${selector}
     </div>
     <div id="etq-renglones">${etqRenglonesHtml()}</div>
+    ${espqEntradaHtml()}
     ${pendientes}`;
 }
 
@@ -1043,7 +1050,7 @@ function etqRecienHtml() {
 
 // ── Acciones ─────────────────────────────────────────────────────────────
 function etqElegirEmpresa(id) {
-  etq.emp = id; etq.sel = null; etq.hist = []; etq.reponer = null; etq.n = null; etq.busca = ''; etq.tipo = null; etq.abierta = null;
+  etq.emp = id; etq.verEsp = false; etq.sel = null; etq.hist = []; etq.reponer = null; etq.n = null; etq.busca = ''; etq.tipo = null; etq.abierta = null;
   try { localStorage.setItem('etq-empresa', id); } catch (_) { /* nada */ }
   etqRender();
 }
