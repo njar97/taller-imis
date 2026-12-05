@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-04 16:16 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-04 18:29 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1323,7 +1323,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 4:16 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 4-dic · 6:29 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -18413,15 +18413,18 @@ async function cargarBodegaStock() {
     invalidarCache('alumnos');
   }
   try {
-    await tiSWR('bodega_stock_v1', async () => {
-      const [stock, pool] = await Promise.all([
+    await tiSWR('bodega_stock_v2', async () => {
+      const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
+      const [stock, pool, plan] = await Promise.all([
         supaFetch('vw_bodega_stock', 'GET', null, '?order=nombre_prenda,talla_key&limit=1000'),
         supaFetchAll('escuela_acaparado', '?select=escuela_id,nombre_prenda,talla_key,cantidad_acaparada,cantidad_consumida'),
+        es26 ? supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,talla_2026,en_bodega,empacado,bodega_libre,sin_entrada,contado').catch(() => []) : Promise.resolve([]),
       ]);
-      return { stock, pool };
+      return { stock, pool, plan };
     }, (data /*, fromCache */) => {
       bodegaCache.stock = data.stock;
       bodegaCache.pool = data.pool;
+      bodegaCache.plan = data.plan || [];
       bodegaCache.poolTotal = (data.pool || []).reduce(
         (s, p) => s + Math.max(0, (Number(p.cantidad_acaparada)||0) - (Number(p.cantidad_consumida)||0)), 0);
       renderStock();
@@ -18451,7 +18454,9 @@ function renderStock() {
   // Tallas en orden de número (8, 10, 12…), no de letra (10, 12… 8).
   for (const p in grupos) grupos[p].sort((a, b) => String(a.talla_key || '').localeCompare(String(b.talla_key || ''), 'es', { numeric: true }));
   
-  const prendas = Object.keys(grupos).sort();
+  // Lo que no se entrega este año (blusa) va al final.
+  const prendas = Object.keys(grupos).sort((a, b) => (bodegaNoSeEntrega(a) - bodegaNoSeEntrega(b)) || a.localeCompare(b));
+  const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   const filtroBar = `
     <div style="background:white;padding:8px 10px;border-radius:8px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px">
       <!-- Filtros de visualización -->
@@ -18511,23 +18516,18 @@ function renderStock() {
     return;
   }
   
-  const html = Object.entries(grupos).map(([prenda, items]) => {
+  const th = (t, izq) => `<th style="padding:6px 8px;text-align:${izq ? 'left' : 'right'}">${t}</th>`;
+  const html = prendas.map(prenda => {
+    const items = grupos[prenda];
     const totStock = items.reduce((a,s)=>a+(s.stock_actual||0),0);
     const totReserv = items.reduce((a,s)=>a+(s.reservado_empaque||0),0);
-    return `
-    <div class="card" style="padding:0;overflow:hidden;margin-bottom:8px">
-      <div style="background:#F5F7FA;padding:8px 12px;font-weight:600;display:flex;justify-content:space-between">
-        <span>${prendaBonita(prenda)}${bodegaNoSeEntrega(prenda) ? ' <span style="font-size:11px;font-weight:700;color:#8a4b00;background:#FEF4D6;border:1px solid #E6C36A;border-radius:10px;padding:2px 8px;white-space:nowrap">No se entrega en 2026</span>' : ''}</span>
-        <span style="font-size:13px">Stock: <strong>${totStock.toLocaleString()}</strong> · Reservado: <strong>${totReserv}</strong></span>
-      </div>
+    const noEnt = bodegaNoSeEntrega(prenda);
+    const aviso = noEnt ? ' <span style="font-size:11px;font-weight:700;color:#8a4b00;background:#FEF4D6;border:1px solid #E6C36A;border-radius:10px;padding:2px 8px;white-space:nowrap">No se entrega en 2026</span>' : '';
+    const tablaEstante = `
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
           <tr style="background:#FAFAFA">
-            <th style="padding:6px 8px;text-align:left">Talla</th>
-            <th style="padding:6px 8px;text-align:right">Entrado</th>
-            <th style="padding:6px 8px;text-align:right">Salido</th>
-            <th style="padding:6px 8px;text-align:right">Reservado</th>
-            <th style="padding:6px 8px;text-align:right">Stock</th>
+            ${th('Talla', true)}${th('Entrado')}${es26 ? '' : th('Salido') + th('Reservado')}${th(es26 ? 'En el estante' : 'Stock')}
           </tr>
         </thead>
         <tbody>
@@ -18535,13 +18535,73 @@ function renderStock() {
             <tr style="border-top:1px solid #EEE">
               <td style="padding:4px 8px;font-family:monospace;font-weight:600">${s.talla_key}${(t26 => t26 ? ` <span style="font-family:inherit;font-weight:400;color:#888">= ${t26}</span>` : '')(tallaBodegaBonita(s.cod_prenda || prenda, s.talla_key))}</td>
               <td style="padding:4px 8px;text-align:right;color:#0a7">${s.total_entrado||0}</td>
-              <td style="padding:4px 8px;text-align:right;color:#c44">${s.total_salido||0}</td>
-              <td style="padding:4px 8px;text-align:right;color:#888">${s.reservado_empaque||0}</td>
+              ${es26 ? '' : `<td style="padding:4px 8px;text-align:right;color:#c44">${s.total_salido||0}</td>
+              <td style="padding:4px 8px;text-align:right;color:#888">${s.reservado_empaque||0}</td>`}
               <td style="padding:4px 8px;text-align:right;font-weight:700;color:${(s.stock_actual||0)>0?'var(--azul)':'#999'}">${s.stock_actual||0}</td>
             </tr>
           `).join('')}
         </tbody>
+      </table>`;
+    // 2026: por talla del pedido, lo que hay, lo que ya tiene etiqueta de bolsa
+    // (= empacado) y lo libre. Mismos números que Inicio (vw_plan_produccion).
+    const cod = (items[0] && items[0].cod_prenda) || prenda;
+    const plan = es26 && !noEnt ? (bodegaCache.plan || []).filter(p => p.cod_prenda === cod)
+      .sort((a, b) => String(a.talla_2026).localeCompare(String(b.talla_2026), 'es', { numeric: true })) : [];
+    if (!plan.length) {
+      // Sin plan este año (o temporadas anteriores): la tabla de siempre.
+      const cab = `<span>${prendaBonita(prenda)}${aviso}</span>
+        <span style="font-size:13px">${es26 ? 'En el estante' : 'Stock'}: <strong>${totStock.toLocaleString()}</strong>${es26 ? '' : ` · Reservado: <strong>${totReserv}</strong>`}</span>`;
+      if (es26 && noEnt) return `
+    <details class="card" style="padding:0;overflow:hidden;margin-bottom:8px">
+      <summary style="cursor:pointer;background:#F5F7FA;padding:8px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">${cab}</summary>
+      ${tablaEstante}
+    </details>`;
+      return `
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:8px">
+      <div style="background:#F5F7FA;padding:8px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">${cab}</div>
+      ${tablaEstante}
+    </div>`;
+    }
+    const n = v => Number(v) || 0;
+    const tHay = plan.reduce((a, p) => a + n(p.en_bodega), 0);
+    const tEtq = plan.reduce((a, p) => a + n(p.empacado), 0);
+    const tLibre = plan.reduce((a, p) => a + n(p.bodega_libre), 0);
+    const sinContar = plan.some(p => p.contado === false);
+    const sinEnt = plan.filter(p => n(p.sin_entrada) > 0);
+    return `
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:8px">
+      <div style="background:#F5F7FA;padding:8px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span>${prendaBonita(prenda)}</span>
+        <span style="font-size:13px">Libre: <strong style="color:var(--azul)">${tLibre.toLocaleString()}</strong> · Con etiqueta: <strong style="color:#6B3FA0">${tEtq.toLocaleString()}</strong></span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#FAFAFA">
+            ${th('Talla', true)}${th(sinContar ? 'Entraron' : 'En bodega')}${th('Con etiqueta')}${th('Libre')}
+          </tr>
+        </thead>
+        <tbody>
+          ${plan.map(p => `
+            <tr style="border-top:1px solid #EEE">
+              <td style="padding:6px 8px;font-weight:700">${p.talla_2026}</td>
+              <td style="padding:6px 8px;text-align:right">${n(p.en_bodega).toLocaleString()}</td>
+              <td style="padding:6px 8px;text-align:right;color:#6B3FA0">${n(p.empacado).toLocaleString()}</td>
+              <td style="padding:6px 8px;text-align:right;font-weight:700;color:${n(p.bodega_libre) > 0 ? 'var(--azul)' : '#999'}">${n(p.bodega_libre).toLocaleString()}</td>
+            </tr>`).join('')}
+          <tr style="border-top:2px solid #DDD;background:#FAFAFA;font-weight:700">
+            <td style="padding:6px 8px">Total</td>
+            <td style="padding:6px 8px;text-align:right">${tHay.toLocaleString()}</td>
+            <td style="padding:6px 8px;text-align:right;color:#6B3FA0">${tEtq.toLocaleString()}</td>
+            <td style="padding:6px 8px;text-align:right;color:var(--azul)">${tLibre.toLocaleString()}</td>
+          </tr>
+        </tbody>
       </table>
+      ${sinContar ? '<div style="padding:6px 12px;font-size:12px;color:#8a4b00;background:#FEF4D6">Esta prenda no se ha contado este año: «Entraron» es solo lo que entró de costura.</div>' : ''}
+      ${sinEnt.length ? `<div style="padding:6px 12px;font-size:12px;color:#8a4b00;background:#FEF4D6">Con etiqueta pero sin anotar la entrada: ${sinEnt.map(p => `${p.talla_2026} (${n(p.sin_entrada)})`).join(' · ')}</div>` : ''}
+      <details>
+        <summary style="cursor:pointer;padding:8px 12px;font-size:12px;color:#666;border-top:1px solid #EEE">Ver por talla del estante (${totStock.toLocaleString()} piezas, con las ya empacadas)</summary>
+        ${tablaEstante}
+      </details>
     </div>`;
   }).join('');
   
@@ -29529,7 +29589,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261204-161652';
+  window.APP_BUILD = 'v20261204-182906';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
