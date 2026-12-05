@@ -60,6 +60,7 @@ $jsOrder = @(
     'config.js',
     'escanear_qr.js',
     'etiquetas_bolsa.js',
+    'etiquetas_especiales.js',
     'atras.js'
 )
 
