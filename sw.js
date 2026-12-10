@@ -7,7 +7,7 @@
  *  - Update flow: SW nuevo queda en "waiting" hasta que el cliente lo libera
  *    via postMessage SKIP_WAITING (botón "Actualizar" del banner).
  */
-const CACHE_VERSION = 'v20261210-170354';
+const CACHE_VERSION = 'v20261210-171933';
 const CACHE_NAME = `taller-imis-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   './',
@@ -21,7 +21,9 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(PRECACHE_URLS).catch((err) => {
+      // cache:'reload' = traer de internet, no de la memoria del navegador
+      // (si no, la versión nueva podría guardar la página vieja).
+      cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' }))).catch((err) => {
         // No romper la instalación si algún recurso opcional falla.
         console.warn('[SW] precache parcial:', err);
       })
@@ -69,31 +71,26 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin: la página se pide primero a internet (siempre la última
-  // versión); si no hay señal o tarda, se usa la guardada. Lo demás (iconos),
-  // guardado primero.
+  // Same-origin: la página sale de lo guardado en el aparato (abre al
+  // instante, sin esperar a internet). La versión nueva llega con el sw.js
+  // nuevo, que la deja guardada; la app avisa «Hay una nueva versión» y al
+  // tocar «Actualizar» se recarga con ella. Lo demás (iconos), guardado primero.
   if (url.origin === self.location.origin) {
     const esPagina = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-    event.respondWith(esPagina ? redPrimero(req) : staleWhileRevalidate(req));
+    event.respondWith(esPagina ? guardadaPrimero(req) : staleWhileRevalidate(req));
   }
 });
 
-async function redPrimero(req) {
+async function guardadaPrimero(req) {
   const cache = await caches.open(CACHE_NAME);
-  const guardada = async () =>
-    (await cache.match(req, { ignoreSearch: true })) || (await cache.match('produccion.html'));
+  const guardada = (await cache.match(req, { ignoreSearch: true })) || (await cache.match('produccion.html'));
+  if (guardada) return guardada;
   try {
-    const ctrl = new AbortController();
-    const reloj = setTimeout(() => ctrl.abort(), 4000);
-    const res = await fetch(req.url, { cache: 'no-cache', signal: ctrl.signal });
-    clearTimeout(reloj);
-    if (res && res.ok && res.type === 'basic') {
-      cache.put(req, res.clone());
-      return res;
-    }
-    return (await guardada()) || res;
+    const res = await fetch(req.url, { cache: 'no-cache' });
+    if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
+    return res;
   } catch (err) {
-    return (await guardada()) || Response.error();
+    return Response.error();
   }
 }
 

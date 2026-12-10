@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-10 17:03 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-10 17:19 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1343,7 +1343,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 10-dic · 5:03 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 10-dic · 5:19 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -29963,7 +29963,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261210-170354';
+  window.APP_BUILD = 'v20261210-171933';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -30019,15 +30019,13 @@ _atrasArmar();
     }).catch(() => avisarPwaUpdate(worker));
   }
   function avisarPwaUpdate(worker) {
-    if (!pwaEscribio && pwaEnInicio()) {
-      try { sessionStorage.setItem('pwa_actualizada', '1'); } catch (_) {}
-      worker.postMessage({ type: 'SKIP_WAITING' });
-      return;
-    }
+    // Javier (10-dic): que SIEMPRE avise cuando hay un cambio pendiente; ya no
+    // se recarga sola sin decir nada. Se aplica al tocar «Actualizar».
     const banner = document.getElementById('pwa-update-banner');
     if (!banner) return;
     banner.style.display = 'flex';
     document.getElementById('pwa-update-btn').onclick = () => {
+      try { sessionStorage.setItem('pwa_actualizada', '1'); } catch (_) {}
       worker.postMessage({ type: 'SKIP_WAITING' });
     };
     // Cerrar el aviso no lo apaga para siempre: vuelve a salir más tarde
