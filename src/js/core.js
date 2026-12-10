@@ -481,6 +481,10 @@ function switchTab(tab, el) {
   // Pantalla única: fuera de Inicio se ve abajo «🏠 Volver a Inicio»; y al
   // volver a Inicio o a «Todo lo demás» se sale del modo de un solo paso.
   document.body.classList.toggle('fuera-inicio', tab !== 'inicio');
+  // Recordar la pantalla para volver a ella si la app se recarga (al
+  // actualizarse o al jalar para refrescar). Solo dura mientras la pestaña
+  // está abierta: abrir la app de nuevo sigue entrando por Inicio.
+  try { sessionStorage.setItem('pantalla_actual', tab); } catch (_) {}
   if (tab === 'inicio' || tab === 'mas') document.body.classList.remove('modo-paso');
   // Cada init wrappeado en tryInit — si una falla, las otras tabs siguen
   // funcionando y el usuario ve un toast en vez de UI vacío silencioso.
@@ -1217,7 +1221,16 @@ async function bootApp() {
   aplicarModoTemporada();   // con lo de la última vez; Inicio lo confirma al cargar
   aplicarAyudas();
   await gateApp();
-  if (supaSession) arrancarInicio();
+  // Tras una recarga, volver a la pantalla donde estaba (no a Inicio). Si se
+  // entró escaneando una etiqueta, manda la etiqueta.
+  let volverA = null;
+  try { volverA = sessionStorage.getItem('pantalla_actual'); } catch (_) {}
+  const porEtiqueta = !!(window._prodHintBulto || window._prodHintCodigo);
+  const escondidas = ['empaque', 'estadistica'];   // modo temporada 2026
+  if (supaSession && volverA && volverA !== 'inicio' && !porEtiqueta && !escondidas.includes(volverA)
+      && document.getElementById('view-' + volverA) && typeof abrirPestana === 'function') {
+    abrirPestana(volverA);
+  } else if (supaSession) arrancarInicio();
   if (supaSession && typeof initAuditRoleTab === 'function') initAuditRoleTab();
   if (supaSession && typeof prodEntrarPorEnlace === 'function') prodEntrarPorEnlace();
 }
