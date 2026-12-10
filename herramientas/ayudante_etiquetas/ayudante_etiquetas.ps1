@@ -1,4 +1,4 @@
-﻿# Ayudante de etiquetas (Taller IMIS) · versión 9
+﻿# Ayudante de etiquetas (Taller IMIS) · versión 10
 # Corre en la computadora que tiene la Brother TD-4210D por USB. La app de
 # uniformes le habla SOLO desde esta misma computadora (127.0.0.1):
 #   GET  /estado    ->  { estado: lista | desconectada | error | no_instalada, ... }
@@ -25,6 +25,10 @@
 # v9 (4-dic-2026): etiquetas de TALLAS ESPECIALES en el rollo de 102 x 50 mm.
 # El papel se elige por el tamaño de la imagen: 382 x 156 -> 51 x 26 mm;
 # 788 x 351 -> 102 x 50 mm. Hay que cambiar el rollo a mano antes de mandar.
+# v10 (10-dic-2026): la app VE la cola de impresión (lista de trabajos de la
+# Brother y de la Kyocera: nombre, estado, páginas) y puede QUITAR un trabajo,
+# quitarlos todos o SEGUIR uno detenido. Las órdenes llegan por la tabla
+# impresora_orden (también desde el celular); se toman al timbrazo «orden».
 #        cuerpo JSON: { "nombre": "texto del trabajo", "png": ["<base64>", ...] }
 #        cada imagen tiene que medir 382 x 156 puntos (la etiqueta de 51 x 26 mm)
 #        o 788 x 351 (la de 102 x 50 mm); todas las de un envío, del mismo tamaño.
@@ -41,12 +45,23 @@ param(
   [switch]$SinReporte               # solo para pruebas: no reporta el estado a la app
 )
 $ErrorActionPreference = 'Stop'
-$Version = 9
+$Version = 10
 $OrigenesPermitidos = @('https://uniformes.imeltex.com.sv', 'https://njar97.github.io')
 $AnchoPx = 382; $AltoPx = 156; $AnchoGrandePx = 788; $AltoGrandePx = 351; $MaxEtiquetas = 150; $MaxCuerpo = 3MB
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Web.Extensions
 
+# Los trabajos de una impresora, para verlos desde la app (máx. 30).
+function Get-ColaDetalle([string]$Nombre) {
+  $lista = New-Object System.Collections.ArrayList
+  if (-not $Nombre) { return ,$lista.ToArray() }
+  foreach ($j in @(Get-PrintJob -PrinterName $Nombre -ErrorAction SilentlyContinue | Sort-Object Id | Select-Object -First 30)) {
+    $nom = "$($j.DocumentName)"; if ($nom.Length -gt 80) { $nom = $nom.Substring(0, 80) }
+    $env = $null; if ($j.SubmittedTime) { $env = ([datetime]$j.SubmittedTime).ToUniversalTime().ToString('s') + 'Z' }
+    [void]$lista.Add(@{ id = [int]$j.Id; nombre = $nom; estado = "$($j.JobStatus)"; paginas = [int]$j.PagesPrinted; total = [int]$j.TotalPages; enviado = $env; usuario = "$($j.UserName)" })
+  }
+  return ,$lista.ToArray()
+}
 function Get-EstadoImpresora {
   $p = Get-CimInstance Win32_Printer -Filter ("Name = '{0}'" -f $Impresora.Replace("'", "''")) -ErrorAction SilentlyContinue
   if (-not $p) {
@@ -67,6 +82,7 @@ function Get-EstadoImpresora {
     version = $Version; imprime = $true; kyocera = (Get-Kyocera)
     impresora = $Impresora; estado = $estado; lista = ($estado -eq 'lista'); mensaje = $mensaje
     trabajos_en_cola = $trabajos.Count; trabajos_con_error = $conError.Count
+    trabajos = (Get-ColaDetalle $Impresora)
     detalle = @{ WorkOffline = [bool]$p.WorkOffline; PrinterState = [int]$p.PrinterState; PrinterStatus = [int]$p.PrinterStatus; DetectedErrorState = $err; ExtendedPrinterStatus = [int]$p.ExtendedPrinterStatus }
     cuando = (Get-Date).ToString('s')
   }
@@ -194,12 +210,15 @@ function Send-Reporte {
     $e = Get-EstadoImpresora
     $k = Get-Kyocera
     $kEstado = if ($k.lista) { 'lista' } elseif (-not $k.nombre) { 'no_instalada' } else { 'desconectada' }
-    $firma = "$($e.estado)|$($e.trabajos_en_cola)|$kEstado|$($k.mensaje)"
+    $cb = [object[]]$e.trabajos
+    $ck = [object[]](Get-ColaDetalle $k.nombre)
+    $firmaCola = (@($cb + $ck) | ForEach-Object { "$($_.id):$($_.estado):$($_.paginas)" }) -join ','
+    $firma = "$($e.estado)|$($e.trabajos_en_cola)|$kEstado|$($k.mensaje)|$firmaCola"
     # 1) A la app, al instante y sin tocar la base (solo si alguien la está mirando).
     if (($atento -or $script:forzarReporte) -and ($script:forzarReporte -or $firma -ne $script:repUltimo) -and (Test-Aviso)) {
       $est = @{ version = $Version; equipo = $env:COMPUTERNAME
-        brother = @{ estado = $e.estado; mensaje = $e.mensaje; cola = [int]$e.trabajos_en_cola }
-        kyocera = @{ estado = $kEstado; mensaje = $k.mensaje } }
+        brother = @{ estado = $e.estado; mensaje = $e.mensaje; cola = [int]$e.trabajos_en_cola; trabajos = $cb }
+        kyocera = @{ estado = $kEstado; mensaje = $k.mensaje; cola = $ck.Count; trabajos = $ck } }
       $script:wsRef++
       $sobre = @{ topic = $AvisoCanal; event = 'broadcast'; ref = "$($script:wsRef)"; payload = @{ type = 'broadcast'; event = 'estado'; payload = $est } }
       Send-Ws ($sobre | ConvertTo-Json -Compress -Depth 6)
@@ -207,7 +226,7 @@ function Send-Reporte {
     $script:repUltimo = $firma; $script:forzarReporte = $false
     # 2) A la base: solo si cambió o cada 15 min (respaldo para quien no escucha Realtime).
     if ($firma -eq $script:repBase -and ((Get-Date) - $script:repBaseHora).TotalSeconds -lt $RespaldoSeg) { return }
-    $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version; p_kyocera = $kEstado; p_kyocera_mensaje = $k.mensaje } | ConvertTo-Json -Compress
+    $cuerpo = @{ p_token = $token; p_estado = $e.estado; p_mensaje = $e.mensaje; p_cola = [int]$e.trabajos_en_cola; p_equipo = $env:COMPUTERNAME; p_version = $Version; p_kyocera = $kEstado; p_kyocera_mensaje = $k.mensaje; p_cola_brother = $cb; p_cola_kyocera = $ck } | ConvertTo-Json -Compress -Depth 5
     Invoke-RestMethod -Uri $SupaUrl -Method Post -TimeoutSec 6 -ContentType 'application/json; charset=utf-8' `
       -Headers @{ apikey = $SupaKey; Authorization = "Bearer $SupaKey" } -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo)) | Out-Null
     $script:repBase = $firma; $script:repBaseHora = Get-Date
@@ -280,6 +299,7 @@ function Receive-Cola {
   $cada = if (Test-Despierto) { 4 } elseif (Test-Aviso) { $RespaldoSeg } else { 120 }
   if (((Get-Date) - $script:colaRevisado).TotalSeconds -lt $cada) { return }
   $script:colaRevisado = Get-Date
+  Receive-Ordenes
   Receive-ColaCajas
   try {
     $e = Get-EstadoImpresora
@@ -297,6 +317,42 @@ function Receive-Cola {
   $script:cacheHora = [datetime]::MinValue; $script:repUltimo = ''
   # Imprimió algo: seguir atento por si hay más envíos en la cola.
   $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg); $script:colaRevisado = [datetime]::MinValue
+}
+
+# Órdenes de la app sobre la cola de Windows: quitar un trabajo, quitarlos
+# todos o seguir (reanudar) uno detenido. Antes de quitar uno se confirma que
+# el número todavía es el MISMO trabajo (mismo nombre): si no, no se toca.
+function Receive-Ordenes {
+  try { $ords = @(Invoke-Rpc 'impresora_orden_tomar' @{ p_token = $token }) } catch { return }
+  foreach ($o in $ords) {
+    if (-not $o -or -not $o.id) { continue }
+    $ok = $true; $msg = ''
+    try {
+      $imp = if ($o.impresora -eq 'kyocera') { (Get-Kyocera).nombre } else { $Impresora }
+      if (-not $imp) { throw 'Esa impresora no está instalada en esta computadora' }
+      if ($o.accion -eq 'quitar_todos') {
+        $js = @(Get-PrintJob -PrinterName $imp -ErrorAction SilentlyContinue)
+        foreach ($j in $js) { Remove-PrintJob -PrinterName $imp -ID $j.Id -ErrorAction Stop }
+        $msg = "Quitados $($js.Count) trabajos"
+      } else {
+        $j = Get-PrintJob -PrinterName $imp -ID ([int]$o.trabajo_id) -ErrorAction SilentlyContinue
+        if (-not $j) { throw 'Ese trabajo ya no está en la cola' }
+        if ($o.trabajo_nombre -and "$($j.DocumentName)" -notlike "$($o.trabajo_nombre)*") { throw 'La cola cambió: ese número ya es otro trabajo. No se tocó nada.' }
+        if ($o.accion -eq 'quitar') { Remove-PrintJob -PrinterName $imp -ID $j.Id -ErrorAction Stop; $msg = 'Quitado' }
+        else {
+          if ("$($j.JobStatus)" -match 'Paused') { Resume-PrintJob -PrinterName $imp -ID $j.Id -ErrorAction Stop }
+          else { Restart-PrintJob -PrinterName $imp -ID $j.Id -ErrorAction Stop }
+          $msg = 'Sigue imprimiendo'
+        }
+      }
+    } catch { $ok = $false; $msg = $_.Exception.Message }
+    for ($i = 0; $i -lt 3; $i++) {
+      try { Invoke-Rpc 'impresora_orden_terminar' @{ p_token = $token; p_id = "$($o.id)"; p_ok = $ok; p_mensaje = $msg } | Out-Null; break }
+      catch { Start-Sleep -Seconds 2 }
+    }
+    $script:forzarReporte = $true; $script:repUltimo = ''; $script:repRevisado = [datetime]::MinValue; $script:cacheHora = [datetime]::MinValue
+    $script:atentoHasta = (Get-Date).AddSeconds($AtentoSeg)
+  }
 }
 
 # Hojas de caja: de a una, mientras haya y la Kyocera esté lista.
@@ -362,7 +418,7 @@ function Receive-Aviso {
         $script:atentoHasta = (Get-Date).AddSeconds($AtentoSeg)
         $script:forzarReporte = $true; $script:repRevisado = [datetime]::MinValue; $script:colaRevisado = [datetime]::MinValue
         # Mandaron algo a imprimir: cola rápida (cada 4 s).
-        if ($msg -match '"motivo"\s*:\s*"(trabajo nuevo|hoja de caja)"') { $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg) }
+        if ($msg -match '"motivo"\s*:\s*"(trabajo nuevo|hoja de caja|orden)"') { $script:despiertoHasta = (Get-Date).AddSeconds($DespiertoSeg) }
       }
     }
   } catch { if ($script:ws) { $script:ws.Dispose() }; $script:ws = $null; $script:wsRecibe = $null }
