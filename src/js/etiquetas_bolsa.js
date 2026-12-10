@@ -290,9 +290,10 @@ function etqRevisarImpresora() {
       nuevo = { estado: j.estado || 'error', mensaje: j.mensaje || '' };
       etqImp.version = Number(j.version) || 0;
       etqImp.directo = !!j.imprime; etqImp.cola = Number(j.trabajos_en_cola) || 0;
+      etqImp.trabajos = Array.isArray(j.trabajos) ? j.trabajos : null;
     } catch (_) {
       nuevo = { estado: 'sin_ayudante', mensaje: 'No se pudo revisar la impresora' };
-      etqImp.directo = false; etqImp.cola = 0;
+      etqImp.directo = false; etqImp.cola = 0; etqImp.trabajos = null;
     }
     etqImp.estado = nuevo.estado; etqImp.mensaje = nuevo.mensaje; etqImp.t = Date.now();
     etqImp.enCurso = null;
@@ -336,8 +337,8 @@ function etqEscuchar() {
 function etqEstadoEnVivo(p) {
   if (!p || !p.brother) return;
   const antes = etqPuedeMandar(), kAntes = etqKyoTexto().txt, ahora = new Date().toISOString();
-  etqRem.fila = { id: 'brother', estado: p.brother.estado, mensaje: p.brother.mensaje, trabajos_en_cola: Number(p.brother.cola) || 0, actualizado_en: ahora, version: p.version };
-  if (p.kyocera) etqRem.kyo = { id: 'kyocera', estado: p.kyocera.estado, mensaje: p.kyocera.mensaje, trabajos_en_cola: 0, actualizado_en: ahora, version: p.version };
+  etqRem.fila = { id: 'brother', estado: p.brother.estado, mensaje: p.brother.mensaje, trabajos_en_cola: Number(p.brother.cola) || 0, actualizado_en: ahora, version: p.version, cola_detalle: Array.isArray(p.brother.trabajos) ? p.brother.trabajos : null };
+  if (p.kyocera) etqRem.kyo = { id: 'kyocera', estado: p.kyocera.estado, mensaje: p.kyocera.mensaje, trabajos_en_cola: Number(p.kyocera.cola) || 0, actualizado_en: ahora, version: p.version, cola_detalle: Array.isArray(p.kyocera.trabajos) ? p.kyocera.trabajos : null };
   etqRem.t = etqRem.vivo = Date.now();
   etqTrasLeer(antes, kAntes);
 }
@@ -352,7 +353,7 @@ async function etqLeerRemoto() {
   etqRem.enCurso = true;
   const antes = etqPuedeMandar(), kAntes = etqKyoTexto().txt;
   try {
-    const r = await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=in.(brother,kyocera)&select=id,estado,mensaje,trabajos_en_cola,actualizado_en,version');
+    const r = await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=in.(brother,kyocera)&select=id,estado,mensaje,trabajos_en_cola,actualizado_en,version,cola_detalle');
     // La base se escribe solo cuando algo cambia: no pisar un aviso en vivo más nuevo.
     const nuevo = (vieja, fila) => !fila ? vieja : (!vieja || new Date(fila.actualizado_en) >= new Date(vieja.actualizado_en) ? fila : vieja);
     etqRem.fila = nuevo(etqRem.fila, r.find(x => x.id === 'brother'));
@@ -429,12 +430,90 @@ function etqFocoHtml() {
   if (!etqTieneImpresora()) {
     const r = etqRemotoTexto();
     return `<span class="etq-foco ${r.clase}"><i aria-hidden="true"></i>${etqEsc(r.txt)}</span>
-      <button type="button" class="etq-chip" onclick="etqRevisarTodo()">Revisar</button>`;
+      <button type="button" class="etq-chip" onclick="etqRevisarTodo()">Revisar</button>${etqColaHtml()}`;
   }
   const clase = !e ? 'gris' : e === 'lista' ? 'verde' : 'rojo';
   const txt = !e ? 'Revisando la impresora…' : e === 'lista' ? (etqImp.cola > 0 ? 'Imprimiendo…' : 'Impresora conectada y lista') : etqImp.mensaje || 'La impresora no está lista';
   return `<span class="etq-foco ${clase}"><i aria-hidden="true"></i>${etqEsc(txt)}${clase === 'rojo' ? ' · no se manda nada' : ''}</span>
-    ${clase === 'rojo' ? '<button type="button" class="etq-chip" onclick="etqRevisarTodo()">Revisar otra vez</button>' : ''}`;
+    ${clase === 'rojo' ? '<button type="button" class="etq-chip" onclick="etqRevisarTodo()">Revisar otra vez</button>' : ''}${etqColaHtml()}`;
+}
+
+// ── Cola de impresión de Windows, vista y limpiada desde la app (v3.72) ──
+// El ayudante v10 manda la lista de trabajos de cada impresora; aquí se ven y se
+// dejan órdenes (quitar uno, quitar todos, seguir uno detenido) en impresora_orden.
+// Sirve desde cualquier aparato: la compu del taller las cumple al timbrazo.
+let etqColaUi = { abierta: false, orden: null };
+const ETQ_COLA_VERSION = 10;
+function etqColaTrabajos() {
+  const b = etqTieneImpresora() && Array.isArray(etqImp.trabajos) ? etqImp.trabajos : (etqRem.fila && etqRem.fila.cola_detalle) || [];
+  const k = (etqRem.kyo && etqRem.kyo.cola_detalle) || [];
+  return { brother: b, kyocera: k };
+}
+function etqColaVersion() { return Math.max(Number(etqImp.version) || 0, Number(etqRem.fila && etqRem.fila.version) || 0); }
+function etqColaEstado(t) {
+  const e = String(t.estado || '');
+  if (/Error|Offline|PaperOut|Blocked|UserIntervention/i.test(e)) return { txt: 'trabado (error)', mala: true };
+  if (/Deleting/i.test(e)) return { txt: 'quitándose', mala: true };
+  if (/Paused/i.test(e)) return { txt: 'detenido', mala: true };
+  if (/Printing/i.test(e)) return { txt: 'imprimiendo', mala: false };
+  if (/Spooling/i.test(e)) return { txt: 'preparando', mala: false };
+  return { txt: 'en espera', mala: false };
+}
+function etqColaHtml() {
+  const c = etqColaTrabajos(), n = c.brother.length + c.kyocera.length;
+  if (!n && !etqColaUi.abierta) return '';
+  const boton = `<button type="button" class="etq-chip${n ? ' etq-cola-chip' : ''}" onclick="etqColaVer()" aria-expanded="${etqColaUi.abierta}">Cola de impresión (${n}) ${etqColaUi.abierta ? '▴' : '▾'}</button>`;
+  if (!etqColaUi.abierta) return boton;
+  const puede = etqColaVersion() >= ETQ_COLA_VERSION;
+  const ocup = !!etqColaUi.orden;
+  const grupo = (imp, titulo, lista) => !lista.length ? '' : `
+    <div class="etq-cola-imp">${titulo}</div>
+    ${lista.map(t => {
+      const st = etqColaEstado(t);
+      const pags = t.total ? `${t.paginas || 0} de ${t.total} páginas` : `${t.paginas || 0} páginas`;
+      const nom = String(t.nombre || '').replace(/'/g, '');
+      return `<div class="etq-cola-fila${st.mala ? ' mala' : ''}">
+        <span><strong>${etqEsc(t.nombre || 'Trabajo ' + t.id)}</strong><small>${etqEsc(st.txt)} · ${pags}</small></span>
+        ${puede ? `${/detenido|trabado/.test(st.txt) ? `<button type="button" class="etq-chip" ${ocup ? 'disabled' : ''} onclick="etqColaOrden('${imp}','seguir',${Number(t.id)},'${etqEsc(nom)}')">Seguir</button>` : ''}
+        <button type="button" class="etq-chip etq-cola-quitar" ${ocup ? 'disabled' : ''} onclick="etqColaOrden('${imp}','quitar',${Number(t.id)},'${etqEsc(nom)}')">Quitar</button>` : ''}
+      </div>`;
+    }).join('')}
+    ${puede && lista.length > 1 ? `<button type="button" class="etq-chip etq-cola-quitar" ${ocup ? 'disabled' : ''} onclick="etqColaOrden('${imp}','quitar_todos',null,'')">Quitar todos (${lista.length})</button>` : ''}`;
+  return `${boton}<div class="etq-cola">
+    ${n ? grupo('brother', 'Brother · etiquetas', c.brother) + grupo('kyocera', 'Kyocera · hojas', c.kyocera) : '<div class="etq-cola-vacia">La cola está vacía.</div>'}
+    ${!puede && n ? '<div class="etq-cola-vacia">Para quitar trabajos desde aquí, la compu del taller necesita la actualización del ayudante (versión 10).</div>' : ''}
+    ${ocup ? `<div class="etq-cola-vacia">${etqEsc(etqColaUi.orden)}</div>` : ''}
+  </div>`;
+}
+function etqColaVer() { etqColaUi.abierta = !etqColaUi.abierta; if (etqColaUi.abierta) etqRevisarTodo(); etqPintarFoco(); }
+async function etqColaOrden(impresora, accion, id, nombre) {
+  if (etqColaUi.orden) return;
+  const que = accion === 'quitar_todos' ? `Se van a quitar TODOS los trabajos de la cola de la ${impresora === 'kyocera' ? 'Kyocera' : 'Brother'}.`
+    : accion === 'quitar' ? `Se va a quitar de la cola «${nombre || 'trabajo ' + id}».`
+    : `La impresora va a seguir con «${nombre || 'trabajo ' + id}».`;
+  const extra = accion === 'seguir' ? '\n\nAntes, revise que el rollo esté bien puesto.' : '\n\nLo que no salió no se vuelve a mandar solo: si faltan etiquetas, mándelas otra vez.';
+  if (!(await confirmar(que + extra + '\n\n¿Seguimos?'))) return;
+  etqColaUi.orden = 'Mandando la orden a la compu del taller…'; etqPintarFoco();
+  try {
+    const r = await supaFetch('impresora_orden', 'POST', { impresora, accion, trabajo_id: id, trabajo_nombre: nombre || null });
+    const oid = Array.isArray(r) ? r[0] && r[0].id : r && r.id;
+    etqTimbrar('orden', true);
+    let fila = null;
+    for (let i = 0; i < 15 && oid; i++) {
+      await new Promise(ok => setTimeout(ok, 2000));
+      try { fila = (await supaFetch('impresora_orden', 'GET', null, `?id=eq.${oid}&select=estado,mensaje`))[0]; } catch (_) { fila = null; }
+      if (fila && fila.estado !== 'pendiente') break;
+      if (i === 5) etqTimbrar('orden', true);
+    }
+    if (!fila || fila.estado === 'pendiente') showToast('La compu del taller todavía no contesta: la orden queda en espera 10 minutos', 'warn', 9000);
+    else if (fila.estado === 'hecha') showToast(fila.mensaje || 'Listo', 'success');
+    else showToast('No se pudo: ' + (fila.mensaje || 'error'), 'error', 10000);
+  } catch (e) {
+    showToast('No se pudo mandar la orden: ' + e.message, 'error', 9000);
+  } finally {
+    etqColaUi.orden = null;
+    etqRevisarTodo(); etqPintarFoco();
+  }
 }
 function etqRevisarTodo(forzar) {
   if (!etqTieneImpresora()) etqTimbrar('revisar', forzar !== false);

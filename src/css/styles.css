@@ -1055,6 +1055,16 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .etq-foco.verde { color: #0B6B35; } .etq-foco.verde i { background: #12A150; }
 .etq-foco.ambar { color: #8A5A00; } .etq-foco.ambar i { background: #E0A526; }
 .etq-foco.rojo { color: #B42318; font-size: 14px; } .etq-foco.rojo i { background: #D92D20; }
+.etq-cola-chip { border-color: #E0A526; color: #8A5A00; font-weight: 700; }
+.etq-cola { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid #DCE3EA; border-radius: 10px; background: #FAFBFC; }
+.etq-cola-imp { font-size: 12px; font-weight: 700; color: #667; text-transform: uppercase; letter-spacing: .03em; margin-top: 2px; }
+.etq-cola-fila { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: white; border: 1px solid #E5EAF0; }
+.etq-cola-fila > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.etq-cola-fila strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etq-cola-fila small { font-size: 12px; color: #667; }
+.etq-cola-fila.mala { border-color: #F3B4AE; background: #FFF6F5; } .etq-cola-fila.mala small { color: #B42318; font-weight: 600; }
+.etq-cola-quitar { color: #B42318; border-color: #F3B4AE; }
+.etq-cola-vacia { font-size: 13px; color: #667; }
 .etq-enlaces button:disabled, .etq-pie button:disabled { color: #AEB8C2; cursor: default; }
 
 /* Hojas de caja (v3.67) */
