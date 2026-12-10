@@ -83,15 +83,13 @@
     }).catch(() => avisarPwaUpdate(worker));
   }
   function avisarPwaUpdate(worker) {
-    if (!pwaEscribio && pwaEnInicio()) {
-      try { sessionStorage.setItem('pwa_actualizada', '1'); } catch (_) {}
-      worker.postMessage({ type: 'SKIP_WAITING' });
-      return;
-    }
+    // Javier (10-dic): que SIEMPRE avise cuando hay un cambio pendiente; ya no
+    // se recarga sola sin decir nada. Se aplica al tocar «Actualizar».
     const banner = document.getElementById('pwa-update-banner');
     if (!banner) return;
     banner.style.display = 'flex';
     document.getElementById('pwa-update-btn').onclick = () => {
+      try { sessionStorage.setItem('pwa_actualizada', '1'); } catch (_) {}
       worker.postMessage({ type: 'SKIP_WAITING' });
     };
     // Cerrar el aviso no lo apaga para siempre: vuelve a salir más tarde
