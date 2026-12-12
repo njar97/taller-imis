@@ -196,7 +196,7 @@ async function etqCargar() {
 
 async function etqCargarHistorial() {
   const f = etqFila();
-  if (!f) { etq.hist = []; etq.cajas = []; etq.cajaCfg = null; return; }
+  if (!f) { etq.hist = []; etq.cajas = []; etq.cajaCfg = null; etq.conteos = []; return; }
   const filtro = `?temporada_id=eq.${etq.temporadaId}&proveedor_id=eq.${f.proveedor_id}` +
     `&prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}`;
   const [hist, cajas, cfg] = await Promise.all([
@@ -206,6 +206,9 @@ async function etqCargarHistorial() {
   ]);
   etq.hist = hist; etq.cajas = cajas;
   etq.cajaCfg = cfg[0] ? cfg[0].bolsas_por_caja : null;
+  // v3.73: conteos hechos al imprimir (si la base aún no los tiene, sin ellos)
+  etq.conteos = await supaFetch('etiqueta_bolsa_conteo', 'GET', null,
+    `?prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}&order=creado_en.desc&limit=200`).catch(() => []);
 }
 
 // ── Pantalla ─────────────────────────────────────────────────────────────
@@ -734,6 +737,7 @@ function etqTallaHtml(f) {
     <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · faltan <strong class="falta">${etqNum(faltan)}</strong>${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}</span>
       <span class="etq-barra"><i style="width:${pct}%"></i></span></div>
     ${etq.recien ? etqRecienHtml() : ''}
+    ${etqConteosHtml()}
     <div id="etq-vista" class="etq-vista" aria-label="Así sale la etiqueta que sigue"></div>
     <div id="etq-foco" class="etq-foco-caja"></div>
     ${etq.recien || etq.reponer ? '' : imprimir}
@@ -1191,17 +1195,20 @@ async function etqImprimirSiguientes() {
   // Si bodega no tiene para lo que se va a imprimir: aviso, no bloqueo.
   if (etq.avisando) return;
   etq.avisando = true;
-  let seguir = true;
+  let seguir = true;   // true = alcanza · false = canceló · objeto = lo que contó
   try { seguir = await etqAvisoBodega(f, n); } finally { etq.avisando = false; }
   if (!seguir) return;
+  const conteo = typeof seguir === 'object' ? seguir : null;
   etq.ocupado = true; etqPintarN();
   try {
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
     const r = await supaFetch('rpc/etiqueta_bolsa_imprimir', 'POST', {
       p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id,
       p_prenda: f.prenda, p_color: f.color, p_talla: f.talla, p_n: n,
+      ...(conteo ? { p_contadas: conteo.contadas, p_origen: conteo.origen, p_de_donde: conteo.de_donde || null } : {}),
     });
-    if (Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Javier la revisa.`, 'warn', 8000);
+    if (Number(r.entran) > 0) showToast(`Anotadas ${etqNum(r.entran)} en bodega con tu nombre (apartado viejo ${etqNum(r.del_apartado)} · encontradas ${etqNum(r.encontradas)}).${r.revisar ? ' Javier lo revisa.' : ''}`, r.revisar ? 'warn' : 'success', 9000);
+    else if (Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Falta anotarla con el cuaderno de plancha o el bulto.`, 'warn', 8000);
     const nums = [];
     for (let c = r.desde; c <= r.hasta; c++) nums.push(c);
     // La cuenta que devolvió la base manda (otro aparato pudo cambiarla).
@@ -1248,18 +1255,126 @@ async function etqAvisoBodega(f, n) {
   let b = null;
   try {
     const filas = await supaFetch('vw_etiqueta_bolsa_bodega', 'GET', null,
-      `?prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}&select=en_bodega,empacado,bodega_libre&limit=1`);
+      `?prenda=eq.${encodeURIComponent(f.prenda)}&color=eq.${encodeURIComponent(f.color)}&talla=eq.${encodeURIComponent(f.talla)}&select=cod_prenda,en_bodega,empacado,bodega_libre,en_proceso&limit=1`);
     b = filas && filas[0];
   } catch (_) { return true; }   // sin el dato no se frena a nadie
   if (!b) return true;
   const libre = Number(b.bodega_libre) || 0;
   if (nuevas <= libre) return true;
-  return dialogoApp({
-    tipo: 'confirmar', titulo: '⚠ En bodega no alcanza', clase: 'dlg-app-aviso', si: 'Imprimir igual', no: 'Cancelar', foco: 'no',
-    mensaje: `Vas a imprimir ${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqPrendasTxt(f, nuevas)}.\n`
-      + `En bodega hay ${etqNum(libre)} sin etiqueta (entraron ${etqNum(b.en_bodega)} · ya con etiqueta ${etqNum(b.empacado)}).\n\n`
-      + 'Podés imprimir igual: la tanda queda marcada para que Javier revise la entrada a bodega.',
+  // v3.73: se anota cuántas hay y de dónde vienen (número obligatorio).
+  let apartado = 0;
+  try {
+    const cod = b.cod_prenda;
+    const [ap, usados] = await Promise.all([
+      supaFetch('bodega_apartado_viejo', 'GET', null, `?cod_prenda=eq.${encodeURIComponent(cod)}&talla_2026=eq.${encodeURIComponent(f.talla)}&select=cantidad`),
+      supaFetch('etiqueta_bolsa_conteo', 'GET', null, `?cod_prenda=eq.${encodeURIComponent(cod)}&talla_2026=eq.${encodeURIComponent(f.talla)}&deshecho=eq.false&select=del_apartado`),
+    ]);
+    apartado = Math.max((ap[0] ? Number(ap[0].cantidad) : 0) - usados.reduce((t, c) => t + (Number(c.del_apartado) || 0), 0), 0);
+  } catch (_) { apartado = 0; }
+  return etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso: Number(b.en_proceso) || 0 });
+}
+
+// Cuadro del conteo. Devuelve { contadas, origen, de_donde } o false si cierra.
+function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
+  return new Promise(resolve => {
+    const plural = etqPrendasTxt(f, 2).replace(/^\S+\s/, '');   // «faldas azules T14»
+    const ov = document.createElement('div');
+    ov.className = 'dlg-app-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `
+      <div class="dlg-app dlg-app-aviso etq-ct">
+        <button type="button" class="etq-ct-x" aria-label="Cancelar">✕</button>
+        <div class="dlg-app-tit">⚠ No hay registro en bodega</div>
+        <div class="dlg-app-msg">Vas a imprimir <strong>${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqEsc(etqPrendasTxt(f, nuevas))}</strong>.</div>
+        <div class="etq-ct-dato">La app solo tiene <strong>${etqNum(libre)}</strong> en bodega. De las demás no hay registro: no se anotaron cuando entraron de producción, o son de las viejas.</div>
+        <label class="etq-ct-lbl" for="etq-ct-n">¿Cuántas ${etqEsc(plural)} hay en bodega?</label>
+        <div class="etq-ct-num"><input id="etq-ct-n" type="number" inputmode="numeric" min="0" max="5000" class="dlg-app-input" autocomplete="off"><span>Contalas todas, también las que vas a embolsar.<br>Las que ya tienen etiqueta no.</span></div>
+        <div class="etq-ct-lbl">¿De dónde vienen las que no estaban anotadas?</div>
+        <div class="etq-ct-origen" role="group">
+          <button type="button" data-o="produccion" aria-pressed="false">De esta producción</button>
+          <button type="button" data-o="vieja" aria-pressed="false">No vienen de esta producción</button>
+        </div>
+        <div class="etq-ct-donde" hidden>
+          <label class="etq-ct-lbl" for="etq-ct-d">¿De dónde salieron?</label>
+          <input id="etq-ct-d" type="text" class="dlg-app-input" maxlength="120" placeholder="Ej.: caja del año pasado, estante del fondo" autocomplete="off">
+          ${apartado > 0 ? `<small>Del inventario viejo hay ${etqNum(apartado)} apartadas de esta talla.</small>` : ''}
+        </div>
+        <div class="etq-ct-res" hidden></div>
+        <div class="dlg-app-botones"><button type="button" class="btn btn-primary dlg-app-btn etq-ct-ok" disabled>Anotar e imprimir</button></div>
+        <div class="etq-ct-pie">Sin el número no imprime.</div>
+      </div>`;
+    const $ = q => ov.querySelector(q);
+    const inN = $('#etq-ct-n'), inD = $('#etq-ct-d'), res = $('.etq-ct-res'), ok = $('.etq-ct-ok');
+    let origen = null;
+    const leer = () => {
+      const c = inN.value.trim() === '' ? null : parseInt(inN.value, 10);
+      return (Number.isInteger(c) && c >= 0 && c <= 5000) ? c : null;
+    };
+    const pintar = () => {
+      const c = leer(), donde = inD.value.trim();
+      $('.etq-ct-donde').hidden = origen !== 'vieja';
+      ok.disabled = c == null || !origen || (origen === 'vieja' && donde.length < 3);
+      if (c == null || !origen) { res.hidden = true; return; }
+      const lineas = [];
+      if (origen === 'vieja') {
+        const entran = Math.max(c - libre, 0), ap = Math.min(entran, apartado), enc = entran - ap;
+        lineas.push(entran > 0
+          ? `Entran <strong>${etqNum(entran)}</strong> a bodega con tu nombre${ap ? ` (${etqNum(ap)} del inventario viejo apartado${enc ? ` · ${etqNum(enc)} encontradas` : ''})` : ''}.`
+          : 'No entra nada: la app ya tenía esas.');
+        if (entran > 0 && (enProceso > 0 || enc > 0)) lineas.push(`Queda el aviso para Javier${enProceso > 0 ? `: de esta talla hay ${etqNum(enProceso)} en producción` : ''}.`);
+      } else {
+        lineas.push('Se imprime y <strong>no se suma nada</strong> a bodega. La entrada se anota con el cuaderno de plancha o el bulto; queda el aviso.');
+      }
+      const hay = origen === 'vieja' ? Math.max(c, libre) : c;
+      lineas.push(hay >= nuevas
+        ? `Alcanzan para estas ${etqNum(nuevas)} y quedan ${etqNum(hay - nuevas)} en bodega.`
+        : `Ojo: contaste ${etqNum(c)} y vas a embolsar ${etqNum(nuevas)}. Se imprime igual y queda marcado.`);
+      res.innerHTML = lineas.join('<br>'); res.hidden = false;
+    };
+    const cerrar = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
+    const aceptar = () => { if (!ok.disabled) cerrar({ contadas: leer(), origen, de_donde: origen === 'vieja' ? inD.value.trim() : null }); };
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); aceptar(); }
+    }
+    ov.querySelectorAll('.etq-ct-origen button').forEach(bt => bt.onclick = () => {
+      origen = bt.dataset.o;
+      ov.querySelectorAll('.etq-ct-origen button').forEach(x => { x.classList.toggle('sel', x === bt); x.setAttribute('aria-pressed', x === bt); });
+      pintar();
+      if (origen === 'vieja') inD.focus();
+    });
+    inN.oninput = pintar; inD.oninput = pintar;
+    ok.onclick = aceptar; $('.etq-ct-x').onclick = () => cerrar(false);
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(ov);
+    inN.focus();
   });
+}
+
+// Conteos por revisar de la talla abierta: quién, cuántas y qué marcó.
+function etqConteosHtml() {
+  const lista = (etq.conteos || []).filter(c => c.revisar && !c.deshecho);
+  if (!lista.length) return '';
+  return `<div class="etq-ct-rev"><strong>⚠ Revisar</strong>${lista.map(c => {
+    const quien = etqEsc(String(c.usuario || '').split('@')[0]);
+    const fecha = new Date(c.creado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const que = c.origen === 'vieja'
+      ? `contó ${etqNum(c.contadas)} y marcó «no vienen de esta producción» (${etqEsc(c.de_donde || '')}): entraron ${etqNum(c.entran)} a bodega${c.encontradas ? ` · ${etqNum(c.encontradas)} no estaban ni en el apartado` : ''}${c.en_proceso ? ` · había ${etqNum(c.en_proceso)} en producción` : ''}`
+      : `contó ${etqNum(c.contadas)} y marcó «de esta producción»: no se sumó nada, falta la entrada por plancha o bulto`;
+    return `<div class="etq-ct-fila"><span>${quien} · ${etqEsc(fecha)} · ${que}</span><span class="etq-ct-acc">
+      ${c.entran > 0 ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoDeshacer('${c.id}', ${Number(c.entran)})">Deshacer</button>` : ''}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoRevisado('${c.id}')">Ya lo revisé</button></span></div>`;
+  }).join('')}</div>`;
+}
+async function etqConteoDeshacer(id, entran) {
+  if (!(await confirmar(`¿Deshacer este conteo? Salen de bodega las ${etqNum(entran)} que había metido. Las etiquetas impresas no se tocan.`))) return;
+  try { await supaFetch('rpc/etiqueta_bolsa_conteo_deshacer', 'POST', { p_id: id }); showToast('Conteo deshecho', 'success'); }
+  catch (e) { showToast('No se deshizo: ' + e.message, 'error', 8000); }
+  await etqCargarHistorial(); etqRender();
+}
+async function etqConteoRevisado(id) {
+  try { await supaFetch('rpc/etiqueta_bolsa_conteo_revisado', 'POST', { p_id: id }); }
+  catch (e) { showToast('No se guardó: ' + e.message, 'error', 8000); }
+  await etqCargarHistorial(); etqRender();
 }
 
 function etqReponerAbrir() { etq.reponer = new Set(); etqRender(); }
