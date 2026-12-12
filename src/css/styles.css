@@ -1202,6 +1202,15 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-ct-origen button.sel { border-color: var(--azul); background: #E6EFFA; color: #123B73; }
 .etq-ct-donde input { margin-top: 6px; font-size: 15px; }
 .etq-ct-donde small { display: block; margin-top: 4px; color: #5B6B7B; font-size: 12.5px; }
+/* v3.76 · origen de la tanda (plancha / año anterior) */
+.etq-or .etq-ct-origen { flex-direction: column; }
+.etq-or .etq-ct-res .mal, .etq-or-saldo .mal { color: #A32020; font-weight: 700; }
+.etq-or-saldo { margin: 8px 0; background: #F2F5F9; border-radius: 8px; padding: 8px 11px; font-size: 14px; line-height: 1.45; color: #1f2d3d; }
+.etq-or-saldo small { display: block; color: #5b6b7d; font-size: 12px; }
+.etq-or-saldo .ojo { color: #7A5200; font-weight: 700; }
+.etq-or-chip { display: block; margin-top: 2px; color: #123B73; }
+.etq-or-chip.est { color: #7A5200; }
+.etq-or-chip button { border: 0; background: none; color: var(--azul); text-decoration: underline; font-size: inherit; padding: 0 4px; cursor: pointer; }
 .etq-ct-res { margin-top: 12px; background: #E8F4EA; border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.45; color: #1E3D25; }
 .etq-ct-pie { margin-top: 8px; text-align: center; font-size: 12.5px; color: #5B6B7B; }
 .etq-ct-rev { margin: 8px 0; border-left: 4px solid #E0A100; background: #FFF8E1; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #4A3600; }
