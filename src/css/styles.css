@@ -1207,3 +1207,8 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-ct-rev { margin: 8px 0; border-left: 4px solid #E0A100; background: #FFF8E1; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #4A3600; }
 .etq-ct-fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-top: 8px; }
 .etq-ct-acc { flex: none; display: flex; gap: 4px; }
+
+/* v3.74 · tope de etiquetas por falta de tela */
+.etq-tope { margin: 8px 0; border-left: 4px solid #2F6FB0; background: #EAF2FB; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #12314F; }
+.etq-tope.lleno { border-left-color: #B3261E; background: #FDECEA; color: #5A1410; }
+.etq-t.lista.tope { background: #FDECEA; color: #5A1410; }
