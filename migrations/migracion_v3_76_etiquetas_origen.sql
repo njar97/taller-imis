@@ -159,6 +159,7 @@ DECLARE v record; b record; v_cod text; v_id uuid; v_nuevas integer; v_libre num
   v_hay boolean := false; v_entran integer := 0; v_apart integer := 0; v_enc integer := 0;
   v_resto integer := 0; v_mov uuid; v_conteo uuid; v_key text; v_nombre text; v_quien text; v_revisar boolean := false;
   v_tope integer; v_tope_b integer; v_paso boolean := false;
+  v_sv integer; v_cv boolean := false;
 BEGIN
   IF p_n IS NULL OR p_n < 1 OR p_n > 500 THEN
     RAISE EXCEPTION 'La cantidad tiene que ser de 1 a 500';
@@ -210,8 +211,45 @@ BEGIN
     v_hay := false; v_sin := NULL;
   END;
 
+  -- v3.76: lo marcado «del año anterior» pasa de ese saldo → conteo OBLIGATORIO
+  -- de las del año anterior; sin conteo, o si contó menos de las que va a
+  -- embolsar, no imprime (Javier, 12-dic: «debe pedir conteo y no dejar avanzar»).
+  IF v_hay AND COALESCE(p_de_viejas, 0) > 0 THEN
+    SELECT GREATEST(o.saldo_viejas, 0) INTO v_sv FROM public.vw_etiqueta_bolsa_origen o
+     WHERE o.prenda = p_prenda AND o.color = p_color AND o.talla = p_talla LIMIT 1;
+    IF v_sv IS NOT NULL AND p_de_viejas > v_sv THEN
+      v_cv := true;
+      IF p_contadas IS NULL THEN
+        RAISE EXCEPTION 'Del año anterior la app solo tiene %: hay que contarlas antes de imprimir', v_sv;
+      END IF;
+      IF p_contadas < p_de_viejas OR p_contadas > 5000 THEN
+        RAISE EXCEPTION 'Contaste % del año anterior y vas a embolsar %: revisá el conteo o cambiá de dónde vienen', p_contadas, p_de_viejas;
+      END IF;
+      v_entran := p_contadas - v_sv;
+      SELECT GREATEST(a.cantidad - COALESCE((SELECT sum(c.del_apartado) FROM public.etiqueta_bolsa_conteo c
+               WHERE c.cod_prenda = b.cod_prenda AND c.talla_2026 = b.talla AND NOT c.deshecho), 0), 0)::integer
+        INTO v_resto FROM public.bodega_apartado_viejo a
+       WHERE a.cod_prenda = b.cod_prenda AND a.talla_2026 = b.talla;
+      v_resto := COALESCE(v_resto, 0);
+      v_apart := LEAST(v_entran, v_resto);
+      v_enc := v_entran - v_apart;
+      v_key := public._etiqueta_bolsa_talla_key(b.cod_prenda, b.talla);
+      SELECT m.nombre_prenda INTO v_nombre FROM public.bodega_movimiento m WHERE m.cod_prenda = b.cod_prenda LIMIT 1;
+      INSERT INTO public.bodega_movimiento (tipo, cod_prenda, nombre_prenda, talla_key, cantidad, fecha, usuario, observaciones)
+      VALUES ('ENTRADA_MANUAL', b.cod_prenda, COALESCE(v_nombre, b.cod_prenda), v_key, v_entran,
+              (now() AT TIME ZONE 'America/El_Salvador')::date, v_quien,
+              'Conteo al imprimir etiquetas · ' || p_prenda || ' ' || p_color || ' ' || p_talla
+              || ' · guardadas en bodega del año anterior'
+              || ' · contó ' || p_contadas || ' del año anterior sin bolsa (la app tenía ' || v_sv || ')'
+              || ' · del apartado viejo ' || v_apart || ' · encontradas ' || v_enc)
+      RETURNING id INTO v_mov;
+      v_revisar := COALESCE(b.en_proceso, 0) > 0 OR v_enc > 0;
+      v_sin := GREATEST(v_nuevas - (v_libre::integer + v_entran), 0);
+    END IF;
+  END IF;
+
   -- v3.73: conteo de quien imprime (solo cuando no alcanza lo que la app tiene).
-  IF v_hay AND v_sin > 0 AND p_contadas IS NOT NULL THEN
+  IF NOT v_cv AND v_hay AND v_sin > 0 AND p_contadas IS NOT NULL THEN
     IF p_contadas < 0 OR p_contadas > 5000 THEN
       RAISE EXCEPTION 'El conteo tiene que ser de 0 a 5,000';
     END IF;
@@ -257,7 +295,13 @@ BEGIN
          p_de_viejas, CASE WHEN p_de_viejas IS NOT NULL THEN v_quien END, CASE WHEN p_de_viejas IS NOT NULL THEN now() END)
   RETURNING id INTO v_id;
 
-  IF v_hay AND p_contadas IS NOT NULL AND p_origen IS NOT NULL AND (v_nuevas - v_libre) > 0 THEN
+  IF v_cv THEN
+    INSERT INTO public.etiqueta_bolsa_conteo (impresion_id, prenda, color, talla, cod_prenda, talla_2026, contadas, libre_antes, nuevas,
+           origen, de_donde, entran, del_apartado, encontradas, en_proceso, revisar, movimiento_id, usuario)
+    VALUES (v_id, p_prenda, p_color, p_talla, b.cod_prenda, b.talla, p_contadas, v_sv, p_de_viejas,
+           'vieja', 'Guardadas en bodega del año anterior', v_entran, v_apart, v_enc, COALESCE(b.en_proceso, 0)::integer, v_revisar, v_mov, v_quien)
+    RETURNING id INTO v_conteo;
+  ELSIF v_hay AND p_contadas IS NOT NULL AND p_origen IS NOT NULL AND (v_nuevas - v_libre) > 0 THEN
     INSERT INTO public.etiqueta_bolsa_conteo (impresion_id, prenda, color, talla, cod_prenda, talla_2026, contadas, libre_antes, nuevas,
            origen, de_donde, entran, del_apartado, encontradas, en_proceso, revisar, movimiento_id, usuario)
     VALUES (v_id, p_prenda, p_color, p_talla, b.cod_prenda, b.talla, p_contadas, v_libre::integer, v_nuevas,

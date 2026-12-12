@@ -1204,7 +1204,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-ct-donde small { display: block; margin-top: 4px; color: #5B6B7B; font-size: 12.5px; }
 /* v3.76 · origen de la tanda (plancha / año anterior) */
 .etq-or .etq-ct-origen { flex-direction: column; }
-.etq-or .etq-ct-res .mal, .etq-or-saldo .mal { color: #A32020; font-weight: 700; }
+.etq-ct-res .mal, .etq-or-saldo .mal { color: #A32020; font-weight: 700; }
 .etq-or-saldo { margin: 8px 0; background: #F2F5F9; border-radius: 8px; padding: 8px 11px; font-size: 14px; line-height: 1.45; color: #1f2d3d; }
 .etq-or-saldo small { display: block; color: #5b6b7d; font-size: 12px; }
 .etq-or-saldo .ojo { color: #7A5200; font-weight: 700; }
