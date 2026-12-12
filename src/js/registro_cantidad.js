@@ -99,6 +99,19 @@ async function initRegistroCantidad(tempId) {
     ['tela',     () => cachedFetch('dashboard-tela',
       () => supaFetchAll('tela_rollo', '?select=escuela_id,color,yardas,yardas_disponibles,fecha_retiro'),
       { ttl: 60_000, group: 'tela' })],
+    // v3.75 · Cuenta de tela por lista (aparte de los rollos): Contratos → Tela
+    ['ctela',    async () => {
+      const temps = await temporadasLista().catch(() => []);
+      const anio = ((temps || []).find(t => t.id === tempId) || {}).anio || 2026;
+      const [plan, etqCuenta, etqPrendas, proveedores, telaPapel] = await Promise.all([
+        supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,talla_2026,pedido,falta_iniciar'),
+        supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null, `?temporada_id=eq.${tempId}&select=proveedor_id,prenda,color,talla,activo,piezas,impresas&limit=1000`),
+        supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
+        supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo'),
+        supaFetch('contrato_escuela', 'GET', null, `?anio=eq.${anio}&select=escuela_id,tela_celeste_yd,tela_blanca_yd,tela_azul_yd,tela_beige_yd`),
+      ]);
+      return { plan, etqCuenta, etqPrendas, proveedores, telaPapel };
+    }],
   ];
   const res = await Promise.allSettled(tareas.map(([, fn]) => fn()));
   if (seq !== regCant.seq) return;   // hubo una carga más nueva: esa manda
@@ -119,6 +132,7 @@ async function initRegistroCantidad(tempId) {
     regCant.pedidoFilas = d.pedido ? (d.pedido.pedido || []) : [];
   }
   if (d.tela) regCant.tela = d.tela;
+  if (d.ctela) regCant.ctela = d.ctela;
   if (d.escuelas) regCant.escuelas = new Map(d.escuelas.map(e => [e.id, e]));
   if (d.esp) regCant.esp = d.esp;
   regCant.cargado = true;
@@ -463,6 +477,41 @@ function rcTelaHtml(porEsc) {
         <tfoot><tr><td>Total</td>${colores.map(([k]) => `<td>${yd(porColor.get(k).ent)}</td>`).join('')}<td>${yd(tot.ent)}</td></tr></tfoot>
       </table>
       </div>
+    </div>
+    ${rcCuentaTelaHtml()}`;
+}
+// v3.75 · Cuenta de tela por lista: cuánta tela llevan gastada las prendas ya
+// hechas o cortadas (al gasto de la solicitud) contra la entregada. Es una
+// cuenta aparte: no sale de los rollos ni los toca. Una barra por lista; al
+// tocarla salen sus colores.
+function rcCtelaToggle(i) { regCant.ctelaAbierta = regCant.ctelaAbierta === i ? null : i; renderRegistroCantidad(); }
+function rcCuentaTelaHtml() {
+  if (!regCant.ctela || typeof _cvTelaCuentaCalc !== 'function') return '';
+  const c = _cvTelaCuentaCalc({ ...regCant.ctela, pedido: regCant.pedidoFilas,
+    empEsc: dashEmpresaPorEscuela({ contratos: regCant.contratos, pedido: regCant.pedidoFilas }) });
+  if (!c) return '';
+  const yd = n => rcNum(Math.round(n)), suma = o => Object.values(o).reduce((a, b) => a + b, 0);
+  const barra = (ent, gas, fue, alto, hex) => {
+    const base = Math.max(ent, gas + fue, 1);
+    return `<span class="rc-ct-barra" style="height:${alto}px"><i style="width:${gas * 100 / base}%;background:${hex}"></i>${fue > 0.5 ? `<i style="width:${fue * 100 / base}%;background:#B3261E"></i>` : ''}</span>`;
+  };
+  const provSel = (rcProvs().find(p => p.id === rcProvSel(rcProvs())) || {}).emp;
+  return `
+    <div class="card rc-card rc-ct">
+      <div class="rc-card-cab" style="padding:0 0 4px">Cuenta de tela por lista</div>
+      ${CTELA_LISTAS.map(([emp, nom], i) => {
+        const e = suma(c.ent[i]), g = suma(c.gast[i]), f = suma(c.fuera[i]), ab = regCant.ctelaAbierta === i;
+        return `
+      <button type="button" class="rc-ct-lista${emp === provSel ? ' sel' : ''}" aria-expanded="${ab}" onclick="rcCtelaToggle(${i})">
+        <span class="rc-ct-top"><b>${nom}</b><span>gastada <b>${yd(g + f)}</b> de ${yd(e)} yd · <b${g + f > e + 0.5 ? ' style="color:#B3261E"' : ''}>${e ? Math.round((g + f) * 100 / e) : 0} %</b></span></span>
+        ${barra(e, g, f, 18, '#1F4E79')}
+        <span class="rc-ct-pie">${g + f > e + 0.5 ? `pasa por ${yd(g + f - e)} yd` : `quedan ${yd(e - g - f)} yd`}</span>
+      </button>
+      ${!ab ? '' : `<div class="rc-ct-colores">${(typeof TELA_COLORES !== 'undefined' ? TELA_COLORES : []).filter(([k]) => c.ent[i][k] > 0 || c.gast[i][k] + c.fuera[i][k] > 0).map(([k, colNom, hex]) => `
+        <div class="rc-ct-color"><span>${colNom}</span>${barra(c.ent[i][k], c.gast[i][k], c.fuera[i][k], 12, hex === '#FFFFFF' ? '#9AA7B6' : hex)}
+          <span>${yd(c.gast[i][k] + c.fuera[i][k])} de ${yd(c.ent[i][k])}${c.fuera[i][k] > 0.5 ? ` <b style="color:#B3261E">+${yd(c.fuera[i][k])}</b>` : ''}</span></div>`).join('')}</div>`}`;
+      }).join('')}
+      <div class="rc-sub" style="margin-top:8px;font-size:11.5px">Es una cuenta aparte, no sale de los rollos: prendas ya hechas o cortadas por lo que gasta de tela cada una, contra la tela entregada a cada lista. En rojo, lo que pasa de la tela entregada.</div>
     </div>`;
 }
 

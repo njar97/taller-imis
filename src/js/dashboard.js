@@ -978,6 +978,83 @@ function _cvTela() {
           </div>
         </div>`;
 }
+// ─── Cuenta de tela por lista (v3.75) · se muestra en Contratos › Tela ──
+// APARTE de lo real (rollos y tendidos): es una cuenta en papel. Tela
+// entregada a cada lista (contrato_escuela) contra la tela que ya llevan
+// gastada las prendas hechas o cortadas, al gasto por prenda de la solicitud
+// de tela. Primero gasta lo empacado de cada lista; después lo demás ya
+// cortado, a lista 1, luego lista 2 y luego «después», donde quepa.
+// No toca rollos, tendidos ni bodega.
+const CTELA_LISTAS = [['JAV', 'Lista 1'], ['AME', 'Lista 2'], ['IMIS', 'Después']];
+const CTELA_COLOR = { CC: 'CELESTE', C: 'BLANCA', B: 'BLANCA', FB: 'BEIGE', PB: 'BEIGE', P: 'AZUL', F: 'AZUL', S: 'AZUL', FCE: 'AZUL' };
+const CTELA_ORDEN = ['P', 'F', 'S', 'FCE', 'C', 'PB', 'FB', 'CC'];
+const CTELA_GASTO = (() => {
+  const cam = { 6: .75, 8: 1, 10: 1, 12: 1.25, 14: 1.25, 16: 1.5, 20: 1.5 }, fal = { 8: 1, 10: 1, 12: 1, 14: 1.25, 16: 1.5, 20: 1.75 },
+    pan = { 8: 1, 10: 1.25, 12: 1.5, 14: 1.5, 16: 1.5, 20: 1.75 };
+  return { C: cam, CC: cam, B: { ...cam, 16: 1.25 }, F: fal, FB: fal, P: pan, PB: pan, S: { 6: .75, 8: .75, 10: 1 }, FCE: { 6: .6, 8: .6, 10: .6 } };
+})();
+// r = { pedido, empEsc, telaPapel, plan, etqCuenta, etqPrendas, proveedores }
+function _cvTelaCuentaCalc(r) {
+  r = r || {};
+  const empEsc = r.empEsc || new Map(), pedido = r.pedido || [];
+  if (!pedido.length || !(r.telaPapel || []).length || !(r.plan || []).length) return null;
+  const L = CTELA_LISTAS.map(l => l[0]), nL = L.length;
+  // Tela entregada a cada lista, por color
+  const ent = L.map(() => ({ AZUL: 0, BLANCA: 0, BEIGE: 0, CELESTE: 0 }));
+  for (const x of r.telaPapel) {
+    const i = L.indexOf(empEsc.get(x.escuela_id));
+    if (i < 0) continue;
+    ent[i].CELESTE += Number(x.tela_celeste_yd) || 0; ent[i].BLANCA += Number(x.tela_blanca_yd) || 0;
+    ent[i].AZUL += Number(x.tela_azul_yd) || 0; ent[i].BEIGE += Number(x.tela_beige_yd) || 0;
+  }
+  // Pedido y gasto de cada lista por prenda y talla (la blusa va con la camisa)
+  const ped = new Map();   // 'C|16' → [{n, yd} por lista]
+  for (const p of pedido) {
+    const i = L.indexOf(empEsc.get(p.escuela_id)), cod = p.cod_prenda, t = Number(String(p.talla_key || '').slice(String(cod || '').length));
+    const g = (CTELA_GASTO[cod] || {})[t], n = Number(p.cantidad_solicitada) || 0;
+    if (i < 0 || !g || !n) continue;
+    const k = (cod === 'B' ? 'C' : cod) + '|' + t;
+    if (!ped.has(k)) ped.set(k, L.map(() => ({ n: 0, yd: 0, a: 0 })));
+    ped.get(k)[i].n += n; ped.get(k)[i].yd += n * g;
+  }
+  const queda = ent.map(e => ({ ...e })), gast = L.map(() => ({ AZUL: 0, BLANCA: 0, BEIGE: 0, CELESTE: 0 })), fuera = L.map(() => ({ AZUL: 0, BLANCA: 0, BEIGE: 0, CELESTE: 0 }));
+  const poner = (k, i, cant, forzar) => {   // asigna a la lista i lo que quepa en su tela; devuelve lo que no entró
+    const o = ped.get(k)[i], col = CTELA_COLOR[k.split('|')[0]];
+    if (!o.n) return cant;
+    const u = o.yd / o.n;
+    const n = Math.max(0, Math.min(cant, o.n - o.a, Math.floor((queda[i][col] + 0.5) / u + 1e-6)));
+    o.a += n; queda[i][col] -= n * u; gast[i][col] += n * u; cant -= n;
+    if (forzar && cant > 0) { const m = Math.min(cant, o.n - o.a); o.a += m; fuera[i][col] += m * u; cant -= m; }
+    return cant;
+  };
+  // 1) lo empacado de cada lista (etiquetas impresas × 2)
+  const codProv = new Map((r.proveedores || []).map(p => [p.id, EMPRESA_CORTA[p.codigo] || p.codigo]));
+  const codPrenda = new Map();
+  for (const x of r.etqPrendas || []) if (!codPrenda.has(x.prenda + '|' + x.color)) codPrenda.set(x.prenda + '|' + x.color, x.cod_prenda);
+  const empK = new Map();
+  for (const f of r.etqCuenta || []) {
+    const i = L.indexOf(codProv.get(f.proveedor_id)), cod = codPrenda.get(f.prenda + '|' + f.color);
+    const k = cod + '|' + Number(String(f.talla).slice(1)), e = _tpEmp(f);
+    if (i < 0 || !cod || !e || !ped.has(k)) continue;
+    poner(k, i, Math.min(e, ped.get(k)[i].n), true);
+    empK.set(k, (empK.get(k) || 0) + e);
+  }
+  // 2) lo demás que ya está cortado o hecho: a la lista donde quepa
+  const hecho = new Map((r.plan || []).map(f => [f.cod_prenda + '|' + Number(String(f.talla_2026).slice(1)), Math.max(0, (Number(f.pedido) || 0) - (Number(f.falta_iniciar) || 0))]));
+  const claves = [...ped.keys()].sort((a, b) => {
+    const [pa, ta] = a.split('|'), [pb, tb] = b.split('|');
+    return CTELA_ORDEN.indexOf(pa) - CTELA_ORDEN.indexOf(pb) || ta - tb;
+  });
+  for (const k of claves) {
+    let cort = Math.max(0, (hecho.get(k) || 0) - (empK.get(k) || 0));
+    for (let i = 0; i < nL && cort > 0; i++) cort = poner(k, i, cort, false);
+    for (let i = 0; i < nL && cort > 0; i++) {   // ya cortado que no cabe en la tela de ninguna lista
+      const o = ped.get(k)[i], m = Math.min(cort, o.n - o.a);
+      if (m > 0) { o.a += m; fuera[i][CTELA_COLOR[k.split('|')[0]]] += m * (o.yd / o.n); cort -= m; }
+    }
+  }
+  return { ent, gast, fuera };
+}
 function _cvTallas(o) {
   const td = 'padding:5px 6px;text-align:right';
   const filas = o.tallas.slice().sort((a, b) => dashOrdenTalla(a.talla, b.talla));

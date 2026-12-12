@@ -1212,3 +1212,15 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-tope { margin: 8px 0; border-left: 4px solid #2F6FB0; background: #EAF2FB; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #12314F; }
 .etq-tope.lleno { border-left-color: #B3261E; background: #FDECEA; color: #5A1410; }
 .etq-t.lista.tope { background: #FDECEA; color: #5A1410; }
+
+/* v3.75 · cuenta de tela por lista (Contratos › Tela) */
+.rc-ct-lista { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #ECEFF3; padding: 10px 0 8px; font: inherit; color: inherit; cursor: pointer; }
+.rc-ct-lista.sel .rc-ct-top > b { color: #1F4E79; text-decoration: underline; }
+.rc-ct-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 5px; }
+.rc-ct-barra { display: flex; flex: 1; border-radius: 5px; overflow: hidden; background: #E6EAF0; }
+.rc-ct-barra i { display: block; }
+.rc-ct-pie { display: block; font-size: 12px; color: #667; margin-top: 3px; }
+.rc-ct-colores { padding: 0 0 8px 10px; }
+.rc-ct-color { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; }
+.rc-ct-color > span:first-child { flex: none; width: 52px; }
+.rc-ct-color > span:last-child { flex: none; width: 118px; text-align: right; white-space: nowrap; }
