@@ -1368,11 +1368,11 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso, pre, vieja
           : `La app solo tiene <strong>${etqNum(libre)}</strong> en bodega. De las demás no hay registro: no se anotaron cuando entraron de producción, o son de las viejas.`}</div>
         <label class="etq-ct-lbl" for="etq-ct-n">¿Cuántas ${etqEsc(plural)} ${viejas ? 'del año anterior ' : ''}hay en bodega?</label>
         <div class="etq-ct-num"><input id="etq-ct-n" type="number" inputmode="numeric" min="0" max="5000" class="dlg-app-input" autocomplete="off"><span>${viejas ? 'Contá solo las del año anterior' : 'Contalas todas'}, también las que vas a embolsar.<br>Las que ya tienen etiqueta no.</span></div>
-        <div class="etq-ct-lbl"${viejas ? ' hidden' : ''}>Las que no estaban anotadas, ¿vienen de plancha o estaban guardadas en bodega del año anterior?</div>
-        <div class="etq-ct-origen" role="group"${viejas ? ' hidden' : ''}>
+        ${viejas ? '' : `<div class="etq-ct-lbl">Las que no estaban anotadas, ¿vienen de plancha o estaban guardadas en bodega del año anterior?</div>
+        <div class="etq-ct-origen" role="group">
           <button type="button" data-o="produccion" aria-pressed="false">Vienen de plancha</button>
           <button type="button" data-o="vieja" aria-pressed="false">Guardadas en bodega del año anterior</button>
-        </div>
+        </div>`}
         ${apartado > 0 ? `<div class="etq-ct-donde" hidden><small>Del inventario viejo hay ${etqNum(apartado)} apartadas de esta talla.</small></div>` : ''}
         <div class="etq-ct-res" hidden></div>
         <div class="dlg-app-botones"><button type="button" class="btn btn-primary dlg-app-btn etq-ct-ok" disabled>Anotar e imprimir</button></div>
