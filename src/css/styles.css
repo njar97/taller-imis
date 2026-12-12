@@ -1188,3 +1188,22 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-esc small { font-weight: 400; color: #778; }
 .espq-al { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; border-top: 1px solid #EEE; background: white; padding: 8px 2px; min-height: 46px; font: inherit; font-size: 14px; text-align: left; cursor: pointer; color: #2B3A4A; }
 .espq-canvas { width: 100%; max-width: 560px; height: auto; background: white; border: 1px solid #8A94A3; border-radius: 3px; }
+
+/* Etiquetas de bolsa: conteo al imprimir (v3.73) */
+.etq-ct { position: relative; }
+.etq-ct-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; color: #5B6B7B; padding: 6px 8px; cursor: pointer; }
+.etq-ct-dato { margin-top: 10px; background: #FFF4D6; border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.4; color: #4A3600; }
+.etq-ct-lbl { display: block; margin-top: 14px; font-size: 15px; font-weight: 800; color: #1f2d3d; text-transform: none; letter-spacing: 0; }
+.etq-ct-num { display: flex; align-items: center; gap: 10px; }
+.etq-ct-num input { width: 130px; flex: none; margin-top: 6px; text-align: center; font-size: 24px; font-weight: 800; }
+.etq-ct-num span { font-size: 13px; color: #5B6B7B; line-height: 1.3; }
+.etq-ct-origen { display: flex; gap: 8px; margin-top: 6px; }
+.etq-ct-origen button { flex: 1; min-height: 52px; border: 2px solid var(--borde); border-radius: 10px; background: #fff; font-size: 14px; font-weight: 700; color: #1f2d3d; padding: 6px 8px; cursor: pointer; }
+.etq-ct-origen button.sel { border-color: var(--azul); background: #E6EFFA; color: #123B73; }
+.etq-ct-donde input { margin-top: 6px; font-size: 15px; }
+.etq-ct-donde small { display: block; margin-top: 4px; color: #5B6B7B; font-size: 12.5px; }
+.etq-ct-res { margin-top: 12px; background: #E8F4EA; border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.45; color: #1E3D25; }
+.etq-ct-pie { margin-top: 8px; text-align: center; font-size: 12.5px; color: #5B6B7B; }
+.etq-ct-rev { margin: 8px 0; border-left: 4px solid #E0A100; background: #FFF8E1; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #4A3600; }
+.etq-ct-fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.etq-ct-acc { flex: none; display: flex; gap: 4px; }
