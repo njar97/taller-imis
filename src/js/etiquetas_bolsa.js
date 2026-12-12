@@ -802,7 +802,7 @@ function etqTallaHtml(f) {
       <strong>${etqPunto(f.color)}${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}</strong>
       <span class="etq-emp-chico">${etqEsc(ETQ_EMPRESA[(p || {}).codigo] || '')}</span>
     </div>
-    <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}</span>
+    <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}${Number(f.sin_empacar) > 0 ? ` · <strong class="falta">${etqNum(f.sin_empacar)} impresas sin empacar</strong>` : ''}</span>
       <span class="etq-barra"><i style="width:${pct}%"></i></span></div>
     ${topeHtml}
     ${etqOrigenHtml(f)}
@@ -1141,10 +1141,14 @@ function etqHistFilaHtml(h, f) {
     ? `${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''} (${etqNum(h.hasta - h.desde + 1)})`
     : `Repuestas: ${etqResumirLista(h.controles)}`;
   const esUltima = h.tipo === 'nueva' && !h.anulada && h.hasta === f.ultimo;
-  const origen = etq.origen ? etqOrigenTxt(h, f) : '';   // v3.76
+  const origen = etq.origen && !h.sin_empacar ? etqOrigenTxt(h, f) : '';   // v3.76
+  // v3.78: tanda impresa que no se usó (solo si la base ya trae la columna)
+  const sinEmp = h.tipo !== 'nueva' || h.anulada || h.sin_empacar === undefined ? ''
+    : h.sin_empacar ? `<small class="etq-or-chip est"><strong>Impresa sin empacar</strong> · no cuenta como empacada <button type="button" onclick="etqSinEmpacar('${h.id}', false)">Ya se empacaron</button></small>`
+    : `<small class="etq-or-chip"><button type="button" onclick="etqSinEmpacar('${h.id}', true)">No se usaron (sin empacar)</button></small>`;
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
-      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small>${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}</div>
+      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small>${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}${sinEmp}</div>
       ${esUltima && !etq.recien ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button>` : ''}
     </div>`;
 }
@@ -1558,6 +1562,25 @@ function etqDialogoOrigen({ f, n, nuevas, s, cambiar, actual }) {
   });
 }
 // Cambiar el origen de una tanda ya impresa (lo estimado lo corrige quien se acuerde).
+// v3.78 · Tanda «impresa sin empacar»: conserva sus números, pero sus prendas
+// no cuentan como empacadas. Al empacarlas de verdad se dice el origen.
+async function etqSinEmpacar(id, sin) {
+  const f = etqFila(), h = (etq.hist || []).find(x => x.id === id);
+  if (!f || !h) return;
+  const nuevas = etqPrendasTanda(f, h.desde, h.hasta);
+  const cuales = `${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''}`;
+  const cuerpo = { p_id: id, p_sin: !!sin };
+  if (sin) {
+    if (!(await confirmar(`¿Las etiquetas ${cuales} se imprimieron pero NO se usaron? Sus ${etqNum(nuevas)} prendas dejan de contar como empacadas y vuelven a quedar sueltas en bodega. Los números no se vuelven a imprimir.`))) return;
+  } else {
+    const o = await etqDialogoOrigen({ f, n: h.hasta - h.desde + 1, nuevas, cambiar: true, actual: null });
+    if (!o) return;
+    cuerpo.p_de_viejas = o.de_viejas;
+  }
+  try { await supaFetch('rpc/etiqueta_bolsa_sin_empacar', 'POST', cuerpo); showToast(sin ? 'Marcada: impresa sin empacar' : 'Listo: ya cuenta como empacada', 'success'); }
+  catch (e) { showToast('No se guardó: ' + e.message, 'error', 9000); }
+  await etqCargar(); await etqCargarHistorial().catch(() => {}); etqRender();
+}
 async function etqOrigenCambiar(id) {
   const f = etqFila(), h = (etq.hist || []).find(x => x.id === id);
   if (!f || !h) return;
