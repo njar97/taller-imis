@@ -1328,31 +1328,27 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
         <div class="etq-ct-dato">La app solo tiene <strong>${etqNum(libre)}</strong> en bodega. De las demás no hay registro: no se anotaron cuando entraron de producción, o son de las viejas.</div>
         <label class="etq-ct-lbl" for="etq-ct-n">¿Cuántas ${etqEsc(plural)} hay en bodega?</label>
         <div class="etq-ct-num"><input id="etq-ct-n" type="number" inputmode="numeric" min="0" max="5000" class="dlg-app-input" autocomplete="off"><span>Contalas todas, también las que vas a embolsar.<br>Las que ya tienen etiqueta no.</span></div>
-        <div class="etq-ct-lbl">¿De dónde vienen las que no estaban anotadas?</div>
+        <div class="etq-ct-lbl">Las que no estaban anotadas, ¿vienen de plancha o estaban guardadas en bodega del año anterior?</div>
         <div class="etq-ct-origen" role="group">
-          <button type="button" data-o="produccion" aria-pressed="false">De esta producción</button>
-          <button type="button" data-o="vieja" aria-pressed="false">No vienen de esta producción</button>
+          <button type="button" data-o="produccion" aria-pressed="false">Vienen de plancha</button>
+          <button type="button" data-o="vieja" aria-pressed="false">Guardadas en bodega del año anterior</button>
         </div>
-        <div class="etq-ct-donde" hidden>
-          <label class="etq-ct-lbl" for="etq-ct-d">¿De dónde salieron?</label>
-          <input id="etq-ct-d" type="text" class="dlg-app-input" maxlength="120" placeholder="Ej.: caja del año pasado, estante del fondo" autocomplete="off">
-          ${apartado > 0 ? `<small>Del inventario viejo hay ${etqNum(apartado)} apartadas de esta talla.</small>` : ''}
-        </div>
+        ${apartado > 0 ? `<div class="etq-ct-donde" hidden><small>Del inventario viejo hay ${etqNum(apartado)} apartadas de esta talla.</small></div>` : ''}
         <div class="etq-ct-res" hidden></div>
         <div class="dlg-app-botones"><button type="button" class="btn btn-primary dlg-app-btn etq-ct-ok" disabled>Anotar e imprimir</button></div>
         <div class="etq-ct-pie">Sin el número no imprime.</div>
       </div>`;
     const $ = q => ov.querySelector(q);
-    const inN = $('#etq-ct-n'), inD = $('#etq-ct-d'), res = $('.etq-ct-res'), ok = $('.etq-ct-ok');
+    const inN = $('#etq-ct-n'), res = $('.etq-ct-res'), ok = $('.etq-ct-ok');
     let origen = null;
     const leer = () => {
       const c = inN.value.trim() === '' ? null : parseInt(inN.value, 10);
       return (Number.isInteger(c) && c >= 0 && c <= 5000) ? c : null;
     };
     const pintar = () => {
-      const c = leer(), donde = inD.value.trim();
-      $('.etq-ct-donde').hidden = origen !== 'vieja';
-      ok.disabled = c == null || !origen || (origen === 'vieja' && donde.length < 3);
+      const c = leer(), dn = $('.etq-ct-donde');
+      if (dn) dn.hidden = origen !== 'vieja';
+      ok.disabled = c == null || !origen;
       if (c == null || !origen) { res.hidden = true; return; }
       const lineas = [];
       if (origen === 'vieja') {
@@ -1371,7 +1367,7 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
       res.innerHTML = lineas.join('<br>'); res.hidden = false;
     };
     const cerrar = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
-    const aceptar = () => { if (!ok.disabled) cerrar({ contadas: leer(), origen, de_donde: origen === 'vieja' ? inD.value.trim() : null }); };
+    const aceptar = () => { if (!ok.disabled) cerrar({ contadas: leer(), origen, de_donde: origen === 'vieja' ? 'Guardadas en bodega del año anterior' : null }); };
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(false); }
       else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); aceptar(); }
@@ -1380,9 +1376,8 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
       origen = bt.dataset.o;
       ov.querySelectorAll('.etq-ct-origen button').forEach(x => { x.classList.toggle('sel', x === bt); x.setAttribute('aria-pressed', x === bt); });
       pintar();
-      if (origen === 'vieja') inD.focus();
     });
-    inN.oninput = pintar; inD.oninput = pintar;
+    inN.oninput = pintar;
     ok.onclick = aceptar; $('.etq-ct-x').onclick = () => cerrar(false);
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(ov);
@@ -1398,8 +1393,8 @@ function etqConteosHtml(general) {
     const quien = etqEsc(String(c.usuario || '').split('@')[0]);
     const fecha = new Date(c.creado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const que = c.origen === 'vieja'
-      ? `contó ${etqNum(c.contadas)} y marcó «no vienen de esta producción» (${etqEsc(c.de_donde || '')}): entraron ${etqNum(c.entran)} a bodega${c.encontradas ? ` · ${etqNum(c.encontradas)} no estaban ni en el apartado` : ''}${c.en_proceso ? ` · había ${etqNum(c.en_proceso)} en producción` : ''}`
-      : `contó ${etqNum(c.contadas)} y marcó «de esta producción»: no se sumó nada, falta la entrada por plancha o bulto`;
+      ? `contó ${etqNum(c.contadas)} y marcó «guardadas en bodega del año anterior»: entraron ${etqNum(c.entran)} a bodega${c.encontradas ? ` · ${etqNum(c.encontradas)} no estaban ni en el apartado` : ''}${c.en_proceso ? ` · había ${etqNum(c.en_proceso)} en producción` : ''}`
+      : `contó ${etqNum(c.contadas)} y marcó «vienen de plancha»: no se sumó nada, falta la entrada por plancha o bulto`;
     return `<div class="etq-ct-fila"><span>${general ? `<b>${etqEsc(c.prenda)} ${etqEsc(c.color)} ${etqEsc(c.talla)}</b> · ` : ''}${quien} · ${etqEsc(fecha)} · ${que}</span><span class="etq-ct-acc">
       ${c.entran > 0 ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoDeshacer('${c.id}', ${Number(c.entran)})">Deshacer</button>` : ''}
       <button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoRevisado('${c.id}')">Ya lo revisé</button></span></div>`;
