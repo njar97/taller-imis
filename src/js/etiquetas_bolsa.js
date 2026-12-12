@@ -183,10 +183,14 @@ async function etqCargar() {
   etq.esp = esp;
   // v3.74: topes por falta de tela (simulación) y lista general de conteos por revisar.
   // Si la base todavía no tiene la tabla, sigue sin topes.
-  const [topes] = await Promise.all([
+  const [topes, origen] = await Promise.all([
     supaFetch('etiqueta_bolsa_tope', 'GET', null, `?temporada_id=eq.${etq.temporadaId}&activo=eq.true&select=proveedor_id,prenda,color,talla,tope_prendas&limit=1000`).catch(() => []),
+    // v3.76: saldos «del año anterior» y «de plancha» por talla. Si la base
+    // todavía no los tiene (null), no se pregunta el origen y todo sigue igual.
+    supaFetch('vw_etiqueta_bolsa_origen', 'GET', null, '?select=prenda,color,talla,cod_prenda,plancha_cargada,viejas_total,sin_origen,saldo_viejas,saldo_plancha&limit=1000').catch(() => null),
     etqCargarRevisar(),
   ]);
+  etq.origen = origen ? new Map(origen.map(o => [`${o.prenda}|${o.color}|${o.talla}`, o])) : null;
   const porClave = new Map(topes.map(t => [[t.proveedor_id, t.prenda, t.color, t.talla].join('|'), t]));
   cuenta.forEach(f => {
     const t = porClave.get([f.proveedor_id, f.prenda, f.color, f.talla].join('|'));
@@ -774,6 +778,7 @@ function etqTallaHtml(f) {
     <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}</span>
       <span class="etq-barra"><i style="width:${pct}%"></i></span></div>
     ${topeHtml}
+    ${etqOrigenHtml(f)}
     ${etq.recien ? etqRecienHtml() : ''}
     ${etqConteosHtml()}
     <div id="etq-vista" class="etq-vista" aria-label="Así sale la etiqueta que sigue"></div>
@@ -1109,9 +1114,10 @@ function etqHistFilaHtml(h, f) {
     ? `${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''} (${etqNum(h.hasta - h.desde + 1)})`
     : `Repuestas: ${etqResumirLista(h.controles)}`;
   const esUltima = h.tipo === 'nueva' && !h.anulada && h.hasta === f.ultimo;
+  const origen = etq.origen ? etqOrigenTxt(h, f) : '';   // v3.76
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
-      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small></div>
+      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small>${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}</div>
       ${esUltima && !etq.recien ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button>` : ''}
     </div>`;
 }
@@ -1234,7 +1240,24 @@ async function etqImprimirSiguientes() {
   if (etq.avisando) return;
   etq.avisando = true;
   let seguir = true;   // true = alcanza · false = canceló · objeto = lo que contó
-  try { seguir = await etqAvisoBodega(f, n); } finally { etq.avisando = false; }
+  let deViejas = null; // v3.76: cuántas prendas de la tanda son del año anterior
+  try {
+    const nuevas = etqPrendasTanda(f, f.ultimo + 1, f.ultimo + n);
+    if (etq.origen && nuevas > 0) {
+      const o = await etqDialogoOrigen({ f, n, nuevas, s: etq.origen.get(etqClave(f)) || null });
+      if (!o) return;
+      deViejas = o.de_viejas;
+    }
+    const sal = deViejas > 0 && etq.origen ? etq.origen.get(etqClave(f)) : null;
+    const sv = sal ? Math.max(Number(sal.saldo_viejas) || 0, 0) : null;
+    if (sv != null && deViejas > sv) {
+      // Pasan del saldo del año anterior: conteo obligatorio, sin él no avanza.
+      seguir = await etqConteoViejas(f, n, deViejas, sv, sal.cod_prenda);
+    } else {
+      const pre = deViejas == null ? null : deViejas === 0 ? 'produccion' : deViejas === nuevas ? 'vieja' : null;
+      seguir = await etqAvisoBodega(f, n, pre);
+    }
+  } finally { etq.avisando = false; }
   if (!seguir) return;
   const conteo = typeof seguir === 'object' ? seguir : null;
   etq.ocupado = true; etqPintarN();
@@ -1245,6 +1268,7 @@ async function etqImprimirSiguientes() {
       p_prenda: f.prenda, p_color: f.color, p_talla: f.talla, p_n: n,
       ...(conteo ? { p_contadas: conteo.contadas, p_origen: conteo.origen, p_de_donde: conteo.de_donde || null } : {}),
       ...(etq.pasarTope && etqEsAdmin() ? { p_pasar_tope: true } : {}),
+      ...(deViejas != null ? { p_de_viejas: deViejas } : {}),
     });
     etq.pasarTope = false;
     if (Number(r.entran) > 0) showToast(`Anotadas ${etqNum(r.entran)} en bodega con tu nombre (apartado viejo ${etqNum(r.del_apartado)} · encontradas ${etqNum(r.encontradas)}).${r.revisar ? ' Javier lo revisa.' : ''}`, r.revisar ? 'warn' : 'success', 9000);
@@ -1289,7 +1313,7 @@ function etqPrendasTxt(f, n) {
   const color = uno ? c.toLowerCase() : (ETQ_COLOR_PL[c] || c.toLowerCase());
   return `${etqNum(n)} ${base}${extra} ${color} ${f.talla}`;
 }
-async function etqAvisoBodega(f, n) {
+async function etqAvisoBodega(f, n, pre) {
   const nuevas = Math.min((f.ultimo + n) * 2, f.piezas) - Math.min(f.ultimo * 2, f.piezas);
   if (nuevas <= 0) return true;
   let b = null;
@@ -1311,11 +1335,25 @@ async function etqAvisoBodega(f, n) {
     ]);
     apartado = Math.max((ap[0] ? Number(ap[0].cantidad) : 0) - usados.reduce((t, c) => t + (Number(c.del_apartado) || 0), 0), 0);
   } catch (_) { apartado = 0; }
-  return etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso: Number(b.en_proceso) || 0 });
+  return etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso: Number(b.en_proceso) || 0, pre });
+}
+
+// v3.76 · Lo marcado «del año anterior» pasa del saldo: se cuentan las del año
+// anterior. Sin el número, o si contó menos de las que va a embolsar, no imprime.
+async function etqConteoViejas(f, n, v, sv, cod) {
+  let apartado = 0;
+  try {
+    const [ap, usados] = await Promise.all([
+      supaFetch('bodega_apartado_viejo', 'GET', null, `?cod_prenda=eq.${encodeURIComponent(cod)}&talla_2026=eq.${encodeURIComponent(f.talla)}&select=cantidad`),
+      supaFetch('etiqueta_bolsa_conteo', 'GET', null, `?cod_prenda=eq.${encodeURIComponent(cod)}&talla_2026=eq.${encodeURIComponent(f.talla)}&deshecho=eq.false&select=del_apartado`),
+    ]);
+    apartado = Math.max((ap[0] ? Number(ap[0].cantidad) : 0) - usados.reduce((t, c) => t + (Number(c.del_apartado) || 0), 0), 0);
+  } catch (_) { apartado = 0; }
+  return etqDialogoConteo({ f, n, nuevas: v, libre: sv, apartado, enProceso: 0, viejas: true });
 }
 
 // Cuadro del conteo. Devuelve { contadas, origen, de_donde } o false si cierra.
-function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
+function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso, pre, viejas }) {
   return new Promise(resolve => {
     const plural = etqPrendasTxt(f, 2).replace(/^\S+\s/, '');   // «faldas azules T14»
     const ov = document.createElement('div');
@@ -1323,16 +1361,18 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
     ov.innerHTML = `
       <div class="dlg-app dlg-app-aviso etq-ct">
         <button type="button" class="etq-ct-x" aria-label="Cancelar">✕</button>
-        <div class="dlg-app-tit">⚠ No hay registro en bodega</div>
-        <div class="dlg-app-msg">Vas a imprimir <strong>${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqEsc(etqPrendasTxt(f, nuevas))}</strong>.</div>
-        <div class="etq-ct-dato">La app solo tiene <strong>${etqNum(libre)}</strong> en bodega. De las demás no hay registro: no se anotaron cuando entraron de producción, o son de las viejas.</div>
-        <label class="etq-ct-lbl" for="etq-ct-n">¿Cuántas ${etqEsc(plural)} hay en bodega?</label>
-        <div class="etq-ct-num"><input id="etq-ct-n" type="number" inputmode="numeric" min="0" max="5000" class="dlg-app-input" autocomplete="off"><span>Contalas todas, también las que vas a embolsar.<br>Las que ya tienen etiqueta no.</span></div>
-        <div class="etq-ct-lbl">Las que no estaban anotadas, ¿vienen de plancha o estaban guardadas en bodega del año anterior?</div>
+        <div class="dlg-app-tit">${viejas ? '⚠ Hay que contar las del año anterior' : '⚠ No hay registro en bodega'}</div>
+        <div class="dlg-app-msg">Vas a ${viejas ? 'embolsar' : `imprimir <strong>${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} =`} <strong>${etqEsc(etqPrendasTxt(f, nuevas))}</strong>${viejas ? ' del año anterior' : ''}.</div>
+        <div class="etq-ct-dato">${viejas
+          ? `Del año anterior la app solo tiene <strong>${etqNum(libre)}</strong>. Sin contarlas no imprime.`
+          : `La app solo tiene <strong>${etqNum(libre)}</strong> en bodega. De las demás no hay registro: no se anotaron cuando entraron de producción, o son de las viejas.`}</div>
+        <label class="etq-ct-lbl" for="etq-ct-n">¿Cuántas ${etqEsc(plural)} ${viejas ? 'del año anterior ' : ''}hay en bodega?</label>
+        <div class="etq-ct-num"><input id="etq-ct-n" type="number" inputmode="numeric" min="0" max="5000" class="dlg-app-input" autocomplete="off"><span>${viejas ? 'Contá solo las del año anterior' : 'Contalas todas'}, también las que vas a embolsar.<br>Las que ya tienen etiqueta no.</span></div>
+        ${viejas ? '' : `<div class="etq-ct-lbl">Las que no estaban anotadas, ¿vienen de plancha o estaban guardadas en bodega del año anterior?</div>
         <div class="etq-ct-origen" role="group">
           <button type="button" data-o="produccion" aria-pressed="false">Vienen de plancha</button>
           <button type="button" data-o="vieja" aria-pressed="false">Guardadas en bodega del año anterior</button>
-        </div>
+        </div>`}
         ${apartado > 0 ? `<div class="etq-ct-donde" hidden><small>Del inventario viejo hay ${etqNum(apartado)} apartadas de esta talla.</small></div>` : ''}
         <div class="etq-ct-res" hidden></div>
         <div class="dlg-app-botones"><button type="button" class="btn btn-primary dlg-app-btn etq-ct-ok" disabled>Anotar e imprimir</button></div>
@@ -1340,7 +1380,7 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
       </div>`;
     const $ = q => ov.querySelector(q);
     const inN = $('#etq-ct-n'), res = $('.etq-ct-res'), ok = $('.etq-ct-ok');
-    let origen = null;
+    let origen = viejas ? 'vieja' : null;
     const leer = () => {
       const c = inN.value.trim() === '' ? null : parseInt(inN.value, 10);
       return (Number.isInteger(c) && c >= 0 && c <= 5000) ? c : null;
@@ -1350,6 +1390,11 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
       if (dn) dn.hidden = origen !== 'vieja';
       ok.disabled = c == null || !origen;
       if (c == null || !origen) { res.hidden = true; return; }
+      if (viejas && c < nuevas) {   // no avanza: contó menos de las que va a embolsar
+        ok.disabled = true;
+        res.innerHTML = `<span class="mal">Contaste ${etqNum(c)} y vas a embolsar ${etqNum(nuevas)} del año anterior. Así no imprime: revisá el conteo o cerrá y cambiá de dónde vienen.</span>`;
+        res.hidden = false; return;
+      }
       const lineas = [];
       if (origen === 'vieja') {
         const entran = Math.max(c - libre, 0), ap = Math.min(entran, apartado), enc = entran - ap;
@@ -1381,8 +1426,118 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso }) {
     ok.onclick = aceptar; $('.etq-ct-x').onclick = () => cerrar(false);
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(ov);
+    // v3.76: si la tanda ya se marcó toda de plancha o toda del año anterior, viene elegido.
+    if (pre) { const bt = ov.querySelector(`.etq-ct-origen button[data-o="${pre}"]`); if (bt) bt.click(); }
     inN.focus();
   });
+}
+
+// ── Origen de la tanda (v3.76) ───────────────────────────────────────────
+// Sugerencia de Nelson (12-dic): en CADA impresión se pregunta si las prendas
+// vienen de plancha o estaban guardadas del año anterior, para saber qué
+// bolsas llevan viejas. Dos saldos por talla (los comparten las tres listas):
+// del año anterior (conteo de bodega) y de plancha (cuaderno cargado).
+// Marcar «plancha» no mete nada a bodega: si el cuaderno no está cargado el
+// saldo queda en negativo y se empareja solo al cargarlo (no entra dos veces).
+function etqPrendasTanda(f, desde, hasta) { return Math.min(hasta * 2, f.piezas) - Math.min((desde - 1) * 2, f.piezas); }
+function etqOrigenTxt(h, f) {
+  if (h.tipo !== 'nueva' || h.anulada) return '';
+  if (h.de_viejas == null) return 'sin origen';
+  const pr = etqPrendasTanda(f, h.desde, h.hasta), v = Math.min(Number(h.de_viejas) || 0, pr);
+  const t = v === pr ? 'del año anterior' : v === 0 ? 'de plancha' : `${etqNum(v)} del año anterior · ${etqNum(pr - v)} de plancha`;
+  return t + (h.origen_estimado ? ' (estimado)' : '');
+}
+function etqOrigenHtml(f) {
+  const s = etq.origen && etq.origen.get(etqClave(f));
+  if (!s) return '';
+  const sv = Number(s.saldo_viejas) || 0, sp = Number(s.saldo_plancha) || 0, so = Number(s.sin_origen) || 0;
+  const a = sv >= 0 ? `Del año anterior quedan <strong>${etqNum(sv)}</strong>` : `<span class="mal">Del año anterior: ${etqNum(-sv)} embolsadas de más · revisar</span>`;
+  const b = sp >= 0 ? `De plancha quedan <strong>${etqNum(sp)}</strong> (cuaderno: ${etqNum(s.plancha_cargada)})`
+    : `<span class="ojo">De plancha: ${etqNum(-sp)} embolsadas que el cuaderno aún no trae</span>`;
+  return `<div class="etq-or-saldo">${a} · ${b}${so > 0 ? ` · ${etqNum(so)} sin origen` : ''}<small>En bodega, entre las tres listas.</small></div>`;
+}
+// Cuadro del origen. Devuelve { de_viejas } o false si cierra.
+// Con `cambiar` es para una tanda ya impresa (sin saldos, botón «Guardar»).
+function etqDialogoOrigen({ f, n, nuevas, s, cambiar, actual }) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'dlg-app-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `
+      <div class="dlg-app etq-ct etq-or">
+        <button type="button" class="etq-ct-x" aria-label="Cancelar">✕</button>
+        <div class="dlg-app-tit">¿De dónde vienen?</div>
+        <div class="dlg-app-msg">${cambiar ? 'Tanda de' : 'Vas a imprimir'} <strong>${etqNum(n)} ${n === 1 ? 'bolsa' : 'bolsas'} = ${etqEsc(etqPrendasTxt(f, nuevas))}</strong>.</div>
+        <div class="etq-ct-origen" role="group">
+          <button type="button" data-o="plancha" aria-pressed="false">Vienen de plancha</button>
+          <button type="button" data-o="vieja" aria-pressed="false">Guardadas en bodega del año anterior</button>
+          ${nuevas > 1 ? '<button type="button" data-o="mixta" aria-pressed="false">De las dos</button>' : ''}
+        </div>
+        <div class="etq-or-mix" hidden>
+          <label class="etq-ct-lbl" for="etq-or-n">¿Cuántas son del año anterior?</label>
+          <div class="etq-ct-num"><input id="etq-or-n" type="number" inputmode="numeric" min="1" max="${nuevas - 1}" class="dlg-app-input" autocomplete="off"><span>Las demás vienen de plancha.<br>Mejor: cada una en su tanda.</span></div>
+        </div>
+        <div class="etq-ct-res" hidden></div>
+        <div class="dlg-app-botones"><button type="button" class="btn btn-primary dlg-app-btn etq-ct-ok" disabled>${cambiar ? 'Guardar' : 'Seguir'}</button></div>
+        <div class="etq-ct-pie">${cambiar ? 'Las etiquetas impresas no se tocan.' : 'Sin esto no imprime.'}</div>
+      </div>`;
+    const $ = q => ov.querySelector(q);
+    const inN = $('#etq-or-n'), res = $('.etq-ct-res'), ok = $('.etq-ct-ok'), mix = $('.etq-or-mix');
+    let origen = null;
+    const viejas = () => {
+      if (origen === 'plancha') return 0;
+      if (origen === 'vieja') return nuevas;
+      if (origen !== 'mixta') return null;
+      const c = inN.value.trim() === '' ? null : parseInt(inN.value, 10);
+      return (Number.isInteger(c) && c >= 1 && c <= nuevas - 1) ? c : null;
+    };
+    const pintar = () => {
+      mix.hidden = origen !== 'mixta';
+      const v = viejas();
+      ok.disabled = v == null;
+      if (v == null || cambiar || !s) { res.hidden = true; return; }
+      const p = nuevas - v, sv = Number(s.saldo_viejas) || 0, sp = Number(s.saldo_plancha) || 0, lineas = [];
+      if (v > 0) lineas.push(v <= sv
+        ? `Del año anterior la app tiene ${etqNum(sv)}: quedan <strong>${etqNum(sv - v)}</strong>.`
+        : `<span class="mal">Ojo: del año anterior la app solo tiene ${etqNum(Math.max(sv, 0))} y vas a embolsar ${etqNum(v)}. Se imprime igual y queda el aviso para Javier.</span>`);
+      if (p > 0) lineas.push(p <= sp
+        ? `De plancha hay ${etqNum(sp)} anotadas del cuaderno: quedan <strong>${etqNum(sp - p)}</strong>.`
+        : `El cuaderno de plancha solo trae ${etqNum(Math.max(sp, 0))}. Las otras ${etqNum(p - Math.max(sp, 0))} quedan anotadas: cuando se cargue el cuaderno no entran dos veces.`);
+      res.innerHTML = lineas.join('<br>'); res.hidden = false;
+    };
+    const cerrar = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
+    const aceptar = () => { if (!ok.disabled) cerrar({ de_viejas: viejas() }); };
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(false); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); aceptar(); }
+    }
+    ov.querySelectorAll('.etq-ct-origen button').forEach(bt => bt.onclick = () => {
+      origen = bt.dataset.o;
+      ov.querySelectorAll('.etq-ct-origen button').forEach(x => { x.classList.toggle('sel', x === bt); x.setAttribute('aria-pressed', x === bt); });
+      pintar();
+      if (origen === 'mixta') inN.focus();
+    });
+    inN.oninput = pintar;
+    ok.onclick = aceptar; $('.etq-ct-x').onclick = () => cerrar(false);
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(ov);
+    if (actual != null) {
+      const o = actual <= 0 ? 'plancha' : actual >= nuevas ? 'vieja' : 'mixta';
+      const bt = ov.querySelector(`.etq-ct-origen button[data-o="${o}"]`);
+      if (o === 'mixta') inN.value = actual;
+      if (bt) bt.click();
+    }
+  });
+}
+// Cambiar el origen de una tanda ya impresa (lo estimado lo corrige quien se acuerde).
+async function etqOrigenCambiar(id) {
+  const f = etqFila(), h = (etq.hist || []).find(x => x.id === id);
+  if (!f || !h) return;
+  const nuevas = etqPrendasTanda(f, h.desde, h.hasta);
+  const o = await etqDialogoOrigen({ f, n: h.hasta - h.desde + 1, nuevas, cambiar: true, actual: h.de_viejas == null ? null : Math.min(Number(h.de_viejas), nuevas) });
+  if (!o) return;
+  try { await supaFetch('rpc/etiqueta_bolsa_origen_corregir', 'POST', { p_id: id, p_de_viejas: o.de_viejas }); showToast('Origen guardado', 'success'); }
+  catch (e) { showToast('No se guardó: ' + e.message, 'error', 8000); }
+  await etqCargar(); etqRender();
 }
 
 // Conteos por revisar de la talla abierta: quién, cuántas y qué marcó.
