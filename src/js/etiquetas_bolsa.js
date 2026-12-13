@@ -176,7 +176,7 @@ async function initEtiquetasBolsa() {
 
 async function etqCargar() {
   const [provs, cuenta, esp] = await Promise.all([
-    supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre,codigo_mined,nombre_etiqueta,marca_etiqueta'),
+    supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre,codigo_mined,nombre_etiqueta,nombre_caja,marca_etiqueta'),
     supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null, `?temporada_id=eq.${etq.temporadaId}&limit=1000`),
     espqCargar(etq.temporadaId),
   ]);
@@ -957,6 +957,9 @@ async function etqCajaBorrar(id, numero) {
 // talla, cantidad, proveedor, código y una línea chica de control nuestro.
 // Sin «de N» cajas ni el rango de n.º de bolsas (Javier, 3-dic); el rango queda en la app. Base: hoja_caja.py (v2, 27-nov,
 // el que se le hizo a Nelson) + «de N» y el rango de n.º de bolsas.
+// v3.79 (Javier, 13-dic): la hoja de caja puede llevar otro nombre que la etiqueta
+// de bolsa (proveedor.nombre_caja). Si no tiene, sale el de la etiqueta, como antes.
+function etqCajaNombre(p) { return (p && (p.nombre_caja || p.nombre_etiqueta || p.nombre)) || ''; }
 function etqCajaHojaHtml(f, cajas) {
   const p = etq.provs.find(x => x.id === f.proveedor_id) || {};
   const hojas = cajas.map(c => {
@@ -966,7 +969,7 @@ function etqCajaHojaHtml(f, cajas) {
       <div class="r prenda"><b>${etqEsc(f.prenda)} ${etqEsc(f.color)}</b></div>
       <div class="r talla"><b>${etqEsc(f.talla)}</b></div>
       <div class="r cant"><b><span class="n">${prendas}</span> UNIDADES</b></div>
-      <div class="r prov"><b>${etqEsc(p.nombre_etiqueta || p.nombre || '')}</b></div>
+      <div class="r prov"><b>${etqEsc(etqCajaNombre(p))}</b></div>
       <div class="r cod"><b><span class="et">CÓDIGO PROVEEDOR</span>${etqEsc(p.codigo_mined || '')}</b></div>
       <div class="r nuestro"><b>CAJA ${c.numero} · ${bolsas} BOLSAS DE 2${impar ? ' (LA ÚLTIMA DE 1)' : ''}</b></div>
     </section>`;
@@ -1047,7 +1050,7 @@ function etqCajaPng(f, c) {
     [32, [{ t: `${f.prenda} ${f.color}`, peso: 900, tam: 96, fam: NEGRA, esp: -1 }]],
     [56, [{ t: f.talla, peso: 900, tam: 190, fam: NEGRA, esp: -3 }]],
     [42, [{ t: String(prendas), peso: 900, tam: 122, fam: NEGRA, esp: -2 }, { t: 'UNIDADES', peso: 900, tam: 60, fam: NEGRA }], 0, 14],
-    [24, [{ t: p.nombre_etiqueta || p.nombre || '', peso: 700, tam: 44, fam: ARIAL }]],
+    [24, [{ t: etqCajaNombre(p), peso: 700, tam: 44, fam: ARIAL }]],
     [27, [{ t: 'CÓDIGO PROVEEDOR', peso: 700, tam: 15, fam: ARIAL, medio: true }, { t: p.codigo_mined || '', peso: 900, tam: 84, fam: NEGRA, esp: 2 }], 0, 17],
   ];
   let y = Y + B;
