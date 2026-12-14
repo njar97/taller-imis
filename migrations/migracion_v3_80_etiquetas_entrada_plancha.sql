@@ -1,6 +1,6 @@
 -- ============================================================================
 -- v3.80 · LA ETIQUETA DE PLANCHA HACE SU ENTRADA A BODEGA  (14-dic-2026)
--- Javier, 14-dic. SOLO COPIA DE PRUEBA: NO CORRER EN VIVO sin su «dale».
+-- Publicada con el «dale» de Javier, 14-dic-2026.
 --
 --  · Al imprimir una tanda que «viene de plancha», si en bodega no alcanza, la
 --    diferencia entra sola (ENTRADA_PRODUCCION con el nombre de quien imprime)
@@ -12,7 +12,8 @@
 --    terminado), el adelanto baja por la misma cantidad.
 --  · Si la etiqueta no salió (corregir / anular) o se deshace el conteo, la
 --    entrada se baja y las prendas vuelven a «en proceso». Nada se borra.
--- Se deshace: volver a correr las funciones de v3.77, v3.73 y v3.60, y
+-- Se deshace: volver a correr las funciones de v3.77 (imprimir), v3.73
+--   (conteo_deshacer) y v3.58 (corregir), y
 --   DROP TRIGGER trg_etiqueta_plancha_cuadrar ON public.bodega_movimiento;
 -- ============================================================================
 
