@@ -1308,7 +1308,8 @@ async function etqImprimirSiguientes() {
     });
     etq.pasarTope = false;
     if (Number(r.entran) > 0) showToast(`Anotadas ${etqNum(r.entran)} en bodega con tu nombre (apartado viejo ${etqNum(r.del_apartado)} · encontradas ${etqNum(r.encontradas)}).${r.revisar ? ' Javier lo revisa.' : ''}`, r.revisar ? 'warn' : 'success', 9000);
-    else if (Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Falta anotarla con el cuaderno de plancha o el bulto.`, 'warn', 8000);
+    if (Number(r.entran_plancha) > 0) showToast(`Entraron ${etqNum(r.entran_plancha)} de plancha a bodega con tu nombre.${Number(r.sin_entrada) > 0 ? ` Faltan ${etqNum(r.sin_entrada)}: Javier lo revisa.` : ''}`, Number(r.sin_entrada) > 0 ? 'warn' : 'success', 9000);
+    else if (!(Number(r.entran) > 0) && Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Falta anotarla con el cuaderno de plancha o el bulto.`, 'warn', 8000);
     const nums = [];
     for (let c = r.desde; c <= r.hasta; c++) nums.push(c);
     // La cuenta que devolvió la base manda (otro aparato pudo cambiarla).
@@ -1439,12 +1440,15 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso, pre, vieja
           : 'No entra nada: la app ya tenía esas.');
         if (entran > 0 && (enProceso > 0 || enc > 0)) lineas.push(`Queda el aviso para Javier${enProceso > 0 ? `: de esta talla hay ${etqNum(enProceso)} en producción` : ''}.`);
       } else {
-        lineas.push('Se imprime y <strong>no se suma nada</strong> a bodega. La entrada se anota con el cuaderno de plancha o el bulto; queda el aviso.');
+        // v3.80: la entrada de plancha la hace la base al imprimir, por lo que falta.
+        const falta = Math.max(nuevas - libre, 0), entra = Math.min(falta, Math.max(enProceso, 0));
+        if (entra > 0) lineas.push(`Entran <strong>${etqNum(entra)}</strong> de plancha a bodega con tu nombre y bajan de producción (quedan ${etqNum(enProceso - entra)}).`);
+        if (falta > entra) lineas.push(`<span class="mal">En producción la app solo tiene ${etqNum(Math.max(enProceso, 0))}: ${etqNum(falta - entra)} quedan sin entrada y sale el aviso para Javier.</span>`);
       }
       const hay = origen === 'vieja' ? Math.max(c, libre) : c;
-      lineas.push(hay >= nuevas
+      if (origen === 'vieja' || c < nuevas) lineas.push(hay >= nuevas
         ? `Alcanzan para estas ${etqNum(nuevas)} y quedan ${etqNum(hay - nuevas)} en bodega.`
-        : `Ojo: contaste ${etqNum(c)} y vas a embolsar ${etqNum(nuevas)}. Se imprime igual y queda marcado.`);
+        : `Ojo: contaste ${etqNum(c)} y vas a embolsar ${etqNum(nuevas)}. ${origen === 'vieja' ? 'Se imprime igual y queda marcado.' : 'Revisá: se cuentan prendas, no bolsas.'}`);
       res.innerHTML = lineas.join('<br>'); res.hidden = false;
     };
     const cerrar = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
@@ -1473,8 +1477,8 @@ function etqDialogoConteo({ f, n, nuevas, libre, apartado, enProceso, pre, vieja
 // vienen de plancha o estaban guardadas del año anterior, para saber qué
 // bolsas llevan viejas. Dos saldos por talla (los comparten las tres listas):
 // del año anterior (conteo de bodega) y de plancha (cuaderno cargado).
-// Marcar «plancha» no mete nada a bodega: si el cuaderno no está cargado el
-// saldo queda en negativo y se empareja solo al cargarlo (no entra dos veces).
+// v3.80: al imprimir «de plancha», lo que la bodega no tiene entra solo y baja
+// de producción. Es un adelanto: al cargar el cuaderno o el bulto se reemplaza.
 function etqPrendasTanda(f, desde, hasta) { return Math.min(hasta * 2, f.piezas) - Math.min((desde - 1) * 2, f.piezas); }
 function etqOrigenTxt(h, f) {
   if (h.tipo !== 'nueva' || h.anulada) return '';
@@ -1537,7 +1541,7 @@ function etqDialogoOrigen({ f, n, nuevas, s, cambiar, actual }) {
         : `<span class="mal">Ojo: del año anterior la app solo tiene ${etqNum(Math.max(sv, 0))} y vas a embolsar ${etqNum(v)}. Se imprime igual y queda el aviso para Javier.</span>`);
       if (p > 0) lineas.push(p <= sp
         ? `De plancha hay ${etqNum(sp)} anotadas del cuaderno: quedan <strong>${etqNum(sp - p)}</strong>.`
-        : `El cuaderno de plancha solo trae ${etqNum(Math.max(sp, 0))}. Las otras ${etqNum(p - Math.max(sp, 0))} quedan anotadas: cuando se cargue el cuaderno no entran dos veces.`);
+        : `De plancha hay ${etqNum(Math.max(sp, 0))} anotadas. Lo que falte en bodega entra solo al imprimir; cuando se cargue el cuaderno no entra dos veces.`);
       res.innerHTML = lineas.join('<br>'); res.hidden = false;
     };
     const cerrar = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
@@ -1604,7 +1608,7 @@ function etqConteosHtml(general) {
     const fecha = new Date(c.creado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     const que = c.origen === 'vieja'
       ? `contó ${etqNum(c.contadas)} y marcó «guardadas en bodega del año anterior»: entraron ${etqNum(c.entran)} a bodega${c.encontradas ? ` · ${etqNum(c.encontradas)} no estaban ni en el apartado` : ''}${c.en_proceso ? ` · había ${etqNum(c.en_proceso)} en producción` : ''}`
-      : `contó ${etqNum(c.contadas)} y marcó «vienen de plancha»: no se sumó nada, falta la entrada por plancha o bulto`;
+      : `contó ${etqNum(c.contadas)} y marcó «vienen de plancha»: ${c.entran > 0 ? `entraron ${etqNum(c.entran)} a bodega y bajaron de producción` : 'no se sumó nada'}${c.nuevas - c.entran - (c.cuadradas || 0) > 0 ? ` · faltan ${etqNum(c.nuevas - c.entran - (c.cuadradas || 0))} por anotar` : ''}`;
     return `<div class="etq-ct-fila"><span>${general ? `<b>${etqEsc(c.prenda)} ${etqEsc(c.color)} ${etqEsc(c.talla)}</b> · ` : ''}${quien} · ${etqEsc(fecha)} · ${que}</span><span class="etq-ct-acc">
       ${c.entran > 0 ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoDeshacer('${c.id}', ${Number(c.entran)})">Deshacer</button>` : ''}
       <button type="button" class="btn btn-ghost btn-sm" onclick="etqConteoRevisado('${c.id}')">Ya lo revisé</button></span></div>`;
