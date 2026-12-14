@@ -480,7 +480,7 @@ async function cargarDashboardHoy() {
           '?or=(activo.eq.true,detalle.eq.true)&select=id,cod_prenda,activo,detalle,paso_id,tiempo_estandar_min&limit=2000')]);
         // Lo que entra a bodega ya planchado SIN bulto (hoja de plancha): cuenta como terminado
         tareas.push(['planchado', () => supaFetch('bodega_movimiento', 'GET', null,
-          '?tipo=eq.ENTRADA_PRODUCCION&produccion_bulto_id=is.null&select=cod_prenda,cantidad,fecha&limit=5000')]);
+          '?tipo=eq.ENTRADA_PRODUCCION&produccion_bulto_id=is.null&anulado=eq.false&select=cod_prenda,cantidad,fecha&limit=5000')]);
       }
       await _dashCorrer(tareas, data, fallidos);
     } else if (data.modo === 'alumnos') {
