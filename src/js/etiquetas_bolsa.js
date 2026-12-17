@@ -441,7 +441,7 @@ function etqKyoTexto() {
   if (!k) return etqRem.t && !etqEsperandoTimbre() ? { clase: 'gris', txt: 'Kyocera del taller: la compu del taller todavía no la reporta' } : { clase: 'gris', txt: 'Revisando la Kyocera del taller…' };
   const seg = Math.max(0, Math.round((Date.now() - new Date(k.actualizado_en).getTime()) / 1000));
   if (seg > 120) return etqEsperandoTimbre() ? { clase: 'gris', txt: 'Revisando la Kyocera del taller…' } : { clase: 'gris', txt: 'Kyocera: la compu del taller no reporta (apagada o sin internet). No se puede mandar.' };
-  if (k.estado === 'lista') return { clase: 'verde', txt: k.trabajos_en_cola > 0 ? 'Kyocera del taller: imprimiendo…' : 'Kyocera del taller: encendida y lista' };
+  if (k.estado === 'lista') return { clase: 'verde', txt: (Array.isArray(k.cola_detalle) ? etqColaPendientes(k.cola_detalle).length : k.trabajos_en_cola) > 0 ? 'Kyocera del taller: imprimiendo…' : 'Kyocera del taller: encendida y lista' };
   return { clase: 'rojo', txt: 'Kyocera: ' + (k.mensaje || 'no está lista') + '. No se puede mandar.' };
 }
 // Revisión fresca antes de mandar una hoja: timbra y espera hasta ~8 s.
@@ -463,7 +463,7 @@ function etqRemotoTexto() {
     const hace = seg < 3600 ? `${Math.round(seg / 60)} min` : seg < 172800 ? `${Math.round(seg / 3600)} h` : `${Math.round(seg / 86400)} días`;
     return { clase: 'gris', txt: `La compu del taller no reporta desde hace ${hace} (apagada o sin internet)` };
   }
-  if (f.estado === 'lista') return { clase: 'verde', txt: f.trabajos_en_cola > 0 ? 'Impresora del taller: imprimiendo…' : 'Impresora del taller: conectada y lista' };
+  if (f.estado === 'lista') return { clase: 'verde', txt: (Array.isArray(f.cola_detalle) ? etqColaPendientes(f.cola_detalle).length : f.trabajos_en_cola) > 0 ? 'Impresora del taller: imprimiendo…' : 'Impresora del taller: conectada y lista' };
   return { clase: 'rojo', txt: 'Impresora del taller: ' + (f.mensaje || 'no está lista') };
 }
 
@@ -504,10 +504,16 @@ function etqFocoHtml() {
 // Sirve desde cualquier aparato: la compu del taller las cumple al timbrazo.
 let etqColaUi = { abierta: false, orden: null };
 const ETQ_COLA_VERSION = 10;
+// v3.90: la Kyocera del taller deja en la lista lo que YA salió («Complete, Retained»): eso no está en cola.
+function etqColaTerminado(t) {
+  const e = String((t && t.estado) || '');
+  return /Complete|Printed/i.test(e) && !/Error|Offline|PaperOut|Blocked|UserIntervention|Paused|Printing|Spooling/i.test(e);
+}
+function etqColaPendientes(lista) { return (lista || []).filter(t => !etqColaTerminado(t)); }
 function etqColaTrabajos() {
   const b = etqTieneImpresora() && Array.isArray(etqImp.trabajos) ? etqImp.trabajos : (etqRem.fila && etqRem.fila.cola_detalle) || [];
   const k = (etqRem.kyo && etqRem.kyo.cola_detalle) || [];
-  return { brother: b, kyocera: k };
+  return { brother: etqColaPendientes(b), kyocera: etqColaPendientes(k) };
 }
 function etqColaVersion() { return Math.max(Number(etqImp.version) || 0, Number(etqRem.fila && etqRem.fila.version) || 0); }
 function etqColaEstado(t) {
