@@ -1152,7 +1152,7 @@ function etqHistFilaHtml(h, f) {
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
       <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small>${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}${sinEmp}</div>
-      ${esUltima && !etq.recien ? `<button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button>` : ''}
+      ${esUltima && !etq.recien ? `<span class="etq-hist-bot"><button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button> <button type="button" class="btn btn-ghost btn-sm" onclick="etqMeEquivoque('${h.id}')">Me equivoqué de prenda o color</button></span>` : ''}
     </div>`;
 }
 
@@ -1274,6 +1274,14 @@ async function etqImprimirSiguientes() {
   if (antes) { showToast(`Primero ${antes.nombre}: le faltan ${etqNum(antes.faltan)} bolsas de esta talla`, 'warn', 8000); return; }
   // Si bodega no tiene para lo que se va a imprimir: aviso, no bloqueo.
   if (etq.avisando) return;
+  // v3.81 (17-dic): confirmar prenda y color antes de imprimir (se imprimió azul en vez de beige).
+  const nPrendas = etqPrendasTanda(f, f.ultimo + 1, f.ultimo + n);
+  etq.avisando = true;
+  let okPrenda = false;
+  try { okPrenda = await dialogoApp({ tipo: 'confirmar', titulo: `${f.prenda} ${f.color} · ${f.talla}`,
+    mensaje: `Van ${etqNum(n)} etiqueta${n === 1 ? '' : 's'} (${etqNum(nPrendas)} prendas), de la ${etqCtl(f.ultimo + 1)} a la ${etqCtl(f.ultimo + n)}. ¿Es esa prenda y ese color?`,
+    si: 'Sí, imprimir', no: 'No, me equivoqué', clase: 'etq-confirmar-prenda' }); } finally { etq.avisando = false; }
+  if (!okPrenda) return;
   etq.avisando = true;
   let seguir = true;   // true = alcanza · false = canceló · objeto = lo que contó
   let deViejas = null; // v3.76: cuántas prendas de la tanda son del año anterior
@@ -1578,7 +1586,9 @@ async function etqSinEmpacar(id, sin) {
   const cuales = `${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''}`;
   const cuerpo = { p_id: id, p_sin: !!sin };
   if (sin) {
-    if (!(await confirmar(`¿Las etiquetas ${cuales} se imprimieron pero NO se usaron? Sus ${etqNum(nuevas)} prendas dejan de contar como empacadas y vuelven a quedar sueltas en bodega. Los números no se vuelven a imprimir.`))) return;
+    if (!(await dialogoApp({ tipo: 'confirmar', titulo: 'Impresas, todavía sin empacar',
+      mensaje: `Esto es para etiquetas BUENAS (prenda y color correctos) que se guardan para cuando estén las prendas. Las ${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''} dejan de contar como empacadas; los números no se vuelven a imprimir. Si te equivocaste de prenda o color, NO uses esto: usá «Me equivoqué de prenda o color».`,
+      si: 'Sí, guardarlas', no: 'Cancelar' }))) return;
   } else {
     const o = await etqDialogoOrigen({ f, n: h.hasta - h.desde + 1, nuevas, cambiar: true, actual: null });
     if (!o) return;
@@ -1675,11 +1685,11 @@ async function etqMandarDeNuevo() {
   try { await etqMandarAImpresora(r.fila, r.nums, r.id, true); r.problema = false; etqRender(); }
   catch (e) { showToast('No se pudo imprimir: ' + e.message, 'error'); }
 }
-async function etqCorregir(id, salioHasta) {
+async function etqCorregir(id, salioHasta, motivo = null) {
   if (etq.ocupado) return;
   etq.ocupado = true;
   try {
-    const r = await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: id, p_salio_hasta: salioHasta, p_motivo: null });
+    const r = await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: id, p_salio_hasta: salioHasta, p_motivo: motivo });
     etq.recien = null;
     showToast(r.anulada ? 'Anotado: no salió ninguna. Esos números quedan libres' : `Anotado: salió hasta la ${etqCtl(r.hasta)}`, 'success');
     await etqCargar();
@@ -1688,6 +1698,17 @@ async function etqCorregir(id, salioHasta) {
   } finally {
     etq.ocupado = false; etqRender();
   }
+}
+// v3.81: se imprimió la prenda o el color equivocado → anular la tanda entera (deshace también la entrada de plancha).
+async function etqMeEquivoque(id) {
+  const h = (etq.hist || []).find(x => x.id === id), f = etqFila();
+  if (!h || !f) return;
+  const cuales = `${etqCtl(h.desde)}${h.hasta > h.desde ? ' a ' + etqCtl(h.hasta) : ''}`;
+  if (!(await dialogoApp({ tipo: 'confirmar', titulo: `Anular ${f.prenda} ${f.color} ${f.talla} · ${cuales}`,
+    mensaje: `Se anula esa tanda: las ${etqNum(etqPrendasTanda(f, h.desde, h.hasta))} prendas dejan de contar como empacadas, lo que entró de plancha vuelve a «en proceso» y el siguiente número vuelve a ser la ${etqCtl(h.desde)}. Las etiquetas impresas se botan. Después imprimí la prenda correcta.`,
+    si: 'Sí, anular', no: 'Cancelar' }))) return;
+  await etqCorregir(id, null, 'Me equivoqué de prenda o color');
+  await etqCargarHistorial().catch(() => {}); etqRender();
 }
 // Desde lo impreso: la última tanda vuelve a quedar en «¿qué pasó?».
 function etqCorregirDesdeHistorial(id) {
