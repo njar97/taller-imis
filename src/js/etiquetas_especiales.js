@@ -115,6 +115,9 @@ function espqDibujar(d) {
 
 // ── Datos ────────────────────────────────────────────────────────────────
 async function espqCargar(temporadaId) {
+  // v3.82: también lo que hay en bodega y en producción, para el plan de empaque.
+  supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,talla_2026,bodega_libre,en_proceso')
+    .then(r => { etq.espPlan = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
       '&select=id,empresa,grado,nie,nombre,talla,etiqueta_impresa_en,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
@@ -141,6 +144,45 @@ function espqPuede() {
   return { ok: true };
 }
 
+// ── Plan de empaque (v3.82, Javier 17-dic) ─────────────────────────────
+// Por cada prenda del alumno: ¿sale de lo que ya estamos haciendo, de la bodega vieja o hay que hacerla aparte?
+// Color como el lineamiento: bachillerato («Año») va de beige; parvularia, camisa celeste.
+function espqCod(prenda, grado) {
+  const g = String(grado || ''), bach = /año/i.test(g), parv = /parv/i.test(g);
+  if (prenda === 'CAMISAS') return parv ? 'CC' : 'C';
+  if (prenda === 'PANTALONES') return bach ? 'PB' : 'P';
+  if (prenda === 'FALDAS') return bach ? 'FB' : 'F';
+  if (prenda === 'SHORTS') return 'S';
+  return null;
+}
+const ESPQ_NOMBRE = { C: 'camisa blanca', CC: 'camisa celeste', P: 'pantalón azul', PB: 'pantalón beige', F: 'falda azul', FB: 'falda beige', S: 'short' };
+// Devuelve, por alumno, sus prendas con destino: 'ya' (hay en bodega) · 'prod' (sale de producción) · 'vieja' (bodega vieja, medir) · 'aparte' (a la medida).
+function espqPlan(lista) {
+  const saldo = new Map();
+  for (const r of etq.espPlan || []) saldo.set(`${r.cod_prenda}|${r.talla_2026}`, { libre: Number(r.bodega_libre) || 0, proc: Number(r.en_proceso) || 0 });
+  const out = new Map();
+  for (const r of lista) {
+    const prendas = espqTallas(r.talla).map(t => {
+      const cod = espqCod(t.prenda, r.grado), n = /^\d+$/.test(t.talla) ? Number(t.talla) : null;
+      const nombre = `${ESPQ_NOMBRE[cod] || t.prenda.toLowerCase()} ${t.talla.toLowerCase()}`;
+      const s = n != null ? saldo.get(`${cod}|T${n}`) : null;
+      let dest;
+      if (s) {
+        if (s.libre >= ESPQ_CANT) { s.libre -= ESPQ_CANT; dest = 'ya'; }
+        else if (s.libre + s.proc >= ESPQ_CANT) { s.proc -= ESPQ_CANT - s.libre; s.libre = 0; dest = 'prod'; }
+        else dest = 'aparte';
+      } else dest = n != null && n <= 22 ? 'vieja' : 'aparte';
+      return { nombre, dest };
+    });
+    const ds = prendas.map(x => x.dest);
+    const estado = !ds.length ? 'sin' : ds.includes('aparte') ? 'aparte' : ds.includes('prod') ? 'prod' : 'ya';
+    out.set(r.id, { prendas, estado });
+  }
+  return out;
+}
+const ESPQ_DEST = { ya: 'en bodega', prod: 'sale de producción', vieja: 'bodega vieja: medir', aparte: 'HACER APARTE' };
+const ESPQ_EST = { ya: 'Empacar ya', prod: 'Espera producción', aparte: 'Talla especial de verdad', sin: 'Sin talla' };
+
 // ── Pantalla ─────────────────────────────────────────────────────────────
 // Renglón al final de la lista de prendas: entra a las tallas especiales.
 function espqEntradaHtml() {
@@ -159,14 +201,17 @@ function espqHtml() {
   const p = etqProv() || {};
   const lista = espqDe();
   const hechas = lista.filter(r => r.etiqueta_impresa_en).length;
-  const faltan = lista.filter(r => !r.etiqueta_impresa_en && espqSePuede(r));
+  const plan = espqPlan(lista);
+  const listo = r => (plan.get(r.id) || {}).estado === 'ya';
+  const faltan = lista.filter(r => !r.etiqueta_impresa_en && espqSePuede(r) && listo(r));
+  const cuenta = e => lista.filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === e).length;
   const sinTalla = lista.filter(r => !espqSePuede(r)).length;
   const pu = espqPuede();
   const imprimir = !faltan.length
-    ? '<div class="etq-ok">✔ Ya salieron todas. Para repetir una, toque al alumno.</div>'
+    ? `<div class="etq-ok">✔ No queda ninguno listo para empacar.${cuenta('prod') ? ' Los que esperan producción salen cuando haya.' : ''} Para imprimir uno solo, toque al alumno.</div>`
     : !pu.ok ? `<div class="alert alert-info" style="margin:8px 0">${etqEsc(pu.motivo)}</div>`
     : `<button type="button" class="etq-btn-imprimir" onclick="espqImprimir()" ${etq.ocupado ? 'disabled' : ''}>
-        ${etqIco('imprimir')}<strong>${etq.ocupado ? 'Mandando…' : `Imprimir las ${etqNum(faltan.length)} que faltan`}</strong><small>rollo de 102 × 50 mm</small>
+        ${etqIco('imprimir')}<strong>${etq.ocupado ? 'Mandando…' : `Imprimir los ${etqNum(faltan.length)} listos para empacar`}</strong><small>rollo de 102 × 50 mm · solo los que tienen todo en bodega</small>
       </button>`;
   const porEscuela = new Map();
   for (const r of lista) {
@@ -177,8 +222,8 @@ function espqHtml() {
   const grupos = [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
     <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
     ${als.map(r => `<button type="button" class="espq-al" onclick="espqUna('${r.id}')">
-        <span><strong>${etqEsc(r.nombre)}</strong><small>${etqEsc(r.grado || '')} · ${etqEsc(r.talla || 'sin talla')}</small></span>
-        <span class="${r.etiqueta_impresa_en ? 'ok' : 'falta'}">${r.etiqueta_impresa_en ? '✔ impresa' : espqSePuede(r) ? 'falta' : 'sin talla'}</span>
+        <span><strong>${etqEsc(r.nombre)}</strong><small>${etqEsc(r.grado || '')} · ${etqEsc(r.talla || 'sin talla')}</small>${(plan.get(r.id) || { prendas: [] }).prendas.map(x => `<small class="espq-dest ${x.dest}">${etqNum(ESPQ_CANT)} ${etqEsc(x.nombre)} · ${ESPQ_DEST[x.dest]}</small>`).join('')}</span>
+        <span class="${r.etiqueta_impresa_en ? 'ok' : 'falta'} espq-est-${(plan.get(r.id) || {}).estado}">${r.etiqueta_impresa_en ? '✔ impresa' : ESPQ_EST[(plan.get(r.id) || {}).estado] || 'falta'}</span>
       </button>`).join('')}`).join('');
   return `
     <div class="etq-top">
@@ -188,6 +233,7 @@ function espqHtml() {
     </div>
     <div class="etq-linea"><span><strong>${etqNum(hechas)}</strong> de ${etqNum(lista.length)} etiquetas · faltan <strong class="falta">${etqNum(faltan.length)}</strong>${sinTalla ? ` · ${etqNum(sinTalla)} sin talla` : ''}</span>
       <span class="etq-barra"><i style="width:${lista.length ? hechas * 100 / lista.length : 0}%"></i></span></div>
+    <div class="espq-plan"><strong>Plan:</strong> empacar ya <b>${etqNum(cuenta('ya'))}</b> · esperan producción <b>${etqNum(cuenta('prod'))}</b> · tallas especiales de verdad (hacer aparte) <b>${etqNum(cuenta('aparte'))}</b><small>«Bodega vieja: medir» = esa talla no se hace este año; buscarla en lo viejo y medirla. Lo que se saque de una talla que también va en el pedido, se repone.</small></div>
     <div class="etq-nota" style="margin:6px 0">Una etiqueta por alumno: en la bolsa van sus 2 uniformes completos. Salen en el <strong>rollo de 102 × 50 mm</strong>: hay que cambiar el rollo antes de imprimir y volver a poner el chico al terminar.</div>
     <div id="etq-vista" class="etq-vista" aria-label="Así sale la etiqueta"></div>
     <div id="etq-foco" class="etq-foco-caja"></div>

@@ -1237,3 +1237,10 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 /* v3.81: prenda y color en grande antes de imprimir */
 .etq-confirmar-prenda .dlg-app-tit { font-size: 1.7rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
 .etq-hist-bot { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* v3.82: plan de empaque de tallas especiales */
+.espq-plan { background:#F5F7FA; border:1px solid #C9D3DE; border-radius:10px; padding:8px 12px; margin:8px 0; font-size:14px; }
+.espq-plan small { display:block; color:#778; font-size:12px; margin-top:3px; }
+.espq-al small.espq-dest { font-weight:600; }
+.espq-dest.ya { color:#12A150 !important; } .espq-dest.prod { color:#2563EB !important; } .espq-dest.vieja { color:#B45309 !important; } .espq-dest.aparte { color:#B91C1C !important; }
+.espq-al .espq-est-ya { color:#12A150; } .espq-al .espq-est-prod { color:#2563EB; } .espq-al .espq-est-aparte { color:#B91C1C; }
