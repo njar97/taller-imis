@@ -1278,3 +1278,12 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-med span { background: #EEF2F6; border-radius: 8px; padding: 4px 10px; }
 .espq-med b { font-size: 18px; }
 .espq-motivo { text-align: center; font-size: 13px; color: #B45309; font-weight: 600; margin-top: 4px; }
+
+.espq-cual { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 2px; }
+.espq-cual small { width:100%; color:#B45309; font-weight:700; }
+.espq-cual .etq-chip.sel { background:#C2410C; color:#fff; border-color:#C2410C; }
+.espq-cual .etq-chip i { font-style:normal; opacity:.75; font-size:12px; }
+.espq-salidas { margin:6px 0 10px; font-size:14px; }
+.espq-salidas summary { cursor:pointer; padding:6px 0; color:#2B3A4A; }
+.espq-salidas table { width:100%; border-collapse:collapse; }
+.espq-salidas th, .espq-salidas td { text-align:left; padding:4px 6px; border-bottom:1px solid #EEE; }
