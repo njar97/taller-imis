@@ -163,9 +163,11 @@ function espqDatos(r) {
 function espqPuede() {
   const p = etqProv();
   if (!p || !p.codigo_mined) return { ok: false, motivo: 'Falta el código de proveedor: se pone en la pantalla anterior.' };
-  if (!etqTieneImpresora()) return { ok: false, motivo: 'Se imprime desde la compu del taller.' };
-  if ((etqImp.version || 0) < ESPQ_AYUDANTE_MIN) return { ok: false, motivo: 'A la computadora del taller le falta la actualización para el rollo de 102 × 50 mm. Avísele a Javier.' };
-  if (etqImpresoraMala()) return { ok: false, motivo: etqImp.mensaje || 'La impresora no está lista' };
+  if (!etqPuedeMandar()) return { ok: false, motivo: etqMotivoNoLista() + '.' };
+  // v3.89: desde el celular u otra compu va por la cola, como las bolsas normales.
+  const lejos = !etqTieneImpresora();
+  if ((Number(lejos ? etqRem.fila.version : etqImp.version) || 0) < ESPQ_AYUDANTE_MIN) return { ok: false, motivo: 'A la computadora del taller le falta la actualización para el rollo de 102 × 50 mm. Avísele a Javier.' };
+  if (!lejos && etqImpresoraMala()) return { ok: false, motivo: etqImp.mensaje || 'La impresora no está lista' };
   return { ok: true };
 }
 
@@ -241,7 +243,7 @@ function espqPlan(lista) {
 const ESPQ_EST = { ya: 'Empacar ya', prod: 'Espera producción', cortar: 'Falta cortar', buscar: 'Buscar y medir', aparte: 'A la medida', sin: 'Sin talla', anotado: '✔ impresa' };
 // v3.83: al imprimir, se anota de dónde sale cada prenda. Bodega y producción se descuentan de la bodega; lo que se hace aparte, no.
 const ESPQ_ORIGEN = { ya: 'bodega', prod: 'produccion', vieja: 'vieja', cortar: 'aparte', aparte: 'aparte' };
-async function espqAnotarSalida(alumnos) {
+function espqFilasSalida(alumnos) {
   const plan = espqPlanTodo();
   const filas = [];
   for (const r of alumnos) {
@@ -249,7 +251,37 @@ async function espqAnotarSalida(alumnos) {
     if (!pl || pl.estado === 'anotado') continue;
     for (const x of pl.prendas) if (x.cod) filas.push({ talla_especial_id: r.id, cod_prenda: x.cod, talla_2026: x.talla, cantidad: ESPQ_CANT, origen: ESPQ_ORIGEN[x.dest], usuario: (typeof supaSession !== 'undefined' && supaSession && supaSession.user) ? supaSession.user.email : null });
   }
+  return filas;
+}
+async function espqAnotarSalida(alumnos) {
+  const filas = espqFilasSalida(alumnos);
   if (filas.length) await supaFetch('talla_especial_salida', 'POST', filas);
+}
+// v3.89: manda por la cola del taller y espera a que salga. La base marca a los
+// alumnos como impresos recién cuando el ayudante avisa que salió. Si en un
+// minuto nadie lo toma, se retira (que no salga después con el otro rollo).
+async function espqMandarCola(parte, nombre, png) {
+  const id = crypto.randomUUID();
+  await supaFetch('etiqueta_trabajo', 'POST', { id, primero: 1, nombre, png, especial_ids: parte.map(r => r.id), especial_salida: espqFilasSalida(parte) });
+  etqTimbrar('trabajo nuevo', true);
+  const inicio = Date.now();
+  let estado = 'pendiente';
+  while (Date.now() - inicio < 180000) {
+    await new Promise(ok => setTimeout(ok, 2500));
+    let f;
+    try { f = (await supaFetch('etiqueta_trabajo', 'GET', null, `?id=eq.${id}&select=estado,mensaje`))[0]; } catch (_) { continue; }
+    if (!f) continue;
+    estado = f.estado;
+    if (estado === 'impreso') {
+      if (/no se anotó/.test(f.mensaje || '')) showToast(f.mensaje, 'warn', 12000);
+      return;
+    }
+    if (estado === 'error' || estado === 'cancelado') throw new Error('No salió en el taller: ' + (f.mensaje || 'error'));
+    if (estado === 'pendiente' && Date.now() - inicio > 60000 && await supaFetch('rpc/etiqueta_trabajo_cancelar_especial', 'POST', { p_id: id }).catch(() => false)) {
+      throw new Error('La impresora del taller no lo tomó y se canceló');
+    }
+  }
+  throw new Error(estado === 'imprimiendo' ? 'El taller lo está imprimiendo pero no ha confirmado: revise la impresora antes de repetir' : 'No se supo si salió: revise la impresora antes de repetir');
 }
 
 // ── Ficha del alumno (v3.88, Javier 17-dic: «de qué talla la voy a agarrar y qué medida tomo en cuenta, breve») ──
@@ -359,14 +391,16 @@ async function espqImprimir(ids) {
   const que = lista.length === 1
     ? `Se va a imprimir la etiqueta de ${lista[0].nombre}${lista[0].etiqueta_impresa_en ? ' (ya se había impreso: esta es una repetición)' : ''}.`
     : `Se van a imprimir ${lista.length} etiquetas de tallas especiales.`;
-  if (!(await confirmar(`${que}\n\n¿Ya está puesto el rollo de 102 × 50 mm en la impresora?`))) return;
+  if (!(await confirmar(`${que}\n\n¿Ya está puesto el rollo grande (102 × 50 mm) en la impresora del taller?`))) return;
   etq.ocupado = true; etqRender();
   let enviadas = 0;
   try {
-    if (!(await etqRevisarImpresora())) throw new Error(etqMotivoNoLista());
+    const lejos = !etqTieneImpresora();
+    if (lejos ? !etqRemotoListo() : !(await etqRevisarImpresora())) throw new Error(etqMotivoNoLista());
     for (let i = 0; i < lista.length; i += 20) {
       const parte = lista.slice(i, i + 20);
       const png = parte.map(r => espqDibujar(espqDatos(r)).toDataURL('image/png').split(',')[1]);
+      if (lejos) { await espqMandarCola(parte, `Tallas especiales ${i + 1}-${i + parte.length}`, png); enviadas += parte.length; continue; }
       const resp = await fetch(ETQ_AYUDANTE_IMPRIMIR, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nombre: `Tallas especiales ${i + 1}-${i + parte.length}`, png }), ...ETQ_MODOS[etqImp.modo || 0],
