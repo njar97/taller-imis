@@ -1244,3 +1244,5 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-al small.espq-dest { font-weight:600; }
 .espq-dest.ya { color:#12A150 !important; } .espq-dest.prod { color:#2563EB !important; } .espq-dest.vieja { color:#B45309 !important; } .espq-dest.aparte { color:#B91C1C !important; }
 .espq-al .espq-est-ya { color:#12A150; } .espq-al .espq-est-prod { color:#2563EB; } .espq-al .espq-est-aparte { color:#B91C1C; }
+.espq-dest.cortar { color:#7C3AED !important; } .espq-al .espq-est-cortar { color:#7C3AED; }
+.espq-al .espq-est-buscar { color:#B45309; }
