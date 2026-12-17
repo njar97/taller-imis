@@ -1555,6 +1555,8 @@ function espIr(provId) {
   if (provId) provRecordar(provId);
   contratosIr('especiales');
 }
+// v3.87 (Javier, 17-dic): entrar directo a las etiquetas de tallas especiales, en Empaque.
+function espEmpacar() { window._etqHintEsp = true; abrirPestana('etiquetas'); document.body.classList.add('modo-paso'); }
 function _renderEspecialesInicio() {
   const r = dashboardCache.resumen || {};
   const esp = r.esp || [];
@@ -1576,6 +1578,7 @@ function _renderEspecialesInicio() {
           <button type="button" class="tj-accion" onclick="espIr()">Ver lista ${ico('ir')}</button>
         </div>
         <div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
+        <button type="button" class="esp-empacar" onclick="espEmpacar()">${ico('etiqueta')}<span><strong>Empacar tallas especiales</strong><small>Qué hay, qué buscar y su etiqueta</small></span></button>
         <div class="esp-provs">${botones}</div>
       </div>`;
 }

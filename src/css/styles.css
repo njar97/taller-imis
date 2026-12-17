@@ -1246,3 +1246,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-al .espq-est-ya { color:#12A150; } .espq-al .espq-est-prod { color:#2563EB; } .espq-al .espq-est-aparte { color:#B91C1C; }
 .espq-dest.cortar { color:#7C3AED !important; } .espq-al .espq-est-cortar { color:#7C3AED; }
 .espq-al .espq-est-buscar { color:#B45309; }
+
+/* v3.87: las dos opciones de Empaque */
+.espq-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.espq-tab { border: 2px solid #C9D3DE; background: #fff; border-radius: 12px; padding: 10px 12px; min-height: 64px; font: inherit; text-align: left; cursor: pointer; color: #2B3A4A; }
+.espq-tab strong { display: block; font-size: 16px; }
+.espq-tab small { display: block; font-size: 12px; margin-top: 2px; }
+.espq-tab.sel { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+.espq-tab.esp { border-color: #C2410C; background: #FFEDD5; color: #7C2D12; }
+.espq-tab.esp small { font-weight: 700; }
+.espq-tab.esp.sel { background: #C2410C; color: #fff; }
+.esp-empacar { width: calc(100% - 16px); display: flex; align-items: center; gap: 12px; margin: 10px 8px; padding: 10px 14px; min-height: 60px; border: 0; border-radius: 12px; background: #C2410C; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.esp-empacar .ico { width: 26px; height: 26px; flex: none; }
+.esp-empacar strong { display: block; font-size: 16px; }
+.esp-empacar small { display: block; font-size: 12px; }

@@ -163,6 +163,9 @@ async function initEtiquetasBolsa() {
     // Desde Inicio («Tallas por proveedor»): abre esa talla de ese proveedor.
     const pista = window._etqHint;
     window._etqHint = null;
+    // v3.87: desde Inicio, «Empacar tallas especiales» entra directo a esa opción.
+    if (window._etqHintEsp && !etq.ocupado && !etq.recien) { etq.verEsp = true; etq.sel = null; }
+    window._etqHintEsp = false;
     if (pista && !etq.ocupado && !etq.recien && etq.provs.some(p => p.id === pista.emp)) {
       Object.assign(etq, { emp: pista.emp, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null, verHist: false });
       etq.sel = etq.cuenta.some(f => f.proveedor_id === pista.emp && f.activo && etqClave(f) === pista.clave) ? pista.clave : null;
@@ -664,6 +667,7 @@ function etqListaHtml() {
 
   return `
     ${ayuda}
+    ${espqPestanasHtml()}
     <div class="etq-top">
       <strong>Etiquetas de bolsa</strong>
       <span class="etq-seg" role="group" aria-label="Proveedor">${empresas}</span>
@@ -681,7 +685,6 @@ function etqListaHtml() {
       ${selector}
     </div>
     <div id="etq-renglones">${etqRenglonesHtml()}</div>
-    ${espqEntradaHtml()}
     ${pendientes}`;
 }
 
