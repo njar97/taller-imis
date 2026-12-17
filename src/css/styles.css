@@ -1233,3 +1233,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .rc-ct-color { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; }
 .rc-ct-color > span:first-child { flex: none; width: 52px; }
 .rc-ct-color > span:last-child { flex: none; width: 118px; text-align: right; white-space: nowrap; }
+
+/* v3.81: prenda y color en grande antes de imprimir */
+.etq-confirmar-prenda .dlg-app-tit { font-size: 1.7rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.etq-hist-bot { display: inline-flex; gap: 6px; flex-wrap: wrap; }
