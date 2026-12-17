@@ -209,7 +209,8 @@ function espqPlan(lista) {
         let v = espqViejo(cod, n, lgo);
         if (!v.length) v = espqViejo(cod, n - 1, lgo).concat(espqViejo(cod, n + 1, lgo)).slice(0, 3);
         if (v.length) { dest = 'vieja'; donde = v.map(x => `${x.key} (${x.cant})`).join(', '); }
-        else if (dest === 'vieja') dest = 'cortar';
+        // v3.86 (Javier): si no sale en el conteo, igual buscarla: puede que no se haya contado. Si no aparece, se corta.
+        else if (dest === 'vieja') donde = 'no sale en el conteo, buscarla igual; si no aparece, cortar';
       }
       return { nombre, dest, cod, talla: n != null ? `T${n}` : null, donde };
     });
