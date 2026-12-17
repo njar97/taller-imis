@@ -1260,3 +1260,21 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .esp-empacar .ico { width: 26px; height: 26px; flex: none; }
 .esp-empacar strong { display: block; font-size: 16px; }
 .esp-empacar small { display: block; font-size: 12px; }
+
+/* v3.88: ficha corta del alumno de talla especial */
+.espq-al.sel { background: #FFF7ED; }
+.espq-ficha { border: 2px solid #C2410C; border-radius: 12px; padding: 12px; margin: 4px 0 12px; background: #fff; }
+.espq-prenda { display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+.espq-prenda + .espq-prenda { border-top: 1px solid #E3E8EE; }
+.espq-num { flex: none; width: 84px; text-align: center; font-size: 42px; font-weight: 800; line-height: 1; color: #2B3A4A; }
+.espq-num small { display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.espq-num.medida { font-size: 18px; line-height: 1.15; }
+.espq-info { flex: 1; min-width: 0; font-size: 14px; color: #2B3A4A; }
+.espq-info strong { display: block; font-size: 16px; }
+.espq-info em { display: block; font-style: normal; font-weight: 700; margin: 2px 0; overflow-wrap: anywhere; }
+.espq-prenda.ya em { color: #0B7A3B; } .espq-prenda.prod em { color: #2563EB; } .espq-prenda.vieja em { color: #B45309; } .espq-prenda.cortar em { color: #7C3AED; } .espq-prenda.aparte em { color: #B91C1C; }
+.espq-info small { font-size: 12px; color: #667; }
+.espq-med { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.espq-med span { background: #EEF2F6; border-radius: 8px; padding: 4px 10px; }
+.espq-med b { font-size: 18px; }
+.espq-motivo { text-align: center; font-size: 13px; color: #B45309; font-weight: 600; margin-top: 4px; }

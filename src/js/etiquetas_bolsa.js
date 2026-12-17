@@ -283,7 +283,6 @@ function etqRender() {
   if (!cont) return;
   const f = etqFila();
   cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
-  if (!f && etq.verEsp) espqPintarVista();
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
