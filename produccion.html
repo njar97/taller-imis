@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-17 11:33 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-17 11:38 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1399,7 +1399,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 17-dic · 11:33 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 17-dic · 11:38 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -30284,6 +30284,9 @@ async function espqCargar(temporadaId) {
   // v3.82: también lo que hay en bodega y en producción, para el plan de empaque.
   supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,talla_2026,bodega_libre,en_proceso')
     .then(r => { etq.espPlan = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
+  // v3.83: de dónde salió cada prenda de los que ya se imprimieron.
+  supaFetch('talla_especial_salida', 'GET', null, '?anulado=eq.false&select=talla_especial_id,cod_prenda,talla_2026,cantidad,origen')
+    .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
       '&select=id,empresa,grado,nie,nombre,talla,etiqueta_impresa_en,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
@@ -30327,7 +30330,14 @@ function espqPlan(lista) {
   const saldo = new Map();
   for (const r of etq.espPlan || []) saldo.set(`${r.cod_prenda}|${r.talla_2026}`, { libre: Number(r.bodega_libre) || 0, proc: Number(r.en_proceso) || 0 });
   const out = new Map();
+  const ORIG = { bodega: 'ya', produccion: 'prod', vieja: 'vieja', aparte: 'aparte' };
   for (const r of lista) {
+    const ya = (etq.espSal || []).filter(x => x.talla_especial_id === r.id);
+    if (ya.length) {
+      const prendas = ya.map(x => ({ nombre: `${ESPQ_NOMBRE[x.cod_prenda] || x.cod_prenda} ${(x.talla_2026 || '').replace('T', '') || 'a medida'}`, dest: ORIG[x.origen], cod: x.cod_prenda, talla: x.talla_2026, anotada: true }));
+      out.set(r.id, { prendas, estado: 'anotado' });
+      continue;
+    }
     const prendas = espqTallas(r.talla).map(t => {
       const cod = espqCod(t.prenda, r.grado), n = /^\d+$/.test(t.talla) ? Number(t.talla) : null;
       const nombre = `${ESPQ_NOMBRE[cod] || t.prenda.toLowerCase()} ${t.talla.toLowerCase()}`;
@@ -30338,7 +30348,7 @@ function espqPlan(lista) {
         else if (s.libre + s.proc >= ESPQ_CANT) { s.proc -= ESPQ_CANT - s.libre; s.libre = 0; dest = 'prod'; }
         else dest = 'aparte';
       } else dest = n != null && n <= 22 ? 'vieja' : 'aparte';
-      return { nombre, dest };
+      return { nombre, dest, cod, talla: n != null ? `T${n}` : null };
     });
     const ds = prendas.map(x => x.dest);
     const estado = !ds.length ? 'sin' : ds.includes('aparte') ? 'aparte' : ds.includes('prod') ? 'prod' : 'ya';
@@ -30347,7 +30357,19 @@ function espqPlan(lista) {
   return out;
 }
 const ESPQ_DEST = { ya: 'en bodega', prod: 'sale de producción', vieja: 'bodega vieja: medir', aparte: 'HACER APARTE' };
-const ESPQ_EST = { ya: 'Empacar ya', prod: 'Espera producción', aparte: 'Talla especial de verdad', sin: 'Sin talla' };
+const ESPQ_EST = { ya: 'Empacar ya', prod: 'Espera producción', aparte: 'Talla especial de verdad', sin: 'Sin talla', anotado: '✔ impresa' };
+// v3.83: al imprimir, se anota de dónde sale cada prenda. Bodega y producción se descuentan de la bodega; lo que se hace aparte, no.
+const ESPQ_ORIGEN = { ya: 'bodega', prod: 'produccion', vieja: 'vieja', aparte: 'aparte' };
+async function espqAnotarSalida(alumnos) {
+  const plan = espqPlan(espqDe());
+  const filas = [];
+  for (const r of alumnos) {
+    const pl = plan.get(r.id);
+    if (!pl || pl.estado === 'anotado') continue;
+    for (const x of pl.prendas) if (x.cod) filas.push({ talla_especial_id: r.id, cod_prenda: x.cod, talla_2026: x.talla, cantidad: ESPQ_CANT, origen: ESPQ_ORIGEN[x.dest], usuario: (typeof supaSession !== 'undefined' && supaSession && supaSession.user) ? supaSession.user.email : null });
+  }
+  if (filas.length) await supaFetch('talla_especial_salida', 'POST', filas);
+}
 
 // ── Pantalla ─────────────────────────────────────────────────────────────
 // Renglón al final de la lista de prendas: entra a las tallas especiales.
@@ -30433,6 +30455,8 @@ async function espqImprimir(ids) {
   if (!lista.length) return;
   const pu = espqPuede();
   if (!pu.ok) { showToast(pu.motivo + ' No se mandó nada.', 'warn', 9000); return; }
+  if (lista.length === 1 && ['prod', 'aparte'].includes((espqPlan(espqDe()).get(lista[0].id) || {}).estado)
+      && !(await confirmar(`${lista[0].nombre} todavía no tiene todo en bodega (${ESPQ_EST[espqPlan(espqDe()).get(lista[0].id).estado].toLowerCase()}). ¿Imprimir de todos modos?`))) return;
   const que = lista.length === 1
     ? `Se va a imprimir la etiqueta de ${lista[0].nombre}${lista[0].etiqueta_impresa_en ? ' (ya se había impreso: esta es una repetición)' : ''}.`
     : `Se van a imprimir ${lista.length} etiquetas de tallas especiales.`;
@@ -30454,6 +30478,7 @@ async function espqImprimir(ids) {
       await supaFetch('talla_especial', 'PATCH',
         { etiqueta_impresa_en: new Date().toISOString() },
         `?id=in.(${parte.map(r => r.id).join(',')})`);
+      await espqAnotarSalida(parte).catch(e => showToast('Se imprimió, pero no se anotó de dónde salen las prendas: ' + e.message, 'warn', 12000));
     }
     showToast(`${enviadas === 1 ? 'Mandada 1 etiqueta' : 'Mandadas ' + enviadas + ' etiquetas'}. Al terminar, vuelva a poner el rollo chico.`, 'success', 9000);
   } catch (e) {
@@ -30576,7 +30601,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261217-113333';
+  window.APP_BUILD = 'v20261217-113827';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
