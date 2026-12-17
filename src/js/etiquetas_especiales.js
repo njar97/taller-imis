@@ -118,6 +118,9 @@ async function espqCargar(temporadaId) {
   // v3.82: también lo que hay en bodega y en producción, para el plan de empaque.
   supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,talla_2026,bodega_libre,en_proceso')
     .then(r => { etq.espPlan = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
+  // v3.85: lo que hay en bodega del año pasado (conteo), por código con talla y largo.
+  supaFetch('vw_bodega_stock', 'GET', null, '?stock_actual=gt.0&select=cod_prenda,talla_key,stock_actual&limit=2000')
+    .then(r => { etq.espViejo = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   // v3.83: de dónde salió cada prenda de los que ya se imprimieron.
   supaFetch('talla_especial_salida', 'GET', null, '?anulado=eq.false&select=talla_especial_id,cod_prenda,talla_2026,cantidad,origen')
     .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
@@ -159,6 +162,23 @@ function espqCod(prenda, grado) {
   return null;
 }
 const ESPQ_NOMBRE = { FCE: 'falda c/ elástico', C: 'camisa blanca', CC: 'camisa celeste', P: 'pantalón azul', PB: 'pantalón beige', F: 'falda azul', FB: 'falda beige', S: 'short' };
+// v3.85: códigos de bodega vieja de esa prenda y talla (camisa también busca blusa), los de largo más parecido primero.
+function espqViejo(cod, n, largo) {
+  if (n == null) return [];
+  const cods = cod === 'C' ? ['C', 'B'] : [cod];
+  const lg = Number(String(largo || '').replace(/[^\d.]/g, '')) || null;
+  const r = [];
+  for (const x of etq.espViejo || []) {
+    if (!cods.includes(x.cod_prenda)) continue;
+    const resto = String(x.talla_key).slice(x.cod_prenda.length);
+    if (!resto.startsWith(String(n))) continue;
+    const m = /^(\d{2,3})?(\D.*)?$/.exec(resto.slice(String(n).length));
+    if (!m) continue;
+    r.push({ key: x.talla_key, cant: Number(x.stock_actual) || 0, largo: m[1] ? Number(m[1]) : null });
+  }
+  r.sort((a, b) => (lg && a.largo && b.largo ? Math.abs(a.largo - lg) - Math.abs(b.largo - lg) : 0) || b.cant - a.cant);
+  return r.slice(0, 3);
+}
 // Devuelve, por alumno, sus prendas con destino: 'ya' (hay en bodega) · 'prod' (sale de producción) · 'vieja' (bodega vieja, medir) · 'aparte' (a la medida).
 function espqPlan(lista) {
   const saldo = new Map();
@@ -182,7 +202,16 @@ function espqPlan(lista) {
         else if (s.libre + s.proc >= ESPQ_CANT) { s.proc -= ESPQ_CANT - s.libre; s.libre = 0; dest = 'prod'; }
         else dest = 'cortar';
       } else dest = n != null && n <= 30 ? 'vieja' : 'aparte';   // v3.84: el taller tiene tallas hasta la 30
-      return { nombre, dest, cod, talla: n != null ? `T${n}` : null };
+      let donde = '';
+      if (dest === 'vieja' || dest === 'cortar') {
+        const lgo = ['P', 'PB', 'F', 'FB', 'FCE', 'S'].includes(cod) ? r.largo_abajo : null;
+        // si no hay esa talla, la vecina del taller (17 por 18, 19 por 20…): igual se mide
+        let v = espqViejo(cod, n, lgo);
+        if (!v.length) v = espqViejo(cod, n - 1, lgo).concat(espqViejo(cod, n + 1, lgo)).slice(0, 3);
+        if (v.length) { dest = 'vieja'; donde = v.map(x => `${x.key} (${x.cant})`).join(', '); }
+        else if (dest === 'vieja') dest = 'cortar';
+      }
+      return { nombre, dest, cod, talla: n != null ? `T${n}` : null, donde };
     });
     const ds = prendas.map(x => x.dest);
     const estado = !ds.length ? 'sin' : ds.includes('aparte') ? 'aparte' : ds.includes('cortar') ? 'cortar' : ds.includes('prod') ? 'prod' : ds.includes('vieja') ? 'buscar' : 'ya';
@@ -190,7 +219,7 @@ function espqPlan(lista) {
   }
   return out;
 }
-const ESPQ_DEST = { ya: 'en bodega', prod: 'sale de producción', vieja: 'talla del taller: buscarla y medirla', cortar: 'no hay: cortar en su talla', aparte: 'HACER A LA MEDIDA' };
+const ESPQ_DEST = { ya: 'en bodega', prod: 'sale de producción', vieja: 'buscar en bodega vieja y medir', cortar: 'no hay: cortar en su talla', aparte: 'HACER A LA MEDIDA' };
 const ESPQ_EST = { ya: 'Empacar ya', prod: 'Espera producción', cortar: 'Falta cortar', buscar: 'Buscar y medir', aparte: 'Talla especial de verdad', sin: 'Sin talla', anotado: '✔ impresa' };
 // v3.83: al imprimir, se anota de dónde sale cada prenda. Bodega y producción se descuentan de la bodega; lo que se hace aparte, no.
 const ESPQ_ORIGEN = { ya: 'bodega', prod: 'produccion', vieja: 'vieja', cortar: 'aparte', aparte: 'aparte' };
@@ -248,7 +277,7 @@ function espqHtml() {
   const grupos = [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
     <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
     ${als.map(r => `<button type="button" class="espq-al" onclick="espqUna('${r.id}')">
-        <span><strong>${etqEsc(r.nombre)}</strong><small>${etqEsc(r.grado || '')} · ${etqEsc(r.talla || 'sin talla')}</small>${espqMedidas(r) ? `<small>Medidas: ${etqEsc(espqMedidas(r))}</small>` : ''}${(plan.get(r.id) || { prendas: [] }).prendas.map(x => `<small class="espq-dest ${x.dest}">${etqNum(ESPQ_CANT)} ${etqEsc(x.nombre)} · ${ESPQ_DEST[x.dest]}</small>`).join('')}</span>
+        <span><strong>${etqEsc(r.nombre)}</strong><small>${etqEsc(r.grado || '')} · ${etqEsc(r.talla || 'sin talla')}</small>${espqMedidas(r) ? `<small>Medidas: ${etqEsc(espqMedidas(r))}</small>` : ''}${(plan.get(r.id) || { prendas: [] }).prendas.map(x => `<small class="espq-dest ${x.dest}">${etqNum(ESPQ_CANT)} ${etqEsc(x.nombre)} · ${ESPQ_DEST[x.dest]}${x.donde ? ': ' + etqEsc(x.donde) : ''}</small>`).join('')}</span>
         <span class="${r.etiqueta_impresa_en ? 'ok' : 'falta'} espq-est-${(plan.get(r.id) || {}).estado}">${r.etiqueta_impresa_en ? '✔ impresa' : ESPQ_EST[(plan.get(r.id) || {}).estado] || 'falta'}</span>
       </button>`).join('')}`).join('');
   return `
