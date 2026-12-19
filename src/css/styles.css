@@ -1312,3 +1312,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-bolsas .ok { color: #0B7A3B; } .espq-bolsas .falta { color: #B45309; }
 .espq-pend summary { color: #B45309; font-weight: 700; }
 .espq-corregir { display: block; width: 100%; margin-top: 10px; min-height: 40px; border: 0; background: none; color: var(--azul); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+/* v3.94: de dónde salió cada prenda; menos texto */
+.espq-cual small { color: #2B3A4A; }
+.espq-bolsa small, .espq-cual > small { width: 62px; flex: none; }
+.espq-bolsa button { font-size: 20px; }
+/* v3.94: ventana del alumno de talla especial */
+.espq-dlg { width: calc(100vw - 28px); max-width: 430px; min-width: 0; box-sizing: border-box; max-height: 92vh; overflow-y: auto; text-align: left; }
+.espq-dp { border-top: 1px solid #E3E8EE; padding: 10px 0; }
+.espq-dp-cab { display: flex; align-items: center; gap: 12px; }
+.espq-dp-cab > b { flex: none; min-width: 58px; text-align: center; font-size: 34px; font-weight: 800; line-height: 1; color: #2B3A4A; }
+.espq-dp-cab strong { display: block; font-size: 16px; }
+.espq-dp-cab small { display: block; font-size: 13px; color: #556; }
+.espq-dp .etq-ct-res { margin-top: 6px; padding: 6px 10px; }
+.espq-dlg-bot { flex-direction: column; gap: 8px; }
+.espq-dlg-bot .btn { width: 100%; }
