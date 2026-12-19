@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-19 08:50 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-19 08:52 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1467,7 +1467,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 19-dic · 8:50 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 19-dic · 8:52 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -16887,6 +16887,7 @@ async function initRegistroCantidad(tempId) {
       nuevoPara: null, nuevo: {}, cargado: false, esp: [], lineas: [],
     });
   }
+  if (_busca != null) regCant.busqEsp = _busca;   // v3.93: llega de la ficha de Empaque buscando al alumno
   regCant.temporadaId = tempId;
   const seq = ++regCant.seq;
   if (!regCant.cargado) {
@@ -30930,7 +30931,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261219-085023';
+  window.APP_BUILD = 'v20261219-085259';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
