@@ -519,13 +519,19 @@
 .rc-temporadas .btn, .rc-tabs .btn { min-height: 40px; }
 .rc-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 /* Contratos 2026: 4 pestañas parejas, en 2 filas en el celular y 1 fila en pantalla ancha */
-.rc-tabs.rc-tabs-4 { display: grid; grid-template-columns: 1fr 1fr; }
-.rc-tabs.rc-tabs-4 .btn { justify-content: center; min-width: 0; }
-@media (max-width: 639px) { .rc-tabs.rc-tabs-4 .btn:last-child { grid-column: 1 / -1; } }
-.rc-doc summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rc-doc summary small { color: #667; font-weight: 400; }
-.rc-doc .doc-grupo { padding: 8px 0; }
-@media (min-width: 640px) { .rc-tabs.rc-tabs-4 { grid-template-columns: repeat(5, 1fr); } }
+.rc-tabs.rc-tabs-2 { display: grid; grid-template-columns: 1fr 1fr; }
+.rc-tabs.rc-tabs-2 .btn { justify-content: center; min-height: 46px; font-size: 15px; }
+.rc-con-dato { margin: 0 2px 10px; font-size: 13.5px; }
+.rc-sec { padding: 0; margin-bottom: 10px; overflow: hidden; }
+.rc-sec-cab { width: 100%; min-height: 58px; padding: 10px 14px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+.rc-sec-cab span { font-size: 16px; font-weight: 700; }
+.rc-sec-cab small { margin-left: auto; color: #5B6B7B; font-size: 13px; text-align: right; }
+.rc-sec-cab::after { content: '›'; flex: none; font-size: 22px; line-height: 1; color: #8A97A6; transition: transform .15s; }
+.rc-sec.abierta .rc-sec-cab::after { transform: rotate(90deg); }
+.rc-sec-cuerpo { padding: 0 14px 14px; }
+.rc-sec-cuerpo > .card { box-shadow: none; border: 0; border-radius: 0; padding: 0; margin: 0; }
+.rc-sec-cuerpo > .card > .rc-card-cab { display: none; }
+.rc-sec-cuerpo .doc-grupo { padding: 4px 0 8px; }
 .rc-grupo-nom { overflow-wrap: anywhere; }
 .rc-card { padding: 12px; margin-bottom: 10px; }
 .rc-card-tabla { padding: 0; overflow: hidden; margin-bottom: 10px; }
