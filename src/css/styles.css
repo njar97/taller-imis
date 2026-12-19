@@ -1327,3 +1327,15 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-dlg-bot { flex-direction: column; gap: 8px; }
 .espq-dlg-bot .btn { width: 100%; }
 .espq-dlg .espq-bolsa button { font-size: 16px; }
+
+/* Documentos escaneados por escuela (v3.97) */
+.doc-escuela { border: 1px solid var(--linea); border-radius: 14px; margin-bottom: 10px; background: #fff; }
+.doc-escuela summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 60px; box-sizing: border-box; cursor: pointer; list-style: none; }
+.doc-escuela summary::-webkit-details-marker { display: none; }
+.doc-escuela summary strong { display: block; font-size: 15px; }
+.doc-escuela summary small { display: block; font-size: 12px; color: #667; margin-top: 2px; }
+.doc-grupo { padding: 0 14px 14px; }
+.doc-grupo h3 { font-size: 14px; margin: 6px 0 8px; }
+.doc-hojas { display: flex; flex-wrap: wrap; gap: 10px; }
+.doc-hoja { width: 120px; text-decoration: none; color: inherit; text-align: center; font-size: 13px; }
+.doc-hoja img { display: block; width: 120px; height: 150px; object-fit: cover; object-position: top; border: 1px solid var(--linea); border-radius: 8px; background: #F3F5F8; margin-bottom: 4px; }
