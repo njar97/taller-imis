@@ -1339,3 +1339,11 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .doc-hojas { display: flex; flex-wrap: wrap; gap: 10px; }
 .doc-hoja { width: 120px; text-decoration: none; color: inherit; text-align: center; font-size: 13px; }
 .doc-hoja img { display: block; width: 120px; height: 150px; object-fit: cover; object-position: top; border: 1px solid var(--linea); border-radius: 8px; background: #F3F5F8; margin-bottom: 4px; }
+/* v3.97: ver la hoja de medidas del alumno especial */
+.espq-ver-hoja { width: 100%; margin-top: 8px; }
+.espq-hoja { position: fixed; inset: 0; z-index: 100001; background: #111; display: flex; flex-direction: column; }
+.espq-hoja-barra { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #1F2D3D; color: #fff; }
+.espq-hoja-barra strong { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.espq-hoja-barra button { flex: none; min-height: 42px; padding: 0 14px; border: 1px solid #8FA3B8; border-radius: 8px; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.espq-hoja-caja { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+.espq-hoja-caja img { display: block; max-width: none; }
