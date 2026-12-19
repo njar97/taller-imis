@@ -126,7 +126,7 @@ async function espqCargar(temporadaId) {
     .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
-      '&select=id,empresa,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
+      '&select=id,empresa,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
   } catch (_) { return []; }
 }
 // Los alumnos de la empresa elegida en la pantalla de etiquetas.
@@ -308,6 +308,43 @@ const ESPQ_PLURAL = { FCE: 'faldas c/ elástico', C: 'camisas blancas', CC: 'cam
 // v3.96 (Javier): solo dos orígenes. Lo anotado antes como bodega o aparte se muestra como plancha.
 const ESPQ_DE = { produccion: 'Plancha', vieja: 'Año pasado' };
 const espqDe2 = o => o === 'vieja' ? 'vieja' : 'produccion';
+// v3.97 (Javier, 19-dic: «un botón que me muestre la página o la foto de donde fue extraída la información»).
+// La foto está en un espacio privado: se pide un enlace que dura 10 minutos. Tocar la foto la agranda; «Girar» la endereza.
+async function espqVerHoja(r) {
+  let url = null;
+  try {
+    const tok = (typeof authTokenFresh === 'function' ? await authTokenFresh() : null) || authToken();
+    const res = await fetch(`${SUPA_URL}/storage/v1/object/sign/tallas-especiales/${encodeURIComponent(r.hoja_foto)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: `Bearer ${tok}` }, body: JSON.stringify({ expiresIn: 600 }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.signedURL) url = `${SUPA_URL}/storage/v1${j.signedURL}`;
+  } catch (_) {}
+  if (!url) { showToast('No se pudo abrir la hoja. Revise el internet y pruebe otra vez.', 'error', 7000); return; }
+  const ov = document.createElement('div');
+  ov.className = 'espq-hoja'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  ov.innerHTML = `<div class="espq-hoja-barra"><strong>${etqEsc(r.nombre)}</strong><button type="button" data-a="girar">Girar</button><button type="button" data-a="cerrar">Cerrar</button></div>
+    <div class="espq-hoja-caja"><img alt="Hoja de medidas" src="${etqEsc(url)}"></div>`;
+  const img = ov.querySelector('img'), caja = ov.querySelector('.espq-hoja-caja');
+  let giro = 0, grande = false;
+  const poner = () => {
+    const lado = giro % 180 !== 0, w = caja.clientWidth * (grande ? 2.5 : 1);
+    // girada: el ancho que se ve es el alto de la foto
+    const k = img.naturalWidth && img.naturalHeight ? img.naturalHeight / img.naturalWidth : 1;
+    const ancho = lado ? w / k : w, alto = ancho * k;
+    img.style.width = ancho + 'px';
+    img.style.transform = `rotate(${giro}deg)`;
+    img.style.margin = lado ? `${(ancho - alto) / 2}px ${(alto - ancho) / 2}px` : '0';
+  };
+  img.onload = poner;
+  img.onclick = () => { grande = !grande; poner(); };
+  ov.addEventListener('click', e => {
+    const a = (e.target.closest('button') || {}).dataset;
+    if (!a) return;
+    if (a.a === 'cerrar') ov.remove();
+    if (a.a === 'girar') { giro = (giro + 90) % 360; poner(); }
+  });
+  document.body.appendChild(ov);
+}
 function espqDialogo(id) {
   const r = (etq.esp || []).find(x => x.id === id), pl = espqPlanTodo().get(id);
   if (!r || !pl || document.querySelector('.espq-dlg')) return;
@@ -353,6 +390,7 @@ function espqDialogo(id) {
           ${espqSePuede(r) ? `<button type="button" class="btn btn-ghost dlg-app-btn" data-a="imprimir" ${pu.ok && !ocupado ? '' : 'disabled'}>${hay ? 'Guardar e imprimir etiqueta' : r.etiqueta_impresa_en ? 'Imprimir otra vez' : 'Imprimir etiqueta'}</button>` : ''}
         </div>
         ${pu.ok ? '' : `<div class="etq-ct-pie">${etqEsc(pu.motivo)}</div>`}
+        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : ''}
         <button type="button" class="espq-corregir" data-a="corregir">Corregir talla o medidas</button>
       </div>`;
   };
@@ -376,6 +414,7 @@ function espqDialogo(id) {
     const d = b.dataset, c = d.i != null ? st[Number(d.i)] : null;
     if (d.a === 'guardar') return guardar(false);
     if (d.a === 'imprimir') return guardar(true);
+    if (d.a === 'hoja') return espqVerHoja(r);
     if (d.a === 'corregir') { cerrar(); return espqCorregir(id); }
     if (!c) return;
     if (d.o) c.o = d.o; else if (d.k != null) c.key = d.k || null; else if (d.n != null) c.n = Number(d.n);
