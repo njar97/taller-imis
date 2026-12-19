@@ -17,6 +17,8 @@ let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporada
 // solo2026: lo nuevo de 2026. Vuelven a verse con Ajustes → «Mostrar lo de
 // temporadas anteriores» (core.js · tiOcultar2026).
 const HERRAMIENTAS = [
+  { icono:'📁', nombre:'Documentos escaneados por escuela', kw:'documentos escaneados orden pedido contrato acta recepcion constancia retiro lista empaque tela foto papel escuela',
+    ir: () => _herrTab('documentos') },
   { icono:'📑', nombre:'Contratos: orden de pedido, tela y pago', kw:'contrato contratos orden pedido escuelas piezas tela yardas pago cobro proveedor', solo2026:true,
     ir: () => { window._regHintVista = 'orden'; _herrTab('registro'); } },
   { icono:'📊', nombre:'Tallas por proveedor (Inicio)', kw:'tallas proveedor pedido empacadas empacado faltan america imis javier nelson', solo2026:true,

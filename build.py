@@ -54,6 +54,7 @@ JS_ORDER = [
     "escanear_qr.js",
     "etiquetas_bolsa.js",
     "etiquetas_especiales.js",
+    "documentos.js",
     "atras.js",
 ]
 
@@ -70,6 +71,7 @@ VIEWS_ORDER = [
     "bodega.html",
     "empaque.html",
     "etiquetas.html",
+    "documentos.html",
     "auditoria.html",
     "config.html",
 ]

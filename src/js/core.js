@@ -498,6 +498,7 @@ function switchTab(tab, el) {
   if (tab === 'auditoria')   tryInit('Auditoría',    typeof initAuditoria === 'function'  ? initAuditoria  : null);
   if (tab === 'empaque')     tryInit('Empaque',      typeof initEmpaque === 'function'    ? initEmpaque    : null);
   if (tab === 'etiquetas')   tryInit('Etiquetas',    typeof initEtiquetasBolsa === 'function' ? initEtiquetasBolsa : null);
+  if (tab === 'documentos')  tryInit('Documentos',   typeof initDocumentos === 'function' ? initDocumentos : null);
   window.scrollTo(0, 0);
 }
 
