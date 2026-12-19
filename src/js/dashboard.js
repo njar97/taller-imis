@@ -1586,11 +1586,11 @@ function _renderEspecialesInicio() {
         <div class="tj-cab">
           <span class="tj-ico tj-azul">${ico('regla')}</span>
           <h2>Tallas especiales</h2>
-          <button type="button" class="tj-accion" onclick="espIr()">Ver lista ${ico('ir')}</button>
+
         </div>
         <div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
         <button type="button" class="esp-empacar" onclick="espEmpacar()">${ico('etiqueta')}<span><strong>Empacar tallas especiales</strong><small>Qué hay, qué buscar y su etiqueta</small></span></button>
-        <div class="esp-provs">${botones}</div>
+
       </div>`;
 }
 
