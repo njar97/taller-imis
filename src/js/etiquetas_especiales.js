@@ -180,8 +180,10 @@ function espqPuede() {
 // ── Plan de empaque (v3.82, Javier 17-dic) ─────────────────────────────
 // Por cada prenda del alumno: ¿sale de lo que ya estamos haciendo, de la bodega vieja o hay que hacerla aparte?
 // Color como el lineamiento: bachillerato («Año») va de beige; parvularia, camisa celeste.
+// v3.99 (Javier, 19-dic): la lista trae el grado de ESTE año y el uniforme es del que sigue:
+// parvularia 6 sube a primer grado (camisa blanca, azul) y noveno sube a bachillerato (beige).
 function espqCod(prenda, grado) {
-  const g = String(grado || ''), bach = /año/i.test(g), parv = /parv/i.test(g);
+  const g = String(grado || ''), bach = /año|noveno|\b9/i.test(g), parv = /parv/i.test(g) && !/6/.test(g);
   if (prenda === 'CAMISAS') return parv ? 'CC' : 'C';
   if (prenda === 'PANTALONES') return bach ? 'PB' : 'P';
   if (prenda === 'FALDAS') return bach ? 'FB' : parv ? 'FCE' : 'F';
@@ -396,7 +398,7 @@ function espqDialogo(id) {
           ${espqSePuede(r) ? `<button type="button" class="btn btn-ghost dlg-app-btn" data-a="imprimir" ${pu.ok && !ocupado ? '' : 'disabled'}>${hay ? 'Guardar e imprimir etiqueta' : r.etiqueta_impresa_en ? 'Imprimir otra vez' : 'Imprimir etiqueta'}</button>` : ''}
         </div>
         ${pu.ok ? '' : `<div class="etq-ct-pie">${etqEsc(pu.motivo)}</div>`}
-        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : ''}
+        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : '<div class="etq-ct-pie">Sin hoja guardada: la foto de sus medidas no está en la app.</div>'}
         <button type="button" class="espq-corregir" data-a="corregir">Corregir talla o medidas</button>
       </div>`;
   };

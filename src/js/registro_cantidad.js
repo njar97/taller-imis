@@ -164,6 +164,7 @@ function regCantAplicarAtajos() {
     if (r) {
       regCant.escuelaSel = r.escuela_id;
       regCant.abiertos.add(r.id);
+      regCant.fichaAb = 'especiales';
       regCant.enfocar = r.id;
       return;
     }
@@ -172,7 +173,7 @@ function regCantAplicarAtajos() {
     regCant.escuelaSel = hEsc;
     return;
   }
-  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'documentos' && rcEs2026()) || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
     regCant.sub = hVista;
     regCant.escuelaSel = null;
     return;
@@ -401,32 +402,33 @@ function rcContratosHtml() {
     if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
   }
   const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
-  const sub = ['orden', 'tela', 'pago', 'especiales'].includes(regCant.sub) ? regCant.sub : 'orden';
+  // v3.99 (Javier, 19-dic: «reorganiza contratos, veo muchas cosas esparcidas»): solo dos vistas, las escuelas
+  // y la tela de la lista. Lo de cada escuela (pedido, hojas, tela, especiales) va adentro de ella.
+  // 'especiales' sigue existiendo para «Corregir talla» y el buscador, pero no es una pestaña.
+  const sub = ['tela', 'especiales'].includes(regCant.sub) ? regCant.sub : 'orden';
   const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
   const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
   const codigos = contratos.map(c => c.codigo).filter(Boolean);
   const emp = (provs.find(p => p.id === sel) || {}).emp || '';
-  const cuerpo = sub === 'tela' ? rcTelaHtml(porEsc)
-    : sub === 'pago' ? '<div class="card rc-card"><div class="rc-sub">Aquí van a ir los cobros de este contrato.</div></div>'
-    // Tallas especiales (4-dic): los alumnos con medida propia, de los 3 proveedores
-    // (el filtro «Empresa» de la lista los separa). Javier, 4-dic: «a la mano».
-    : sub === 'especiales' ? rcEspeciales2026Html(emp)
-    : rcOrdenHtml(porEsc);
+  if (sub === 'especiales') {
+    return `
+    <button class="btn btn-ghost rc-volver" onclick="rcSub('orden')">← Contratos</button>
+    <div class="rc-con-cab"><h2>Tallas especiales</h2></div>
+    <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
+    ${rcEspeciales2026Html(emp)}`;
+  }
   return `
     <div class="rc-con-cab">
       <h2>Contratos</h2>
       <button class="btn btn-sm btn-ghost" onclick="regCantRefrescar()" title="Volver a cargar" aria-label="Volver a cargar"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
     </div>
     <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
-    ${sub === 'especiales' ? '' : `<div class="card rc-card">
-      <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
-      <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
-    </div>`}
-    <div class="rc-tabs rc-tabs-4" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.filter(r => r.empresa === emp).length})`)}</div>
-    ${cuerpo}`;
+    <div class="rc-sub rc-con-dato">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'} · <b>${rcNum(piezas)}</b> piezas</div>
+    <div class="rc-tabs rc-tabs-2" role="group" aria-label="Qué ver del contrato">${tab('orden', 'escuela', `Escuelas (${porEsc.size})`)}${tab('tela', 'capas', 'Tela')}</div>
+    ${sub === 'tela' ? rcTelaHtml(porEsc) : rcOrdenHtml(porEsc, emp)}`;
 }
 // Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
-function rcOrdenHtml(porEsc) {
+function rcOrdenHtml(porEsc, emp) {
   const lista = [...porEsc.entries()].map(([id, n]) => ({ id, n, e: regCant.escuelas.get(id) || { id } }))
     .sort((a, b) => (b.n - a.n) || regCantNombreEscuela(a.id).localeCompare(regCantNombreEscuela(b.id), 'es'));
   if (!lista.length) return '<div class="alert alert-info">Este proveedor no tiene orden de pedido en la temporada.</div>';
@@ -436,7 +438,7 @@ function rcOrdenHtml(porEsc) {
           <span class="rc-esc-nom"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-escuela"/></svg> ${rcEsc(regCantNombreEscuela(o.id))}</span>
           <span class="rc-pct" style="color:var(--tinta,#1F2733)">${rcNum(o.n)}<small>piezas</small></span>
         </span>
-        ${o.e.codigo_cde ? `<span class="rc-sub">CDE ${rcEsc(o.e.codigo_cde)}</span>` : ''}
+        <span class="rc-sub">${[o.e.codigo_cde ? 'CDE ' + rcEsc(o.e.codigo_cde) : '', (n => n ? `${n} ${n === 1 ? 'talla especial' : 'tallas especiales'}` : '')(regCant.esp.filter(r => r.escuela_id === o.id && r.empresa === emp && r.estado !== 'excluido').length)].filter(Boolean).join(' · ')}</span>
       </button>`).join('');
 }
 // Tela que dio el MINED a las escuelas de este proveedor: por color y por escuela.
@@ -521,9 +523,45 @@ function rcCuentaTelaHtml() {
 
 function regCantAbrirEscuela(id) {
   if (!regCant.escuelaSel) regCant.scrollLista = window.scrollY || 0;
+  regCant.fichaAb = null;
   regCant.escuelaSel = id;
   renderRegistroCantidad();
   window.scrollTo(0, 0);
+}
+
+// 2026 · Lo de una escuela, en apartados: se abre uno a la vez. Las hojas se piden recién al abrir el suyo.
+function rcSeccion(k) {
+  regCant.fichaAb = regCant.fichaAb === k ? null : k;
+  renderRegistroCantidad();
+}
+function rcSeccionesHtml(o) {
+  const rollos = (regCant.tela || []).filter(x => x.escuela_id === o.id);
+  const suma = c => rollos.reduce((t, x) => t + (Number(x[c]) || 0), 0);
+  const esp = o.esp.filter(r => r.estado !== 'excluido').length;
+  const ab = regCant.fichaAb;
+  const sec = (k, ic, tit, dato, cuerpo) => `
+      <div class="card rc-sec${ab === k ? ' abierta' : ''}" id="rc-sec-${k}">
+        <button type="button" class="rc-sec-cab" aria-expanded="${ab === k}" onclick="rcSeccion('${k}')">
+          <span><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${tit}</span><small>${dato}</small></button>
+        ${ab === k ? `<div class="rc-sec-cuerpo">${cuerpo()}</div>` : ''}
+      </div>`;
+  return sec('orden', 'lista', 'Orden de pedido', `${rcNum(o.sol)} piezas`, () => regCantPedidoHtml(o)) +
+    sec('hojas', 'carpeta', 'Hojas escaneadas', 'orden, contrato y actas', () => docEnContratosHtml([o.id], true)) +
+    sec('tela', 'capas', 'Tela', rollos.length ? `${rcNum(Math.round(suma('yardas')))} yardas` : 'sin tela entregada', () => rcTelaEscHtml(rollos)) +
+    sec('especiales', 'regla', 'Tallas especiales', esp ? `${esp} ${esp === 1 ? 'alumno' : 'alumnos'}` : 'ninguna', () => regCantEspFichaHtml(o));
+}
+// Tela de una escuela: por color, lo entregado, lo gastado y lo que queda.
+function rcTelaEscHtml(rollos) {
+  if (!rollos.length) return '<div class="rc-sub" style="padding:4px 2px">Esta escuela no tiene tela entregada.</div>';
+  const base = typeof TELA_COLORES !== 'undefined' ? TELA_COLORES : [], m = new Map();
+  for (const x of rollos) {
+    const k = String(x.color || '').toUpperCase(), c = m.get(k) || { n: 0, ent: 0, queda: 0 };
+    c.n++; c.ent += Number(x.yardas) || 0; c.queda += Number(x.yardas_disponibles) || 0; m.set(k, c);
+  }
+  const yd = n => rcNum(Math.round(n)), ks = base.map(b => b[0]).filter(k => m.has(k)).concat([...m.keys()].filter(k => !base.some(b => b[0] === k)));
+  return `<table class="rc-tabla"><thead><tr><th>Color</th><th>Rollos</th><th>Entregada</th><th>Gastada</th><th>Queda</th></tr></thead>
+    <tbody>${ks.map(k => { const c = m.get(k), b = base.find(x => x[0] === k); return `<tr><td>${rcEsc(b ? b[1] : k)}</td><td>${c.n}</td><td>${yd(c.ent)}</td><td>${yd(c.ent - c.queda)}</td><td><b>${yd(c.queda)}</b></td></tr>`; }).join('')}</tbody></table>
+    <div class="rc-sub" style="margin-top:6px">En yardas.</div>`;
 }
 
 function regCantCerrarEscuela() {
@@ -572,8 +610,7 @@ function regCantFichaHtml(escId) {
         </div>` : ''}
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
-      ${regCantPedidoHtml(o)}
-      ${regCantEspFichaHtml(o)}
+      ${rcEs2026() ? rcSeccionesHtml(o) : regCantPedidoHtml(o) + regCantEspFichaHtml(o)}
     </div>`;
 }
 
