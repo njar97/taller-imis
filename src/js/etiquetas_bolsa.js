@@ -220,12 +220,11 @@ async function etqCargarRevisar() {
     '?revisar=eq.true&deshecho=eq.false&order=creado_en.desc&limit=200').catch(() => []);
 }
 // v3.74 · Hasta qué bolsa se puede imprimir: el pedido, o el tope por tela si lo hay.
-function etqEsAdmin() { return (typeof auditCache !== 'undefined' && auditCache.rolDelUser) === 'admin'; }
-function etqLim(f) { return f.tope_bolsas != null && !(etq.pasarTope && etqEsAdmin()) ? Math.min(f.bolsas, f.tope_bolsas) : f.bolsas; }
+// v3.94 (Javier, 19-dic): el tope ya no frena: avisa, lleva a lo que toca antes y deja seguir.
+function etqLim(f) { return f.tope_bolsas != null ? Math.min(f.bolsas, f.tope_bolsas) : f.bolsas; }
 function etqEnTope(f) { return f.tope_bolsas != null && f.tope_bolsas < f.bolsas; }
 // v3.77 · Orden de las listas (JAV → AME → IMIS): la lista anterior a la que
 // todavía le faltan bolsas de esta misma talla (hasta su tope por tela), o null.
-// La base frena igual; aquí se avisa antes y se lleva a la lista que toca.
 function etqListaAntes(f) {
   const ord = id => etqOrdenEmp((etq.provs.find(p => p.id === id) || {}).codigo);
   const mio = ord(f.proveedor_id);
@@ -240,17 +239,25 @@ function etqListaAntes(f) {
   }
   return antes;
 }
-function etqIrALista(id) {
-  const clave = etq.sel;
+// v3.94 · Aviso si la tanda de n bolsas no es lo que toca ahora: hay una lista
+// antes, o se pasa del tope. Dice qué toca (fila) y nunca impide seguir.
+function etqAvisoOrden(f, n) {
+  const nom = g => ETQ_EMPRESA[(etq.provs.find(p => p.id === g.proveedor_id) || {}).codigo] || '';
+  const antes = etqListaAntes(f);
+  if (antes) return { fila: antes.fila, titulo: `Primero ${antes.nombre}`, boton: `Ir a ${antes.nombre}`,
+    texto: `A ${antes.nombre} le faltan ${etqNum(antes.faltan)} bolsas de ${f.prenda} ${f.color} ${f.talla}; esta lista va después.` };
+  if (!etqEnTope(f) || f.ultimo + n <= f.tope_bolsas) return null;
+  const falta = g => g.activo && g.ultimo < etqLim(g) && !etqListaAntes(g);
+  const fila = etq.cuenta.find(g => g.proveedor_id !== f.proveedor_id && etqClave(g) === etqClave(f) && falta(g))
+    || etq.cuenta.find(g => g.proveedor_id === f.proveedor_id && g !== f && falta(g)) || null;
+  return { fila, titulo: 'Pasa del tope', boton: fila ? `Ir a ${nom(fila)} · ${fila.prenda} ${fila.talla}` : '',
+    texto: `El tope de esta talla es ${etqNum(f.tope_bolsas)} bolsas y van ${etqNum(f.ultimo)}.` +
+      (fila ? ` Lo que toca ahora es ${nom(fila)}: ${fila.prenda} ${fila.color} ${fila.talla}, le faltan ${etqNum(etqLim(fila) - fila.ultimo)}.` : '') };
+}
+function etqIrALista(id, clave = etq.sel) {
   etq.emp = id; etq.verEsp = false; etq.busca = ''; etq.tipo = null; etq.abierta = null;
   try { localStorage.setItem('etq-empresa', id); } catch (_) { /* nada */ }
   etqAbrir(clave);
-}
-async function etqPasarTope() {
-  const f = etqFila();
-  if (!f || !etqEsAdmin()) { showToast('Solo Javier puede pasar el tope', 'warn'); return; }
-  if (!(await confirmar(`¿Pasar el tope de ${f.prenda} ${f.color} ${f.talla}? El tope es ${etqNum(f.tope_bolsas)} bolsas porque la tela no da para más. Queda anotado con tu nombre.`))) return;
-  etq.pasarTope = true; etq.n = null; etqRender();
 }
 
 async function etqCargarHistorial() {
@@ -810,22 +817,18 @@ function etqTallaHtml(f) {
   const lim = etqLim(f), conTope = etqEnTope(f);
   const faltan = Math.max(lim - f.ultimo, 0), pct = f.bolsas ? f.ultimo * 100 / f.bolsas : 0;
   const sinCodigo = !p || !p.codigo_mined, impar = f.piezas % 2 === 1;
-  const tope = Math.min(faltan, 500);
-  if (etq.n == null || etq.n > tope || etq.n < 1) etq.n = Math.min(tope, 50);
-  const rapidas = [10, 25, 50, 100].filter(n => n < tope);
+  const quedan = Math.max(f.bolsas - f.ultimo, 0);
+  const tope = Math.min(quedan, 500), todas = Math.min(faltan > 0 ? faltan : quedan, 500);
+  if (etq.n == null || etq.n > tope || etq.n < 1) etq.n = Math.min(todas, 50);
+  const rapidas = [10, 25, 50, 100].filter(n => n < todas);
 
-  const noSeHacen = f.bolsas - f.tope_bolsas;
   const topeHtml = !conTope ? '' : `<div class="etq-tope${f.ultimo >= f.tope_bolsas ? ' lleno' : ''}">
-      <strong>Tope por tela: ${etqNum(f.tope_bolsas)} bolsas</strong> (${etqNum(f.tope_prendas)} prendas) · van <strong>${etqNum(f.ultimo)}</strong>${f.ultimo < f.tope_bolsas ? ` · faltan ${etqNum(f.tope_bolsas - f.ultimo)} para el tope` : ''}
-      ${etq.pasarTope && etqEsAdmin() ? '<br>Tope pasado por Javier en esta tanda.' : ''}</div>`;
-  const antes = faltan > 0 ? etqListaAntes(f) : null;
-  const imprimir = antes
-    ? `<div class="etq-tope lleno"><strong>Primero ${etqEsc(antes.nombre)}.</strong> A esa lista le faltan ${etqNum(antes.faltan)} bolsas de esta talla; esta lista va después.
-        <br><button type="button" class="btn btn-primary btn-sm" onclick="etqIrALista('${antes.fila.proveedor_id}')">Ir a ${etqEsc(antes.nombre)}</button></div>`
-    : faltan <= 0 && conTope && f.ultimo < f.bolsas
-    ? `<div class="etq-tope lleno"><strong>Hasta aquí llega.</strong> Las ${etqNum(noSeHacen)} bolsas que faltan del pedido no se hacen por falta de tela.
-        ${etqEsAdmin() ? '<br><button type="button" class="btn btn-ghost btn-sm" onclick="etqPasarTope()">Pasar el tope (solo Javier)</button>' : '<br>Solo Javier puede pasar el tope.'}</div>`
-    : faltan <= 0
+      <strong>Tope: ${etqNum(f.tope_bolsas)} bolsas</strong> (${etqNum(f.tope_prendas)} prendas) · van <strong>${etqNum(f.ultimo)}</strong>${f.ultimo < f.tope_bolsas ? ` · faltan ${etqNum(f.tope_bolsas - f.ultimo)} para el tope` : f.ultimo > f.tope_bolsas ? ` · <strong>${etqNum(f.ultimo - f.tope_bolsas)} por encima del tope</strong>` : ''}</div>`;
+  const av = quedan > 0 ? etqAvisoOrden(f, 1) : null;
+  const avisoHtml = !av ? '' : `<div class="etq-tope lleno"><strong>${etqEsc(av.titulo)}.</strong> ${etqEsc(av.texto)}
+        ${av.fila ? `<br><button type="button" class="btn btn-primary btn-sm" onclick="etqIrALista('${av.fila.proveedor_id}','${etqEsc(etqClave(av.fila))}')">${etqEsc(av.boton)}</button>` : ''}
+        <br>Si igual vas a empacar esta, imprimí abajo: queda anotado el aviso.</div>`;
+  const imprimir = quedan <= 0
     ? '<div class="etq-ok">✔ Ya están todas las etiquetas de este pedido.</div>'
     : !etqPuedeMandar() ? etqSinImpresoraHtml()
     : sinCodigo ? '<div class="alert alert-error">Falta el código de proveedor: se pone en la pantalla anterior.</div>'
@@ -835,7 +838,7 @@ function etqTallaHtml(f) {
       <input type="number" id="etq-n" min="1" max="${tope}" value="${etq.n}" inputmode="numeric" aria-label="Cuántas etiquetas" oninput="etqEscribirN(this.value)">
       <button type="button" class="etq-mm" onclick="etqCambiarN(1)" aria-label="Una más">+</button>
       ${rapidas.map(n => `<button type="button" class="etq-chip" data-n="${n}" onclick="etqFijarN(${n})">${n}</button>`).join('')}
-      <button type="button" class="etq-chip" data-n="${tope}" onclick="etqFijarN(${tope})">Todas</button>
+      <button type="button" class="etq-chip" data-n="${todas}" onclick="etqFijarN(${todas})">${faltan > 0 && etqEnTope(f) ? 'Hasta el tope' : 'Todas'}</button>
     </div>
     <button type="button" class="etq-btn-imprimir" id="etq-btn-imprimir" onclick="etqImprimirSiguientes()">
       ${etqIco('imprimir')}<strong id="etq-btn-tit"></strong><small id="etq-btn-sub"></small>
@@ -858,7 +861,7 @@ function etqTallaHtml(f) {
     ${etqConteosHtml()}
     <div id="etq-vista" class="etq-vista" aria-label="Así sale la etiqueta que sigue"></div>
     <div id="etq-foco" class="etq-foco-caja"></div>
-    ${etq.recien || etq.reponer ? '' : imprimir}
+    ${etq.recien || etq.reponer ? '' : avisoHtml + imprimir}
     ${etq.recien ? '' : (etq.reponer ? etqReponerHtml(f) : `
     <div class="etq-enlaces">
       ${puedeReponer ? `<button type="button" class="etq-necesita-impresora" onclick="etqReponerAbrir()">${etqIco('recargar')} Reponer una</button>` : ''}
@@ -1199,7 +1202,7 @@ function etqHistFilaHtml(h, f) {
     : `<small class="etq-or-chip"><button type="button" onclick="etqSinEmpacar('${h.id}', true)">No se usaron (sin empacar)</button></small>`;
   return `
     <div class="etq-hist${h.anulada ? ' anulada' : ''}">
-      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota ? ' · ' + etqEsc(h.nota) : ''}</small>${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}${sinEmp}</div>
+      <div><strong>${que}</strong>${h.anulada ? ' · anulada' : ''}${!h.anulada && Number(h.sin_entrada) > 0 ? ` <span class="etq-sin-ent" title="Se imprimió sin que bodega tuviera esas piezas: revisar la entrada a bodega">⚠ ${etqNum(h.sin_entrada)} sin entrada a bodega</span>` : ''}<small>${etqEsc(fecha)} · ${etqEsc(String(h.usuario || '').split('@')[0])}${h.nota && !h.paso_tope ? ' · ' + etqEsc(h.nota) : ''}</small>${h.paso_tope && !h.anulada ? `<small class="etq-sin-ent" style="white-space:normal">⚠ ${etqEsc(h.nota || 'Pasó el tope')}</small>` : ''}${origen ? `<small class="etq-or-chip${h.origen_estimado || h.de_viejas == null ? ' est' : ''}">${etqEsc(origen)} <button type="button" onclick="etqOrigenCambiar('${h.id}')">Cambiar</button></small>` : ''}${sinEmp}</div>
       ${esUltima && !etq.recien ? `<span class="etq-hist-bot"><button type="button" class="btn btn-ghost btn-sm" onclick="etqCorregirDesdeHistorial('${h.id}')">No salió bien</button> <button type="button" class="btn btn-ghost btn-sm" onclick="etqMeEquivoque('${h.id}')">Me equivoqué de prenda o color</button></span>` : ''}
     </div>`;
 }
@@ -1265,7 +1268,7 @@ function etqElegirEmpresa(id) {
 }
 
 async function etqAbrir(clave) {
-  etq.sel = clave; etq.hist = []; etq.reponer = null; etq.n = null; etq.verHist = false; etq.pasarTope = false;
+  etq.sel = clave; etq.hist = []; etq.reponer = null; etq.n = null; etq.verHist = false;
   etqRender();
   window.scrollTo(0, 0);
   try { await etqCargarHistorial(); etqRender(); }
@@ -1273,13 +1276,13 @@ async function etqAbrir(clave) {
 }
 function etqVerHist() { etq.verHist = !etq.verHist; etqRender(); }
 function etqCerrar() {
-  etq.sel = null; etq.hist = []; etq.reponer = null; etq.n = null; etq.pasarTope = false;
+  etq.sel = null; etq.hist = []; etq.reponer = null; etq.n = null;
   etqRender();
   window.scrollTo(0, 0);
 }
 
 // Cantidad a imprimir: botones − / +, cantidades rápidas o escrita.
-function etqTope() { const f = etqFila(); return f ? Math.min(Math.max(etqLim(f) - f.ultimo, 0), 500) : 0; }
+function etqTope() { const f = etqFila(); return f ? Math.min(Math.max(f.bolsas - f.ultimo, 0), 500) : 0; }
 function etqFijarN(n) {
   const tope = etqTope();
   etq.n = Math.max(1, Math.min(tope, Math.round(Number(n) || 1)));
@@ -1318,10 +1321,17 @@ async function etqImprimirSiguientes() {
   if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
   if (!n) { showToast('Poné cuántas etiquetas', 'warn'); return; }
   if (etq.recien) { showToast('Primero decí si la tanda anterior salió bien', 'warn'); return; }
-  const antes = etqListaAntes(f);
-  if (antes) { showToast(`Primero ${antes.nombre}: le faltan ${etqNum(antes.faltan)} bolsas de esta talla`, 'warn', 8000); return; }
   // Si bodega no tiene para lo que se va a imprimir: aviso, no bloqueo.
   if (etq.avisando) return;
+  // v3.94: no es lo que toca (otra lista va antes, o pasa del tope): avisa y deja seguir.
+  const av = etqAvisoOrden(f, n);
+  if (av) {
+    etq.avisando = true;
+    let igual = false;
+    try { igual = await dialogoApp({ tipo: 'confirmar', titulo: `⚠ ${av.titulo}`, clase: 'dlg-app-aviso', foco: 'no',
+      mensaje: `${av.texto} Si seguís, queda anotado con tu nombre.`, si: 'Empacar igual', no: av.fila ? av.boton : 'No imprimir' }); } finally { etq.avisando = false; }
+    if (!igual) { if (av.fila) etqIrALista(av.fila.proveedor_id, etqClave(av.fila)); return; }
+  }
   // v3.81 (17-dic): confirmar prenda y color antes de imprimir (se imprimió azul en vez de beige).
   const nPrendas = etqPrendasTanda(f, f.ultimo + 1, f.ultimo + n);
   etq.avisando = true;
@@ -1359,10 +1369,9 @@ async function etqImprimirSiguientes() {
       p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id,
       p_prenda: f.prenda, p_color: f.color, p_talla: f.talla, p_n: n,
       ...(conteo ? { p_contadas: conteo.contadas, p_origen: conteo.origen, p_de_donde: conteo.de_donde || null } : {}),
-      ...(etq.pasarTope && etqEsAdmin() ? { p_pasar_tope: true } : {}),
+      ...(av ? { p_pasar_tope: true } : {}),
       ...(deViejas != null ? { p_de_viejas: deViejas } : {}),
     });
-    etq.pasarTope = false;
     if (Number(r.entran) > 0) showToast(`Anotadas ${etqNum(r.entran)} en bodega con tu nombre (apartado viejo ${etqNum(r.del_apartado)} · encontradas ${etqNum(r.encontradas)}).${r.revisar ? ' Javier lo revisa.' : ''}`, r.revisar ? 'warn' : 'success', 9000);
     if (Number(r.entran_plancha) > 0) showToast(`Entraron ${etqNum(r.entran_plancha)} de plancha a bodega con tu nombre.${Number(r.sin_entrada) > 0 ? ` Faltan ${etqNum(r.sin_entrada)}: Javier lo revisa.` : ''}`, Number(r.sin_entrada) > 0 ? 'warn' : 'success', 9000);
     else if (!(Number(r.entran) > 0) && Number(r.sin_entrada) > 0) showToast(`Tanda marcada: ${etqNum(r.sin_entrada)} sin entrada a bodega. Falta anotarla con el cuaderno de plancha o el bulto.`, 'warn', 8000);
