@@ -290,7 +290,11 @@ function etqRender() {
   const cont = document.getElementById('etq-contenido');
   if (!cont) return;
   const f = etqFila();
+  // Que el repintado no saque el cursor del buscador de tallas especiales.
+  const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
   cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  const bus = foco != null && document.getElementById('espq-busca');
+  if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
