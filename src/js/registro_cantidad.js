@@ -72,6 +72,7 @@ function rcNum(n) {
 // ── Carga ─────────────────────────────────────────────────────────────
 
 async function initRegistroCantidad(tempId) {
+  const _busca = window._espBusca; window._espBusca = null;
   const cont = document.getElementById('registro-cant-contenido');
   if (!cont) return;
   if (regCant.temporadaId !== tempId) {

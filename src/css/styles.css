@@ -1298,3 +1298,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-salidas summary { cursor:pointer; padding:6px 0; color:#2B3A4A; }
 .espq-salidas table { width:100%; border-collapse:collapse; }
 .espq-salidas th, .espq-salidas td { text-align:left; padding:4px 6px; border-bottom:1px solid #EEE; }
+
+/* v3.93: la bolsa de talla especial se llena por prenda (0 · 1 · 2) */
+.espq-bolsa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.espq-bolsa small { width: 100%; font-weight: 700; color: #2B3A4A; font-size: 13px; }
+.espq-bolsa button { flex: 1; min-height: 46px; border: 2px solid #C9D3DE; background: #fff; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; color: #445; cursor: pointer; }
+.espq-bolsa button.sel { border-color: #B45309; background: #FFEDD5; color: #7C2D12; }
+.espq-bolsa button.todo.sel { border-color: #0B7A3B; background: #0B7A3B; color: #fff; }
+.espq-bolsa button:disabled { opacity: .55; }
+.espq-prenda.lista em { color: #0B7A3B; }
+.espq-al small.espq-falta-txt { color: #B45309; font-weight: 700; }
+.espq-al .espq-est-medias { color: #B45309; }
+.espq-bolsas .ok { color: #0B7A3B; } .espq-bolsas .falta { color: #B45309; }
+.espq-pend summary { color: #B45309; font-weight: 700; }
+.espq-corregir { display: block; width: 100%; margin-top: 10px; min-height: 40px; border: 0; background: none; color: var(--azul); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
