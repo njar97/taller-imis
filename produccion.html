@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-19 14:31 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-19 17:20 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -544,7 +544,11 @@
 /* Contratos 2026: 4 pestañas parejas, en 2 filas en el celular y 1 fila en pantalla ancha */
 .rc-tabs.rc-tabs-4 { display: grid; grid-template-columns: 1fr 1fr; }
 .rc-tabs.rc-tabs-4 .btn { justify-content: center; min-width: 0; }
-@media (min-width: 640px) { .rc-tabs.rc-tabs-4 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 639px) { .rc-tabs.rc-tabs-4 .btn:last-child { grid-column: 1 / -1; } }
+.rc-doc summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rc-doc summary small { color: #667; font-weight: 400; }
+.rc-doc .doc-grupo { padding: 8px 0; }
+@media (min-width: 640px) { .rc-tabs.rc-tabs-4 { grid-template-columns: repeat(5, 1fr); } }
 .rc-grupo-nom { overflow-wrap: anywhere; }
 .rc-card { padding: 12px; margin-bottom: 10px; }
 .rc-card-tabla { padding: 0; overflow: hidden; margin-bottom: 10px; }
@@ -1497,9 +1501,8 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <!-- 2026 (v3.70): empacar = etiquetas de bolsa; las escuelas solo en Contratos.
            Lo de antes (.oculto-2026) vuelve con Ajustes → «Mostrar lo de temporadas anteriores». -->
       <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa y hojas de caja</small></span></button>
-      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Contratos</strong><small class="solo-asistencia">Orden de pedido, tela y pago</small></span></button>
-      <button type="button" class="menumas-btn solo-2026" onclick="contratosIr('especiales')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-regla"/></svg></span><span><strong>Tallas especiales</strong><small class="solo-asistencia">Alumnos con medida propia: nombre, talla y medidas</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('documentos')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span><span><strong>Documentos</strong><small class="solo-asistencia">Órdenes de pedido, contratos y actas escaneadas</small></span></button>
+      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Contratos</strong><small class="solo-asistencia">Orden de pedido, tela, pago y hojas escaneadas</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('documentos')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span><span><strong>Documentos</strong><small class="solo-asistencia">Órdenes de pedido, contratos y actas escaneadas</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('empaque')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-caja"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Apartar lo de cada escuela</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Etiquetas de bolsa</strong><small class="solo-asistencia">Imprimir las que faltan y reponer una</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Registro</strong><small class="solo-asistencia">Escuelas, pedido y tallas especiales</small></span></button>
@@ -1507,7 +1510,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 19-dic · 2:31 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 19-dic · 5:20 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -9325,7 +9328,7 @@ let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporada
 // temporadas anteriores» (core.js · tiOcultar2026).
 const HERRAMIENTAS = [
   { icono:'📁', nombre:'Documentos escaneados por escuela', kw:'documentos escaneados orden pedido contrato acta recepcion constancia retiro lista empaque tela foto papel escuela',
-    ir: () => _herrTab('documentos') },
+    ir: () => { if (typeof dashEs2026 === 'function' && dashEs2026()) contratosIr('documentos'); else _herrTab('documentos'); } },
   { icono:'📑', nombre:'Contratos: orden de pedido, tela y pago', kw:'contrato contratos orden pedido escuelas piezas tela yardas pago cobro proveedor', solo2026:true,
     ir: () => { window._regHintVista = 'orden'; _herrTab('registro'); } },
   { icono:'📊', nombre:'Tallas por proveedor (Inicio)', kw:'tallas proveedor pedido empacadas empacado faltan america imis javier nelson', solo2026:true,
@@ -17027,7 +17030,7 @@ function regCantAplicarAtajos() {
     regCant.escuelaSel = hEsc;
     return;
   }
-  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
+  if (hVista === 'orden' || hVista === 'tela' || hVista === 'pago' || (hVista === 'documentos' && rcEs2026()) || (hVista === 'especiales' && rcEs2026())) {   // 2026 · Contratos
     regCant.sub = hVista;
     regCant.escuelaSel = null;
     return;
@@ -17256,7 +17259,7 @@ function rcContratosHtml() {
     if (ids.has(p.contrato_id)) porEsc.set(p.escuela_id, (porEsc.get(p.escuela_id) || 0) + (Number(p.cantidad_solicitada) || 0));
   }
   const piezas = [...porEsc.values()].reduce((s, n) => s + n, 0);
-  const sub = ['orden', 'tela', 'pago', 'especiales'].includes(regCant.sub) ? regCant.sub : 'orden';
+  const sub = ['orden', 'tela', 'pago', 'especiales', 'documentos'].includes(regCant.sub) ? regCant.sub : 'orden';
   const chips = provs.map(p => `<button type="button" class="tp-chip${p.id === sel ? ' sel' : ''}" aria-pressed="${p.id === sel}" onclick="rcElegirProv('${p.id}')">${rcEsc(RC_PROV_NOMBRE[p.emp] || p.emp || 'Proveedor')}</button>`).join('');
   const tab = (v, ic, txt) => `<button type="button" class="btn btn-sm ${sub === v ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${sub === v}" onclick="rcSub('${v}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-${ic}"/></svg> ${txt}</button>`;
   const codigos = contratos.map(c => c.codigo).filter(Boolean);
@@ -17266,6 +17269,7 @@ function rcContratosHtml() {
     // Tallas especiales (4-dic): los alumnos con medida propia, de los 3 proveedores
     // (el filtro «Empresa» de la lista los separa). Javier, 4-dic: «a la mano».
     : sub === 'especiales' ? rcEspeciales2026Html(emp)
+    : sub === 'documentos' ? docEnContratosHtml([...porEsc.keys()])
     : rcOrdenHtml(porEsc);
   return `
     <div class="rc-con-cab">
@@ -17277,7 +17281,7 @@ function rcContratosHtml() {
       <div class="rc-resumen-tit">${codigos.length ? 'Contrato ' + codigos.map(rcEsc).join(', ') : 'Sin código de contrato'}</div>
       <div class="rc-sub"><b>${rcNum(piezas)}</b> piezas · ${porEsc.size} ${porEsc.size === 1 ? 'escuela' : 'escuelas'}</div>
     </div>`}
-    <div class="rc-tabs rc-tabs-4" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.filter(r => r.empresa === emp).length})`)}</div>
+    <div class="rc-tabs rc-tabs-4" role="group" aria-label="Qué ver del contrato">${tab('orden', 'lista', 'Orden de pedido')}${tab('tela', 'capas', 'Tela')}${tab('pago', 'moneda', 'Pago')}${tab('especiales', 'regla', `Especiales (${regCant.esp.filter(r => r.empresa === emp).length})`)}${tab('documentos', 'carpeta', 'Documentos')}</div>
     ${cuerpo}`;
 }
 // Orden de pedido: las escuelas del contrato, de la que más piezas pide a la que menos.
@@ -17381,6 +17385,13 @@ function regCantAbrirEscuela(id) {
   window.scrollTo(0, 0);
 }
 
+// Las hojas se piden recién al abrir el apartado.
+function rcDocAbrir(det) {
+  if (det.open === !!regCant.docAbierto) return;
+  regCant.docAbierto = det.open;
+  renderRegistroCantidad();
+}
+
 function regCantCerrarEscuela() {
   regCant.escuelaSel = null;
   regCant.nuevoPara = null;
@@ -17427,6 +17438,7 @@ function regCantFichaHtml(escId) {
         </div>` : ''}
         ${acciones ? `<div class="rc-acciones">${acciones}</div>` : ''}
       </div>
+      ${rcEs2026() ? `<details class="card rc-card rc-doc" ${regCant.docAbierto ? 'open' : ''} ontoggle="rcDocAbrir(this)"><summary class="rc-card-cab rc-card-cab-plano"><span><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-carpeta"/></svg> Hojas escaneadas</span><small>orden, contrato y actas</small></summary>${regCant.docAbierto ? docEnContratosHtml([escId], true) : ''}</details>` : ''}
       ${regCantPedidoHtml(o)}
       ${regCantEspFichaHtml(o)}
     </div>`;
@@ -30757,7 +30769,7 @@ function espqDialogo(id) {
           ${espqSePuede(r) ? `<button type="button" class="btn btn-ghost dlg-app-btn" data-a="imprimir" ${pu.ok && !ocupado ? '' : 'disabled'}>${hay ? 'Guardar e imprimir etiqueta' : r.etiqueta_impresa_en ? 'Imprimir otra vez' : 'Imprimir etiqueta'}</button>` : ''}
         </div>
         ${pu.ok ? '' : `<div class="etq-ct-pie">${etqEsc(pu.motivo)}</div>`}
-        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : ''}
+        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : '<div class="etq-ct-pie">Sin hoja guardada: la foto de sus medidas no está en la app.</div>'}
         <button type="button" class="espq-corregir" data-a="corregir">Corregir talla o medidas</button>
       </div>`;
   };
@@ -31007,20 +31019,33 @@ async function docFirmar(rutas) {
   return r;
 }
 
+// v3.99 (Javier, 19-dic: «eso también podría ir en el contrato»): la misma carga
+// sirve a Contratos › Documentos y a la ficha de cada escuela.
+function docListos() { return docEstado.firmadoEn > 0 && Date.now() - docEstado.firmadoEn < 50 * 60000; }
+let _docCarga = null;
+function docCargar() {
+  if (docListos()) return Promise.resolve();
+  if (!_docCarga) _docCarga = _docCargarYa().finally(() => { _docCarga = null; });
+  return _docCarga;
+}
+async function _docCargarYa() {
+  const docs = await supaFetch('documento_escuela', 'GET', null, '?select=escuela_id,tipo,pagina,archivo&order=tipo,pagina');
+  const ids = [...new Set(docs.map(d => d.escuela_id))];
+  const [escuelas, urls] = ids.length ? await Promise.all([
+    supaFetch('escuela', 'GET', null, `?id=in.(${ids.join(',')})&select=id,nombre,codigo_cde&order=nombre`),
+    docFirmar(docs.map(d => d.archivo)),
+  ]) : [[], {}];
+  Object.assign(docEstado, { docs, escuelas, urls, firmadoEn: Date.now() });
+}
+
 async function initDocumentos() {
   const cont = document.getElementById('doc-contenido');
   if (!cont) return;
   // Los enlaces vencen en una hora: se renuevan a los 50 minutos.
-  if (docEstado.docs.length && Date.now() - docEstado.firmadoEn < 50 * 60000) { docPintar(); return; }
+  if (docListos()) { docPintar(); return; }
   cont.innerHTML = '<div class="text-muted" style="padding:20px;text-align:center">Cargando...</div>';
   try {
-    const docs = await supaFetch('documento_escuela', 'GET', null, '?select=escuela_id,tipo,pagina,archivo&order=tipo,pagina');
-    const ids = [...new Set(docs.map(d => d.escuela_id))];
-    const [escuelas, urls] = ids.length ? await Promise.all([
-      supaFetch('escuela', 'GET', null, `?id=in.(${ids.join(',')})&select=id,nombre,codigo_cde&order=nombre`),
-      docFirmar(docs.map(d => d.archivo)),
-    ]) : [[], {}];
-    Object.assign(docEstado, { docs, escuelas, urls, firmadoEn: Date.now() });
+    await docCargar();
     docPintar();
   } catch (e) {
     cont.innerHTML = `<div class="alert alert-error">No se pudieron cargar los documentos: ${docEsc(e.message)}
@@ -31033,25 +31058,44 @@ function docAbrir(id, det) {
   else if (docEstado.abierta === id) docEstado.abierta = null;
 }
 
-function docPintar() {
-  const cont = document.getElementById('doc-contenido');
-  if (!cont) return;
+// Las hojas de una escuela, por tipo de documento.
+function docGruposHtml(e) {
   const hoja = (d, tit, n) => {
     const u = docEstado.urls[d.archivo];
     if (!u) return '';
     return `<a class="doc-hoja" href="${docEsc(u)}" target="_blank" rel="noopener"><img loading="lazy" src="${docEsc(u)}" alt="${docEsc(tit)}"><span>${n > 1 ? 'Hoja ' + d.orden : 'Abrir'}</span></a>`;
   };
-  const escuelas = docEstado.escuelas.map(e => {
-    const suyos = docEstado.docs.filter(d => d.escuela_id === e.id);
-    const grupos = DOC_TIPOS.map(t => {
+  const suyos = docEstado.docs.filter(d => d.escuela_id === e.id);
+  return DOC_TIPOS.map(t => {
       const hs = suyos.filter(d => d.tipo === t.id).map((d, i) => ({ ...d, orden: i + 1 }));
       if (!hs.length) return '';
       return `<div class="doc-grupo"><h3>${t.tit}</h3><div class="doc-hojas">${hs.map(d => hoja(d, `${t.tit} · ${e.nombre}`, hs.length)).join('')}</div></div>`;
     }).join('');
+}
+// Una escuela plegada con sus hojas adentro.
+function docEscuelaHtml(e) {
+    const suyos = docEstado.docs.filter(d => d.escuela_id === e.id);
     return `<details class="doc-escuela" ${docEstado.abierta === e.id ? 'open' : ''} ontoggle="docAbrir('${e.id}', this)">
       <summary><span class="tj-ico tj-azul">${ico('escuela')}</span><span><strong>${docEsc(e.nombre)}</strong><small>Código ${docEsc(e.codigo_cde)} · ${suyos.length} ${suyos.length === 1 ? 'hoja' : 'hojas'}</small></span></summary>
-      ${grupos}</details>`;
-  }).join('');
+      ${docGruposHtml(e)}</details>`;
+}
+// Dentro de Contratos: pinta lo que hay o pide las hojas y vuelve a pintar.
+function docEnContratosHtml(ids, suelta) {
+  if (!docListos()) {
+    if (docEstado.error) return `<div class="alert alert-error">No se pudieron cargar las hojas. <button type="button" class="btn btn-ghost btn-sm" onclick="docReintentar()">Reintentar</button></div>`;
+    docCargar().catch(e => { docEstado.error = e.message || 'error'; }).then(() => renderRegistroCantidad());
+    return '<div class="text-muted" style="padding:14px;text-align:center">Cargando las hojas...</div>';
+  }
+  const es = docEstado.escuelas.filter(e => ids.includes(e.id));
+  if (!es.length) return `<div class="rc-sub" style="padding:8px 2px">${suelta ? 'Esta escuela no tiene hojas escaneadas.' : 'Este proveedor no tiene hojas escaneadas.'}</div>`;
+  return suelta ? docGruposHtml(es[0]) : es.map(docEscuelaHtml).join('');
+}
+function docReintentar() { docEstado.error = null; renderRegistroCantidad(); }
+
+function docPintar() {
+  const cont = document.getElementById('doc-contenido');
+  if (!cont) return;
+  const escuelas = docEstado.escuelas.map(docEscuelaHtml).join('');
   cont.innerHTML = `<div class="card" style="padding:14px">
     <div style="font-size:17px;font-weight:700;margin-bottom:10px">Documentos</div>
     ${escuelas || '<div class="text-muted" style="padding:12px">Todavía no hay documentos.</div>'}</div>`;
@@ -31169,7 +31213,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261219-143138';
+  window.APP_BUILD = 'v20261219-172034';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

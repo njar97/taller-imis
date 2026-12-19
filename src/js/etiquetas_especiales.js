@@ -396,7 +396,7 @@ function espqDialogo(id) {
           ${espqSePuede(r) ? `<button type="button" class="btn btn-ghost dlg-app-btn" data-a="imprimir" ${pu.ok && !ocupado ? '' : 'disabled'}>${hay ? 'Guardar e imprimir etiqueta' : r.etiqueta_impresa_en ? 'Imprimir otra vez' : 'Imprimir etiqueta'}</button>` : ''}
         </div>
         ${pu.ok ? '' : `<div class="etq-ct-pie">${etqEsc(pu.motivo)}</div>`}
-        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : ''}
+        ${r.hoja_foto ? '<button type="button" class="btn btn-ghost dlg-app-btn espq-ver-hoja" data-a="hoja">Ver la hoja de medidas</button>' : '<div class="etq-ct-pie">Sin hoja guardada: la foto de sus medidas no está en la app.</div>'}
         <button type="button" class="espq-corregir" data-a="corregir">Corregir talla o medidas</button>
       </div>`;
   };
