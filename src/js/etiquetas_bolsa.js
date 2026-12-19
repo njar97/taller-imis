@@ -165,7 +165,7 @@ async function initEtiquetasBolsa() {
     const pista = window._etqHint;
     window._etqHint = null;
     // v3.87: desde Inicio, «Empacar tallas especiales» entra directo a esa opción.
-    if (window._etqHintEsp && !etq.ocupado && !etq.recien) { etq.verEsp = true; etq.sel = null; }
+    if (window._etqHintEsp && !etq.ocupado && !etq.recien) { if (!etq.verEsp) { etq.espTodas = true; etq.espEmpAntes = etq.emp; } etq.verEsp = true; etq.sel = null; }
     window._etqHintEsp = false;
     if (pista && !etq.ocupado && !etq.recien && etq.provs.some(p => p.id === pista.emp)) {
       Object.assign(etq, { emp: pista.emp, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null, verHist: false });
