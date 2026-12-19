@@ -582,7 +582,8 @@ async function espqImprimir(ids) {
   const que = lista.length === 1
     ? `Se va a imprimir la etiqueta de ${lista[0].nombre}${lista[0].etiqueta_impresa_en ? ' (ya se había impreso: esta es una repetición)' : ''}.`
     : `Se van a imprimir ${lista.length} etiquetas de tallas especiales.`;
-  if (!(await confirmar(`${que}\n\n¿Ya está puesto el rollo grande (102 × 50 mm) en la impresora del taller?`))) return;
+  if (!(await confirmar(`${que}\n\n¿Seguimos?`))) return;
+  if (!(await etqRolloOk('grande'))) return;   // v3.100: solo pregunta por el rollo si lo último fue con el chico
   etq.ocupado = true; etqRender();
   let enviadas = 0;
   try {

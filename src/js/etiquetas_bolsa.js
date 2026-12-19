@@ -1318,6 +1318,25 @@ function etqPintarN() {
   document.querySelectorAll('.etq-chip').forEach(c => c.classList.toggle('sel', Number(c.dataset.n) === n));
 }
 
+// ── Rollo puesto (v3.100) ──
+// La Brother no dice qué rollo tiene. La base recuerda el último tamaño impreso
+// o confirmado; si ahora toca otro (o no se sabe), se pregunta antes de mandar.
+const ETQ_ROLLOS = { chico: 'chico (51 × 26 mm, etiquetas de bolsa)', grande: 'grande (102 × 50 mm, tallas especiales)' };
+async function etqRolloAnotar(rollo) {
+  try { await supaFetch('rpc/etiqueta_rollo_anotar', 'POST', { p_rollo: rollo }); } catch (_) { /* solo es un recordatorio */ }
+}
+async function etqRolloOk(rollo) {
+  let ultimo = null;
+  try { ultimo = ((await supaFetch('etiqueta_impresora_estado', 'GET', null, '?id=eq.brother&select=rollo'))[0] || {}).rollo || null; } catch (_) { /* sin dato: se pregunta */ }
+  if (ultimo === rollo) return true;
+  const ok = await dialogoApp({ tipo: 'confirmar', titulo: '⚠ Revise el rollo de la impresora', clase: 'dlg-app-aviso', foco: 'no',
+    mensaje: `${ultimo ? `Lo último fue con el rollo ${ultimo}.` : 'No se sabe qué rollo está puesto.'}\n\nPara esto va el rollo ${ETQ_ROLLOS[rollo]}. ¿Ya está puesto?`,
+    si: `Sí, está el ${rollo}`, no: 'Todavía no' });
+  if (!ok) { showToast('No se mandó nada. Ponga el rollo y vuelva a tocar imprimir.', 'warn', 8000); return false; }
+  await etqRolloAnotar(rollo);
+  return true;
+}
+
 async function etqImprimirSiguientes() {
   const f = etqFila();
   if (!f || etq.ocupado) return;
@@ -1344,6 +1363,10 @@ async function etqImprimirSiguientes() {
     mensaje: `Van ${etqNum(n)} etiqueta${n === 1 ? '' : 's'} (${etqNum(nPrendas)} prendas), de la ${etqCtl(f.ultimo + 1)} a la ${etqCtl(f.ultimo + n)}. ¿Es esa prenda y ese color?`,
     si: 'Sí, imprimir', no: 'No, me equivoqué', clase: 'etq-confirmar-prenda' }); } finally { etq.avisando = false; }
   if (!okPrenda) return;
+  etq.avisando = true;
+  let okRollo = false;
+  try { okRollo = await etqRolloOk('chico'); } finally { etq.avisando = false; }
+  if (!okRollo) return;
   etq.avisando = true;
   let seguir = true;   // true = alcanza · false = canceló · objeto = lo que contó
   let deViejas = null; // v3.76: cuántas prendas de la tanda son del año anterior
@@ -1713,6 +1736,7 @@ async function etqReponer() {
   const nums = [...etq.reponer].sort((a, b) => a - b);
   etq.ocupado = true;
   try {
+    if (!(await etqRolloOk('chico'))) return;
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
     const r = await supaFetch('rpc/etiqueta_bolsa_reponer', 'POST', {
       p_temporada: etq.temporadaId, p_proveedor: f.proveedor_id,
@@ -1743,6 +1767,7 @@ async function etqMandarDeNuevo() {
   const r = etq.recien;
   if (!r) return;
   if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
+  if (!(await etqRolloOk('chico'))) return;
   try { await etqMandarAImpresora(r.fila, r.nums, r.id, true); r.problema = false; etqRender(); }
   catch (e) { showToast('No se pudo imprimir: ' + e.message, 'error'); }
 }
