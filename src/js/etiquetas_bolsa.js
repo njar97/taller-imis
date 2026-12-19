@@ -33,6 +33,7 @@ let etq = {
   cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
   cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
   verCajas: false,
+  verEntregado: false,   // apartado «Entregado» abierto
   esp: [],            // alumnos con talla especial (todas las empresas)
   verEsp: false,      // abierta la vista de tallas especiales
 };
@@ -647,6 +648,15 @@ function etqFiltradas() {
   });
 }
 
+// v3.92 (Javier, 18-dic: «que no vaya apareciendo lo que ya no necesitamos a la vista»):
+// lo que ya se ENTREGÓ completo a la escuela baja a un apartado cerrado «Entregado».
+function etqEntregada(f) { const pz = Number(f.piezas) || 0; return pz > 0 && (Number(f.entregadas) || 0) >= pz; }
+function etqVerEntregado() {
+  etq.verEntregado = !etq.verEntregado;
+  const c = document.getElementById('etq-renglones');
+  if (c) c.innerHTML = etqRenglonesHtml();
+}
+
 function etqListaHtml() {
   const p = etqProv();
   const filas = etq.cuenta.filter(f => f.proveedor_id === etq.emp);
@@ -702,16 +712,42 @@ function etqRenglonesHtml() {
       ${filtrando ? '<button type="button" class="etq-chip" onclick="etqLimpiarFiltro()">Ver todas</button>' : ''}</div>`;
   }
   // Atajo: lo que ya está empezado y no se ha terminado.
-  const empezadas = filtrando ? [] : lista.filter(f => f.ultimo > 0 && f.ultimo < f.bolsas);
+  const empezadas = filtrando ? [] : lista.filter(f => f.ultimo > 0 && f.ultimo < f.bolsas && !etqEntregada(f));
   const seguir = empezadas.length ? `
     <div class="etq-seguir"><span>Seguir con</span>
       ${empezadas.map(f => `<button type="button" onclick="etqAbrir('${etqEsc(etqClave(f))}')">${etqPunto(f.color)}${etqEsc(f.prenda)} <b>${etqEsc(f.talla)}</b> · faltan ${etqNum(Math.max(etqLim(f) - f.ultimo, 0))}</button>`).join('')}
     </div>` : '';
+  // Sin buscar: lo ya entregado completo no estorba, va al apartado del final.
+  const entregadas = filtrando ? [] : lista.filter(etqEntregada);
+  const aLaVista = filtrando ? lista : lista.filter(f => !etqEntregada(f));
   const grupos = new Map();
-  for (const f of lista) {
+  for (const f of aLaVista) {
     const k = `${f.prenda}|${f.color}`;
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(f);
+  }
+  let apartado = '';
+  if (entregadas.length) {
+    const pz = entregadas.reduce((t, f) => t + (Number(f.piezas) || 0), 0);
+    const porPrenda = new Map();
+    for (const f of entregadas) {
+      const k = `${f.prenda}|${f.color}`;
+      if (!porPrenda.has(k)) porPrenda.set(k, []);
+      porPrenda.get(k).push(f);
+    }
+    apartado = `
+    <div class="etq-ren etq-entregado${etq.verEntregado ? ' abierta' : ''}">
+      <button type="button" class="etq-ren-nom" aria-expanded="${!!etq.verEntregado}" onclick="etqVerEntregado()">
+        <span>✔ Entregado</span>
+        <small>${etqNum(pz)} prendas · ${entregadas.length} ${entregadas.length === 1 ? 'talla' : 'tallas'}</small><i class="etq-flecha" aria-hidden="true"></i>
+      </button>
+      ${etq.verEntregado ? [...porPrenda.values()].map(g => `
+      <div class="etq-entregado-fila"><span>${etqPunto(g[0].color)}${etqEsc(g[0].prenda)} ${etqEsc(g[0].color)}</span>
+        <div class="etq-ren-tallas">${g.map(etqTallaBtnHtml).join('')}</div></div>`).join('') : ''}
+    </div>`;
+  }
+  if (!aLaVista.length) {
+    return `<div class="etq-nota" style="padding:10px 0">Todo lo de este proveedor ya se entregó.</div>` + apartado;
   }
   // Lista plegable: cada prenda es un renglón; al tocarla se abren sus tallas.
   // Buscando o con una prenda elegida, se muestran abiertas.
@@ -726,7 +762,7 @@ function etqRenglonesHtml() {
       </button>
       ${abierta ? `<div class="etq-ren-tallas">${g.map(etqTallaBtnHtml).join('')}</div>` : ''}
     </div>`;
-  }).join('');
+  }).join('') + apartado;
 }
 function etqPlegar(k) {
   etq.abierta = etq.abierta === k ? null : k;
@@ -749,6 +785,10 @@ function etqLimpiarFiltro() { etq.tipo = null; etq.busca = ''; etqRender(); }
 function etqTallaBtnHtml(f) {
   const faltan = etqLim(f) - f.ultimo;
   const estado = faltan <= 0 ? (etqEnTope(f) ? 'lista tope' : 'lista') : f.ultimo > 0 ? 'empezada' : 'nueva';
+  if (etqEntregada(f)) {
+    return `<button type="button" class="etq-t entregada" onclick="etqAbrir('${etqEsc(etqClave(f))}')"
+      aria-label="${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}: entregada, ${etqNum(f.piezas)} prendas"><b>${etqEsc(f.talla)}</b>${etqNum(f.piezas)}</button>`;
+  }
   return `<button type="button" class="etq-t ${estado}" onclick="etqAbrir('${etqEsc(etqClave(f))}')"
       aria-label="${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}: ${faltan > 0 ? 'faltan ' + faltan : etqEnTope(f) ? 'llegó al tope por tela' : 'completa'}"><b>${etqEsc(f.talla)}</b>${faltan > 0 ? etqNum(faltan) : etqEnTope(f) ? 'tope' : '✔'}</button>`;
 }

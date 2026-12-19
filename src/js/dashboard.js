@@ -457,7 +457,7 @@ async function cargarDashboardHoy() {
         // 2026: tallas por proveedor (lo pedido a cada uno y sus bolsas con etiqueta)
         if (dashEs2026()) {
           tareas.push(['etqCuenta', () => supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null,
-            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas&limit=1000`)]);
+            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas,entregadas&limit=1000`)]);
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
@@ -1416,6 +1416,11 @@ function _pasosSubtitulos2026() {
 const TP_NOMBRE = { AMERICA: 'América', IMIS: 'IMIS', NELSON: 'Javier' };
 const TP_ORDEN = ['AMERICA', 'IMIS', 'NELSON'];
 let _tpAbierta = null;   // 'PRENDA|COLOR|TALLA' abierta debajo de la tabla
+// v3.92 (Javier, 18-dic): lo ya entregado completo a la escuela se quita de la tabla;
+// queda un renglón «Entregado» para volver a verlo.
+let _tpVerEntregado = false;
+function _tpEntregada(f) { const pz = Number(f.piezas) || 0; return pz > 0 && (Number(f.entregadas) || 0) >= pz; }
+function tpVerEntregado() { _tpVerEntregado = !_tpVerEntregado; _tpAbierta = null; _tallasPintar(); }
 function _tpOrden(cod) { const i = TP_ORDEN.indexOf(cod); return i < 0 ? 99 : i; }
 function _tpClave(f) { return `${f.prenda}|${f.color}|${f.talla}`; }
 function _tpEmp(f) { return Math.min((Number(f.impresas) || 0) * 2, Number(f.piezas) || 0); }
@@ -1465,7 +1470,10 @@ function _renderTallasProveedor() {
   if (!provs.length) return '';
   const sel = _tpSel(provs);
   const prov = provs.find(p => p.id === sel) || {};
-  const filas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const todas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const yaEntregadas = todas.filter(_tpEntregada);
+  const totEnt = yaEntregadas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
+  const filas = _tpVerEntregado ? todas : todas.filter(f => !_tpEntregada(f));
   const tallas = [...new Set(filas.map(f => f.talla))].sort(dashOrdenTalla);
   const grupos = new Map();
   for (const f of filas) {
@@ -1483,6 +1491,7 @@ function _renderTallasProveedor() {
     const f = g.t.get(t);
     if (!f) return '<td class="tp-v">·</td>';
     const k = _tpClave(f), pz = Number(f.piezas) || 0, e = _tpEmp(f), ok = e >= pz;
+    if (_tpEntregada(f)) return `<td class="tp-c ent${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: ${pz} entregadas"><b>${dashNum(pz)}</b><small>entreg.</small></button></td>`;
     return `<td class="tp-c${ok ? ' ok' : ''}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${ok ? ', completo' : e ? ', ' + e + ' empacadas' : ''}"><b>${dashNum(pz)}</b>${ok ? '<small>✓</small>' : e > 0 ? `<small>${dashNum(e)} emp.</small>` : ''}</button></td>`;
   };
   const abierta = _tpAbierta ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
@@ -1493,7 +1502,9 @@ function _renderTallasProveedor() {
           <h2>Tallas por proveedor</h2>
         </div>
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
-        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong> · cada teléfono recuerda el último proveedor</div>
+        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'} · cada teléfono recuerda el último proveedor</div>
+        ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
+        ${filas.length ? '' : '<div class="tp-nota">Todo lo de este proveedor ya se entregó.</div>'}
         <div class="tp-scroll">
           <table class="tp-tabla">
             <thead><tr><th scope="col">Prenda</th>${tallas.map(t => `<th scope="col">${dashEsc(t)}</th>`).join('')}</tr></thead>
@@ -1513,7 +1524,7 @@ function _tpDetalleHtml(f, prov) {
   const pz = Number(f.piezas) || 0, e = _tpEmp(f);
   const faltanB = Math.max(0, (Number(f.bolsas) || 0) - (Number(f.impresas) || 0));
   const quien = TP_NOMBRE[prov.codigo] || prov.nombre || '';
-  const estado = !f.activo ? ' · todavía no lleva etiqueta' : faltanB > 0 ? ` · faltan ${dashNum(faltanB)} ${faltanB === 1 ? 'bolsa' : 'bolsas'}` : ' · ✓ completo';
+  const estado = _tpEntregada(f) ? ' · ✔ entregado a la escuela' : !f.activo ? ' · todavía no lleva etiqueta' : faltanB > 0 ? ` · faltan ${dashNum(faltanB)} ${faltanB === 1 ? 'bolsa' : 'bolsas'}` : ' · ✓ completo';
   let taller = '';
   if (pf) {
     const pedido = Number(pf.pedido) || 0, falta = Number(pf.falta_hacer) || 0, fuera = Number(pf.fuera) || 0;
