@@ -1326,3 +1326,4 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-dp .etq-ct-res { margin-top: 6px; padding: 6px 10px; }
 .espq-dlg-bot { flex-direction: column; gap: 8px; }
 .espq-dlg-bot .btn { width: 100%; }
+.espq-dlg .espq-bolsa button { font-size: 16px; }
