@@ -82,6 +82,7 @@ async function initRegistroCantidad(tempId) {
       nuevoPara: null, nuevo: {}, cargado: false, esp: [], lineas: [],
     });
   }
+  if (_busca != null) regCant.busqEsp = _busca;   // v3.93: llega de la ficha de Empaque buscando al alumno
   regCant.temporadaId = tempId;
   const seq = ++regCant.seq;
   if (!regCant.cargado) {
