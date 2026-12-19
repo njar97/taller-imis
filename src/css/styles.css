@@ -1221,6 +1221,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-tope { margin: 8px 0; border-left: 4px solid #2F6FB0; background: #EAF2FB; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #12314F; }
 .etq-tope.lleno { border-left-color: #B3261E; background: #FDECEA; color: #5A1410; }
 .etq-t.lista.tope { background: #FDECEA; color: #5A1410; }
+/* v3.92: lo ya entregado a la escuela, guardado aparte */
+.etq-t.entregada { background: #F2F4F7; border-color: #D5DBE3; color: #7A8594; }
+.etq-t.entregada b { color: #5B6675; }
+.etq-entregado { margin-top: 10px; border-top: 2px solid #E3E8EE; }
+.etq-entregado .etq-ren-nom > span { color: #0B6B35; }
+.etq-entregado-fila { padding: 4px 2px 8px; }
+.etq-entregado-fila > span { display: block; font-size: 12.5px; font-weight: 600; color: #667; margin-bottom: 4px; }
+.tp-c.ent button { background: #F2F4F7; color: #7A8594; }
+.tp-c.ent small { color: #7A8594; }
+.tp-entregado { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 6px 0; padding: 6px 10px; border: 1px solid #BFE5CF; border-radius: 8px; background: #F1FAF5; font: inherit; font-size: 13px; color: #0B6B35; text-align: left; cursor: pointer; }
+.tp-entregado em { font-style: normal; font-weight: 700; text-decoration: underline; }
 
 /* v3.75 · cuenta de tela por lista (Contratos › Tela) */
 .rc-ct-lista { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #ECEFF3; padding: 10px 0 8px; font: inherit; color: inherit; cursor: pointer; }

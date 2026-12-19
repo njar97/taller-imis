@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-17 16:44 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-18 22:59 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1244,6 +1244,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .etq-tope { margin: 8px 0; border-left: 4px solid #2F6FB0; background: #EAF2FB; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #12314F; }
 .etq-tope.lleno { border-left-color: #B3261E; background: #FDECEA; color: #5A1410; }
 .etq-t.lista.tope { background: #FDECEA; color: #5A1410; }
+/* v3.92: lo ya entregado a la escuela, guardado aparte */
+.etq-t.entregada { background: #F2F4F7; border-color: #D5DBE3; color: #7A8594; }
+.etq-t.entregada b { color: #5B6675; }
+.etq-entregado { margin-top: 10px; border-top: 2px solid #E3E8EE; }
+.etq-entregado .etq-ren-nom > span { color: #0B6B35; }
+.etq-entregado-fila { padding: 4px 2px 8px; }
+.etq-entregado-fila > span { display: block; font-size: 12.5px; font-weight: 600; color: #667; margin-bottom: 4px; }
+.tp-c.ent button { background: #F2F4F7; color: #7A8594; }
+.tp-c.ent small { color: #7A8594; }
+.tp-entregado { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 40px; margin: 6px 0; padding: 6px 10px; border: 1px solid #BFE5CF; border-radius: 8px; background: #F1FAF5; font: inherit; font-size: 13px; color: #0B6B35; text-align: left; cursor: pointer; }
+.tp-entregado em { font-style: normal; font-weight: 700; text-decoration: underline; }
 
 /* v3.75 · cuenta de tela por lista (Contratos › Tela) */
 .rc-ct-lista { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #ECEFF3; padding: 10px 0 8px; font: inherit; color: inherit; cursor: pointer; }
@@ -1442,7 +1453,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 17-dic · 4:44 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 18-dic · 10:59 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -5435,7 +5446,7 @@ async function cargarDashboardHoy() {
         // 2026: tallas por proveedor (lo pedido a cada uno y sus bolsas con etiqueta)
         if (dashEs2026()) {
           tareas.push(['etqCuenta', () => supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null,
-            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas&limit=1000`)]);
+            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas,entregadas&limit=1000`)]);
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
@@ -6394,6 +6405,11 @@ function _pasosSubtitulos2026() {
 const TP_NOMBRE = { AMERICA: 'América', IMIS: 'IMIS', NELSON: 'Javier' };
 const TP_ORDEN = ['AMERICA', 'IMIS', 'NELSON'];
 let _tpAbierta = null;   // 'PRENDA|COLOR|TALLA' abierta debajo de la tabla
+// v3.92 (Javier, 18-dic): lo ya entregado completo a la escuela se quita de la tabla;
+// queda un renglón «Entregado» para volver a verlo.
+let _tpVerEntregado = false;
+function _tpEntregada(f) { const pz = Number(f.piezas) || 0; return pz > 0 && (Number(f.entregadas) || 0) >= pz; }
+function tpVerEntregado() { _tpVerEntregado = !_tpVerEntregado; _tpAbierta = null; _tallasPintar(); }
 function _tpOrden(cod) { const i = TP_ORDEN.indexOf(cod); return i < 0 ? 99 : i; }
 function _tpClave(f) { return `${f.prenda}|${f.color}|${f.talla}`; }
 function _tpEmp(f) { return Math.min((Number(f.impresas) || 0) * 2, Number(f.piezas) || 0); }
@@ -6443,7 +6459,10 @@ function _renderTallasProveedor() {
   if (!provs.length) return '';
   const sel = _tpSel(provs);
   const prov = provs.find(p => p.id === sel) || {};
-  const filas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const todas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const yaEntregadas = todas.filter(_tpEntregada);
+  const totEnt = yaEntregadas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
+  const filas = _tpVerEntregado ? todas : todas.filter(f => !_tpEntregada(f));
   const tallas = [...new Set(filas.map(f => f.talla))].sort(dashOrdenTalla);
   const grupos = new Map();
   for (const f of filas) {
@@ -6461,6 +6480,7 @@ function _renderTallasProveedor() {
     const f = g.t.get(t);
     if (!f) return '<td class="tp-v">·</td>';
     const k = _tpClave(f), pz = Number(f.piezas) || 0, e = _tpEmp(f), ok = e >= pz;
+    if (_tpEntregada(f)) return `<td class="tp-c ent${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: ${pz} entregadas"><b>${dashNum(pz)}</b><small>entreg.</small></button></td>`;
     return `<td class="tp-c${ok ? ' ok' : ''}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${ok ? ', completo' : e ? ', ' + e + ' empacadas' : ''}"><b>${dashNum(pz)}</b>${ok ? '<small>✓</small>' : e > 0 ? `<small>${dashNum(e)} emp.</small>` : ''}</button></td>`;
   };
   const abierta = _tpAbierta ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
@@ -6471,7 +6491,9 @@ function _renderTallasProveedor() {
           <h2>Tallas por proveedor</h2>
         </div>
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
-        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong> · cada teléfono recuerda el último proveedor</div>
+        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'} · cada teléfono recuerda el último proveedor</div>
+        ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
+        ${filas.length ? '' : '<div class="tp-nota">Todo lo de este proveedor ya se entregó.</div>'}
         <div class="tp-scroll">
           <table class="tp-tabla">
             <thead><tr><th scope="col">Prenda</th>${tallas.map(t => `<th scope="col">${dashEsc(t)}</th>`).join('')}</tr></thead>
@@ -6491,7 +6513,7 @@ function _tpDetalleHtml(f, prov) {
   const pz = Number(f.piezas) || 0, e = _tpEmp(f);
   const faltanB = Math.max(0, (Number(f.bolsas) || 0) - (Number(f.impresas) || 0));
   const quien = TP_NOMBRE[prov.codigo] || prov.nombre || '';
-  const estado = !f.activo ? ' · todavía no lleva etiqueta' : faltanB > 0 ? ` · faltan ${dashNum(faltanB)} ${faltanB === 1 ? 'bolsa' : 'bolsas'}` : ' · ✓ completo';
+  const estado = _tpEntregada(f) ? ' · ✔ entregado a la escuela' : !f.activo ? ' · todavía no lleva etiqueta' : faltanB > 0 ? ` · faltan ${dashNum(faltanB)} ${faltanB === 1 ? 'bolsa' : 'bolsas'}` : ' · ✓ completo';
   let taller = '';
   if (pf) {
     const pedido = Number(pf.pedido) || 0, falta = Number(pf.falta_hacer) || 0, fuera = Number(pf.fuera) || 0;
@@ -28377,6 +28399,7 @@ let etq = {
   cajas: [],          // hojas de caja de la talla abierta (no anuladas, de la última a la primera)
   cajaCfg: null,      // bolsas por caja guardadas para la talla abierta
   verCajas: false,
+  verEntregado: false,   // apartado «Entregado» abierto
   esp: [],            // alumnos con talla especial (todas las empresas)
   verEsp: false,      // abierta la vista de tallas especiales
 };
@@ -28991,6 +29014,15 @@ function etqFiltradas() {
   });
 }
 
+// v3.92 (Javier, 18-dic: «que no vaya apareciendo lo que ya no necesitamos a la vista»):
+// lo que ya se ENTREGÓ completo a la escuela baja a un apartado cerrado «Entregado».
+function etqEntregada(f) { const pz = Number(f.piezas) || 0; return pz > 0 && (Number(f.entregadas) || 0) >= pz; }
+function etqVerEntregado() {
+  etq.verEntregado = !etq.verEntregado;
+  const c = document.getElementById('etq-renglones');
+  if (c) c.innerHTML = etqRenglonesHtml();
+}
+
 function etqListaHtml() {
   const p = etqProv();
   const filas = etq.cuenta.filter(f => f.proveedor_id === etq.emp);
@@ -29046,16 +29078,42 @@ function etqRenglonesHtml() {
       ${filtrando ? '<button type="button" class="etq-chip" onclick="etqLimpiarFiltro()">Ver todas</button>' : ''}</div>`;
   }
   // Atajo: lo que ya está empezado y no se ha terminado.
-  const empezadas = filtrando ? [] : lista.filter(f => f.ultimo > 0 && f.ultimo < f.bolsas);
+  const empezadas = filtrando ? [] : lista.filter(f => f.ultimo > 0 && f.ultimo < f.bolsas && !etqEntregada(f));
   const seguir = empezadas.length ? `
     <div class="etq-seguir"><span>Seguir con</span>
       ${empezadas.map(f => `<button type="button" onclick="etqAbrir('${etqEsc(etqClave(f))}')">${etqPunto(f.color)}${etqEsc(f.prenda)} <b>${etqEsc(f.talla)}</b> · faltan ${etqNum(Math.max(etqLim(f) - f.ultimo, 0))}</button>`).join('')}
     </div>` : '';
+  // Sin buscar: lo ya entregado completo no estorba, va al apartado del final.
+  const entregadas = filtrando ? [] : lista.filter(etqEntregada);
+  const aLaVista = filtrando ? lista : lista.filter(f => !etqEntregada(f));
   const grupos = new Map();
-  for (const f of lista) {
+  for (const f of aLaVista) {
     const k = `${f.prenda}|${f.color}`;
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(f);
+  }
+  let apartado = '';
+  if (entregadas.length) {
+    const pz = entregadas.reduce((t, f) => t + (Number(f.piezas) || 0), 0);
+    const porPrenda = new Map();
+    for (const f of entregadas) {
+      const k = `${f.prenda}|${f.color}`;
+      if (!porPrenda.has(k)) porPrenda.set(k, []);
+      porPrenda.get(k).push(f);
+    }
+    apartado = `
+    <div class="etq-ren etq-entregado${etq.verEntregado ? ' abierta' : ''}">
+      <button type="button" class="etq-ren-nom" aria-expanded="${!!etq.verEntregado}" onclick="etqVerEntregado()">
+        <span>✔ Entregado</span>
+        <small>${etqNum(pz)} prendas · ${entregadas.length} ${entregadas.length === 1 ? 'talla' : 'tallas'}</small><i class="etq-flecha" aria-hidden="true"></i>
+      </button>
+      ${etq.verEntregado ? [...porPrenda.values()].map(g => `
+      <div class="etq-entregado-fila"><span>${etqPunto(g[0].color)}${etqEsc(g[0].prenda)} ${etqEsc(g[0].color)}</span>
+        <div class="etq-ren-tallas">${g.map(etqTallaBtnHtml).join('')}</div></div>`).join('') : ''}
+    </div>`;
+  }
+  if (!aLaVista.length) {
+    return `<div class="etq-nota" style="padding:10px 0">Todo lo de este proveedor ya se entregó.</div>` + apartado;
   }
   // Lista plegable: cada prenda es un renglón; al tocarla se abren sus tallas.
   // Buscando o con una prenda elegida, se muestran abiertas.
@@ -29070,7 +29128,7 @@ function etqRenglonesHtml() {
       </button>
       ${abierta ? `<div class="etq-ren-tallas">${g.map(etqTallaBtnHtml).join('')}</div>` : ''}
     </div>`;
-  }).join('');
+  }).join('') + apartado;
 }
 function etqPlegar(k) {
   etq.abierta = etq.abierta === k ? null : k;
@@ -29093,6 +29151,10 @@ function etqLimpiarFiltro() { etq.tipo = null; etq.busca = ''; etqRender(); }
 function etqTallaBtnHtml(f) {
   const faltan = etqLim(f) - f.ultimo;
   const estado = faltan <= 0 ? (etqEnTope(f) ? 'lista tope' : 'lista') : f.ultimo > 0 ? 'empezada' : 'nueva';
+  if (etqEntregada(f)) {
+    return `<button type="button" class="etq-t entregada" onclick="etqAbrir('${etqEsc(etqClave(f))}')"
+      aria-label="${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}: entregada, ${etqNum(f.piezas)} prendas"><b>${etqEsc(f.talla)}</b>${etqNum(f.piezas)}</button>`;
+  }
   return `<button type="button" class="etq-t ${estado}" onclick="etqAbrir('${etqEsc(etqClave(f))}')"
       aria-label="${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}: ${faltan > 0 ? 'faltan ' + faltan : etqEnTope(f) ? 'llegó al tope por tela' : 'completa'}"><b>${etqEsc(f.talla)}</b>${faltan > 0 ? etqNum(faltan) : etqEnTope(f) ? 'tope' : '✔'}</button>`;
 }
@@ -30795,7 +30857,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261217-164446';
+  window.APP_BUILD = 'v20261218-225927';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
