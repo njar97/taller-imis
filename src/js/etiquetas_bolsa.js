@@ -165,7 +165,7 @@ async function initEtiquetasBolsa() {
     const pista = window._etqHint;
     window._etqHint = null;
     // v3.87: desde Inicio, «Empacar tallas especiales» entra directo a esa opción.
-    if (window._etqHintEsp && !etq.ocupado && !etq.recien) { etq.verEsp = true; etq.sel = null; }
+    if (window._etqHintEsp && !etq.ocupado && !etq.recien) { if (!etq.verEsp) { etq.espTodas = true; etq.espEmpAntes = etq.emp; } etq.verEsp = true; etq.sel = null; }
     window._etqHintEsp = false;
     if (pista && !etq.ocupado && !etq.recien && etq.provs.some(p => p.id === pista.emp)) {
       Object.assign(etq, { emp: pista.emp, hist: [], reponer: null, n: null, busca: '', tipo: null, abierta: null, verHist: false });
@@ -290,7 +290,11 @@ function etqRender() {
   const cont = document.getElementById('etq-contenido');
   if (!cont) return;
   const f = etqFila();
+  // Que el repintado no saque el cursor del buscador de tallas especiales.
+  const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
   cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  const bus = foco != null && document.getElementById('espq-busca');
+  if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
