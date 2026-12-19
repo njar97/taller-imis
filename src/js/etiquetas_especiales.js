@@ -237,7 +237,7 @@ function espqPlan(lista) {
         if (faltan && v.length && dest === 'cortar') dest = 'vieja';
         // v3.86 (Javier): si no sale en el conteo, igual buscarla: puede que no se haya contado. Si no aparece, se corta.
       }
-      return { nombre, que: ESPQ_NOMBRE[cod] || t.prenda.toLowerCase(), num: n != null ? String(n) : '', dest, cod, talla: n != null ? `T${n}` : null, viejos, hechas, faltan, anotada: !faltan, orig: sal ? sal.origen : null, key: sal ? sal.talla_key : null };
+      return { nombre, que: ESPQ_NOMBRE[cod] || t.prenda.toLowerCase(), num: n != null ? String(n) : '', dest, cod, talla: n != null ? `T${n}` : null, viejos, hechas, faltan, anotada: !faltan, orig: sal ? espqDe2(sal.origen) : null, key: sal ? sal.talla_key : null };
     });
     const pend = prendas.filter(x => x.faltan), ds = pend.map(x => x.dest);
     const estado = !prendas.length ? 'sin' : !pend.length ? 'completo' : ds.includes('aparte') ? 'aparte' : ds.includes('cortar') ? 'cortar' : ds.includes('prod') ? 'prod' : ds.includes('vieja') ? 'buscar' : 'ya';
@@ -305,12 +305,14 @@ const ESPQ_PLURAL = { FCE: 'faldas c/ elástico', C: 'camisas blancas', CC: 'cam
 // v3.94 (Javier, 19-dic: «una ventana como cuando se imprimen las etiquetas, y que lo que se ponga se descuente
 // de las existencias»): al tocar un alumno se abre su ventana. Por prenda: de dónde se agarró y cuántas van en la
 // bolsa. Nada se anota hasta tocar «Guardar».
-const ESPQ_DE = { bodega: 'Bodega', produccion: 'Plancha', vieja: 'Año pasado', aparte: 'Aparte' };
+// v3.96 (Javier): solo dos orígenes. Lo anotado antes como bodega o aparte se muestra como plancha.
+const ESPQ_DE = { produccion: 'Plancha', vieja: 'Año pasado' };
+const espqDe2 = o => o === 'vieja' ? 'vieja' : 'produccion';
 function espqDialogo(id) {
   const r = (etq.esp || []).find(x => x.id === id), pl = espqPlanTodo().get(id);
   if (!r || !pl || document.querySelector('.espq-dlg')) return;
-  const st = pl.prendas.filter(x => x.cod).map(x => ({ x, n: x.hechas, o: x.hechas && x.orig ? x.orig : ESPQ_ORIGEN[x.dest] || 'aparte',
-    key: x.hechas && x.orig === 'vieja' ? (x.key || null) : (x.viejos[0] ? x.viejos[0].key : null) }));
+  const st = pl.prendas.filter(x => x.cod).map(x => ({ x, n: x.hechas, o: x.hechas && x.orig ? x.orig : espqDe2(ESPQ_ORIGEN[x.dest]),
+    key: null }));   // v3.96: sin códigos de lo viejo (Javier: «no funcionan, se pierden en producción»)
   const ov = document.createElement('div');
   ov.className = 'dlg-app-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
   const pu = espqPuede();
@@ -320,20 +322,13 @@ function espqDialogo(id) {
   const queda = c => {
     const x = c.x;
     if (!c.n) return '';
-    if (c.o === 'bodega') {
-      const f = (etq.espPlan || []).find(p => p.cod_prenda === x.cod && p.talla_2026 === x.talla);
-      if (!f) return '<span class="mal">De esta talla no hay en la bodega nueva.</span>';
-      const hay = (Number(f.bodega_libre) || 0) + (x.orig === 'bodega' ? x.hechas : 0);
-      return hay >= c.n ? `Bodega: hay ${etqNum(hay)} · quedan <strong>${etqNum(hay - c.n)}</strong>` : `<span class="mal">Bodega solo tiene ${etqNum(Math.max(hay, 0))}.</span>`;
-    }
-    if (c.o === 'produccion') return 'Entra de plancha a bodega y sale.';
-    if (c.o === 'vieja') {
-      const v = (x.viejos || []).find(k => k.key === c.key);
-      if (!v) return 'Otro código: no se descuenta de ninguno.';
-      const hay = v.cant + (x.orig === 'vieja' && x.key === v.key ? x.hechas : 0);
-      return hay >= c.n ? `Hay ${etqNum(hay)} · quedan <strong>${etqNum(hay - c.n)}</strong>` : `La app tenía ${etqNum(hay)}: las demás entran como encontradas.`;
-    }
-    return 'Hecha aparte: no descuenta.';
+    const f = (etq.espPlan || []).find(p => p.cod_prenda === x.cod && p.talla_2026 === x.talla);
+    if (!f) return '';
+    // v3.96: plancha y año pasado descuentan de la existencia de esa talla (lo viejo con código, ya no).
+    const hay = (Number(f.bodega_libre) || 0) + (x.orig && !x.key ? x.hechas : 0);
+    if (hay >= c.n) return `Hay ${etqNum(hay)} · quedan <strong>${etqNum(hay - c.n)}</strong>`;
+    return c.o === 'produccion' ? 'Entra de plancha a bodega y sale.' : `<span class="mal">La app solo tiene ${etqNum(Math.max(hay, 0))}.</span>`;
+
   };
   const pintar = () => {
     const prendas = st.map((c, i) => {
@@ -342,8 +337,8 @@ function espqDialogo(id) {
       return `<div class="espq-dp">
         <div class="espq-dp-cab"><b>${x.num ? etqEsc(x.num) : 'A medida'}</b><span><strong>${ESPQ_CANT} ${etqEsc(ESPQ_PLURAL[x.cod] || x.que)}</strong>${med.length ? `<small>${med.map(m => `${m[0]} ${etqEsc(m[1])}`).join(' · ')}</small>` : x.num ? '' : '<small>Faltan las medidas</small>'}</span></div>
         <div class="espq-cual"><small>De dónde</small>${Object.keys(ESPQ_DE).map(k => chip(c.o === k, `data-i="${i}" data-o="${k}"`, ESPQ_DE[k])).join('')}</div>
-        ${c.o !== 'vieja' ? '' : `<div class="espq-cual">${(x.viejos || []).map(v => chip(c.key === v.key, `data-i="${i}" data-k="${etqEsc(v.key)}"`, `${v.cod === 'B' ? 'blusa ' : ''}${v.talla}${v.largo ? ` largo ${v.largo}` : ''} <i>hay ${v.cant}</i>`)).join('')}${chip(!c.key, `data-i="${i}" data-k=""`, 'Otro')}</div>`}
-        <div class="espq-bolsa"><small>En bolsa</small>${[0, 1, 2].map(n => `<button type="button" class="${c.n === n ? 'sel' : ''}${n === ESPQ_CANT ? ' todo' : ''}" aria-pressed="${c.n === n}" data-i="${i}" data-n="${n}">${n}</button>`).join('')}</div>
+        <div class="espq-bolsa"><button type="button" class="${c.n ? '' : 'sel'}" aria-pressed="${!c.n}" data-i="${i}" data-n="0">Sin empacar</button><button type="button" class="todo${c.n ? ' sel' : ''}" aria-pressed="${!!c.n}" data-i="${i}" data-n="${c.n || ESPQ_CANT}">Empacado</button></div>
+        ${c.n ? `<div class="espq-cual"><small>Cuántas</small>${[1, 2].map(n => chip(c.n === n, `data-i="${i}" data-n="${n}"`, n)).join('')}</div>` : ''}
         ${queda(c) ? `<div class="etq-ct-res">${queda(c)}</div>` : ''}
       </div>`;
     }).join('');
