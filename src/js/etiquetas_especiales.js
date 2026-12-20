@@ -469,21 +469,36 @@ function espqCerrar() { etq.verEsp = false; etq.espBusca = ''; if (etq.espEmpAnt
 
 // v3.98 (Javier, 19-dic: «me hace falta un buscador, sin hacer más larga la pantalla»).
 // Busca en lo que se está viendo (sin lista elegida, las TRES a la vez): nombre, NIE, grado, escuela y talla («pantalón 18», «parvularia 18»).
+// v3.102 (Javier, 20-dic): también por medida («125», «cintura 125», «largo 60») y sin importar tildes ni signos.
+function espqMedidas(r) {
+  const m = { cintura: [r.cintura], cadera: [r.cadera], pecho: [r.pecho], largo: [r.largo_abajo, r.largo_arriba] };
+  const out = {};
+  for (const [k, vals] of Object.entries(m)) {
+    out[k] = [];
+    for (const v of vals) for (const n of String(v == null ? '' : v).match(/\d+(?:[.,]\d+)?/g) || []) {
+      out[k].push(n.replace(',', '.'), n.split(/[.,]/)[0]);
+    }
+  }
+  return out;
+}
 function espqBuscados(txt) {
   const q = etqSinTilde(txt).replace(/\b(camisa|blusa|pantalon|falda|short)(?:e?s)?\s+(\d+)\b/g,
-    (_, p, n) => (p === 'blusa' ? 'camisa' : p) + '=' + n);
-  const pal = q.split(/[^a-z0-9ñ=]+/).filter(Boolean);
+    (_, p, n) => (p === 'blusa' ? 'camisa' : p) + '=' + n)
+    .replace(/\b(cintura|cadera|pecho|largo)s?\s*:?\s*(\d+(?:[.,]\d+)?)/g, (_, k, n) => k + '~' + n.replace(',', '.'));
+  const pal = q.split(/[^a-z0-9ñ=~.]+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
   if (!pal.length) return [];
   return espqVista().filter(r => {
+    const med = espqMedidas(r);
     const tallas = espqTallas(r.talla).map(t => ({ p: etqSinTilde(t.prenda).replace(/e?s$/, ''), n: t.talla.toLowerCase() }));
     const e = r.escuela || {};
     const texto = etqSinTilde([r.nombre, r.grado, e.nombre].join(' ')).split(/[^a-z0-9ñ]+/);
     const nums = [String(r.nie || ''), String(e.codigo_cde || '')];
     return pal.every(w => {
+      if (w.includes('~')) { const [k, n] = w.split('~'); return (med[k] || []).includes(n); }
       if (w.includes('=')) { const [p, n] = w.split('='); return tallas.some(t => t.p === p && t.n === n); }
       const cod = /^([cbpf])(\d+)$/.exec(w);   // «p18», «c20»
       if (cod) { const p = { c: 'camisa', b: 'camisa', p: 'pantalon', f: 'falda' }[cod[1]]; return tallas.some(t => t.p === p && t.n === cod[2]); }
-      if (/^\d+$/.test(w)) return tallas.some(t => t.n === w) || texto.includes(w) || (w.length > 2 && nums.some(n => n.startsWith(w)));
+      if (/^\d+(?:\.\d+)?$/.test(w)) return tallas.some(t => t.n === w) || texto.includes(w) || Object.values(med).some(a => a.includes(w)) || (w.length > 2 && nums.some(n => n.startsWith(w)));
       return texto.some(x => x.startsWith(w)) || tallas.some(t => t.p.startsWith(w.replace(/(?<=.{4})e?s$/, '')) || t.n.split(' ').some(x => x.startsWith(w)));
     });
   });
@@ -525,7 +540,7 @@ function espqHtml() {
     <div class="etq-buscar espq-buscar">
       <span class="etq-buscar-caja">${etqIco('buscar')}
         <input type="search" id="espq-busca" value="${etqEsc(etq.espBusca || '')}" placeholder="Buscar alumno" autocomplete="off" enterkeyhint="go"
-          aria-label="Buscar alumno por nombre, escuela, grado o talla" oninput="espqBuscar(this.value)" onkeydown="if (event.key === 'Enter') espqBuscarAbrir()"></span>
+          aria-label="Buscar alumno por nombre, escuela, grado, talla o medida" oninput="espqBuscar(this.value)" onkeydown="if (event.key === 'Enter') espqBuscarAbrir()"></span>
       <span class="etq-seg" role="group" aria-label="Proveedor">${empresas}</span>
     </div>
     <div id="etq-foco" class="etq-foco-caja"></div>
