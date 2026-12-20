@@ -478,9 +478,10 @@ async function cargarDashboardHoy() {
         // Tiempos por operación: cada prenda pesa según sus minutos de costura
         tareas.push(['plazoOps', () => supaFetch('produccion_operacion', 'GET', null,
           '?or=(activo.eq.true,detalle.eq.true)&select=id,cod_prenda,activo,detalle,paso_id,tiempo_estandar_min&limit=2000')]);
-        // Lo que entra a bodega ya planchado SIN bulto (hoja de plancha): cuenta como terminado
+        // Lo que entra a bodega ya planchado (hoja de plancha). Sin bulto: cuenta como terminado.
+        // Con bulto: solo suma en «Hoy van» y en el ritmo (el avance ya lo cuenta el bulto). v3.101
         tareas.push(['planchado', () => supaFetch('bodega_movimiento', 'GET', null,
-          '?tipo=eq.ENTRADA_PRODUCCION&produccion_bulto_id=is.null&anulado=eq.false&select=cod_prenda,cantidad,fecha&limit=5000')]);
+          '?tipo=eq.ENTRADA_PRODUCCION&anulado=eq.false&select=cod_prenda,cantidad,fecha,produccion_bulto_id&limit=10000')]);
       }
       await _dashCorrer(tareas, data, fallidos);
     } else if (data.modo === 'alumnos') {
@@ -1138,8 +1139,9 @@ function _plazoCalculo(plan, avance, diario, cfg, ahora, planchado, ops) {
     else de(b.cod_prenda).enProceso += cant * (Number(b.fraccion) || 0);
   }
   // Planchado que entró a bodega sin bulto (por talla): terminado dentro del plazo.
-  const plan2 = (planchado || []).filter(x => (x.fecha || '') >= inicioIso)
-    .map(x => ({ fecha: x.fecha, cod: x.cod_prenda === 'B' ? 'C' : x.cod_prenda, cant: Number(x.cantidad) || 0 }));
+  const plancha = (planchado || []).filter(x => (x.fecha || '') >= inicioIso)
+    .map(x => ({ fecha: x.fecha, cod: x.cod_prenda === 'B' ? 'C' : x.cod_prenda, cant: Number(x.cantidad) || 0, bulto: !!x.produccion_bulto_id }));
+  const plan2 = plancha.filter(x => !x.bulto);
   for (const x of plan2) de(x.cod).listas += x.cant;
   const filas = [...porPrenda.values()].filter(o => o.falta > 0 || o.listas > 0 || o.enProceso > 0);
   const suma = f => filas.reduce((t, o) => t + f(o), 0);
@@ -1156,7 +1158,8 @@ function _plazoCalculo(plan, avance, diario, cfg, ahora, planchado, ops) {
   const deberiamosMin = total > 0 ? objetivoMin * (total - quedan) / total : 0;
   const hoyIso = _plazoIso(ahora);
   const h7Iso = _plazoIso(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 6));
-  const eq = (diario || []).map(x => ({ fecha: x.fecha, cod: x.cod_prenda, cant: Number(x.prendas_equiv) || 0 })).concat(plan2);
+  // «Hoy van» y ritmo: todo lo que entró a bodega ese día, con bulto o sin bulto (v3.101)
+  const eq = (diario || []).map(x => ({ fecha: x.fecha, cod: x.cod_prenda, cant: Number(x.prendas_equiv) || 0 })).concat(plancha);
   const hoyVan = eq.filter(x => x.fecha === hoyIso).reduce((t, x) => t + x.cant, 0);
   // Ritmo: lo de los últimos 7 días, entre sus 6 días de trabajo
   const sem = eq.filter(x => x.fecha >= h7Iso && x.fecha <= hoyIso);
