@@ -487,7 +487,8 @@ function espqBuscados(txt) {
     .replace(/\b(cintura|cadera|pecho|largo)s?\s*:?\s*(\d+(?:[.,]\d+)?)/g, (_, k, n) => k + '~' + n.replace(',', '.'));
   const pal = q.split(/[^a-z0-9ñ=~.]+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(Boolean);
   if (!pal.length) return [];
-  return espqVista().filter(r => {
+  // v3.103 (Javier, 20-dic): al buscar, SIEMPRE en las tres listas (no se sabe de qué proveedor es).
+  return (etq.esp || []).filter(r => {
     const med = espqMedidas(r);
     const tallas = espqTallas(r.talla).map(t => ({ p: etqSinTilde(t.prenda).replace(/e?s$/, ''), n: t.talla.toLowerCase() }));
     const e = r.escuela || {};
@@ -512,7 +513,7 @@ function espqBuscarAbrir() {
   const r = espqBuscados(etq.espBusca || '');
   if (r.length === 1) espqUna(r[0].id);
 }
-function espqBuscarLimpiar() { if (etq.espTodas) etq.espBusca = ''; else etq.espTodas = true; etqRender(); }
+function espqBuscarLimpiar() { etq.espBusca = ''; etq.espTodas = true; etqRender(); }
 
 function espqAlumnosHtml(lista, plan, conEmpresa) {
   const porEscuela = new Map();
@@ -550,8 +551,8 @@ function espqHtml() {
 function espqListaHtml() {
   if ((etq.espBusca || '').trim()) {
     const r = espqBuscados(etq.espBusca);
-    if (!r.length) return '<div class="etq-nota" style="padding:10px 0">No hay ningún alumno así' + (etq.espTodas ? '' : ' en esta lista') + '. <button type="button" class="etq-chip" onclick="espqBuscarLimpiar()">' + (etq.espTodas ? 'Ver todos' : 'Buscar en las tres') + '</button></div>';
-    return espqAlumnosHtml(r, espqPlanTodo(), etq.espTodas);
+    if (!r.length) return '<div class="etq-nota" style="padding:10px 0">No hay ningún alumno así en ninguna de las tres listas. <button type="button" class="etq-chip" onclick="espqBuscarLimpiar()">Ver todos</button></div>';
+    return espqAlumnosHtml(r, espqPlanTodo(), true);
   }
   const lista = espqVista();
   const hechas = lista.filter(r => r.etiqueta_impresa_en).length;
