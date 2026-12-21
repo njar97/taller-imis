@@ -815,21 +815,31 @@ function espqCajaPng(d, p) {
   fila(100, (y0, h) => {
     const n = Math.max(escs.length, 1), rowH = h / n, colW = mm(64);
     const xc = X + W - B - colW, xL = X + B + mm(6), anchoL = xc - mm(6) - xL;
-    // partir cada nombre en 1 o 2 renglones y buscar UNA letra que les quepa a todos
-    let tam = Math.min(n === 1 ? pt(78) : pt(42), rowH * (n === 1 ? 0.3 : 0.3));
-    f(900, tam, NEGRA);
-    const partes = escs.map(e => {
-      const pal = String(e.nombre || '').split(/\s+/), uno = pal.join(' ');
-      if (g.measureText(uno).width <= anchoL || pal.length < 2) return [uno];
+    // partir cada nombre en 1, 2 o 3 renglones, lo que deje la letra más grande,
+    // y usar UNA letra para todas las escuelas
+    const tMax = n === 1 ? pt(78) : pt(42);
+    f(900, 100, NEGRA);
+    const partir = (pal, L) => { // reparto parejo de palabras en L renglones (prueba todos los cortes)
       let mejor = null;
-      for (let k = 1; k < pal.length; k++) {
-        const a = pal.slice(0, k).join(' '), b = pal.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width);
-        if (!mejor || w < mejor.w) mejor = { a, b, w };
+      const rec = (desde, quedan, acc) => {
+        if (quedan === 1) { const ls = [...acc, pal.slice(desde).join(' ')], w = Math.max(...ls.map(t => g.measureText(t).width));
+          if (!mejor || w < mejor.w) mejor = { ls, w }; return; }
+        for (let k = desde + 1; k <= pal.length - quedan + 1; k++) rec(k, quedan - 1, [...acc, pal.slice(desde, k).join(' ')]);
+      };
+      rec(0, L, []); return mejor;
+    };
+    const partes = escs.map(e => {
+      const pal = String(e.nombre || '').split(/\s+/).filter(Boolean);
+      let mejor = null;
+      for (let L = 1; L <= Math.min(3, pal.length || 1); L++) {
+        const m = partir(pal.length ? pal : [''], L);
+        const t = Math.min(tMax, anchoL / (m.w / 100 || 1), rowH * 0.86 / (L * 1.12 + 0.8));
+        if (!mejor || t > mejor.t * 1.25) mejor = { t, ls: m.ls };
       }
-      return [mejor.a, mejor.b];
+      return mejor;
     });
-    const wMax = Math.max(...partes.flat().map(t => g.measureText(t).width), 1);
-    if (wMax > anchoL) tam *= anchoL / wMax;
+    const tam = Math.min(...partes.map(q => q.t));
+    partes.forEach((q, k) => { partes[k] = q.ls; });
     const tCod = Math.max(tam * 0.5, pt(16));
     g.fillRect(xc - mm(0.2), y0, mm(0.4), h);
     escs.forEach((e, k) => {
