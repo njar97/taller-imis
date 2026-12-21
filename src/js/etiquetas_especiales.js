@@ -121,12 +121,14 @@ async function espqCargar(temporadaId) {
   // v3.85: lo que hay en bodega del año pasado (conteo), por código con talla y largo.
   supaFetch('vw_bodega_stock', 'GET', null, '?stock_actual=gt.0&select=cod_prenda,talla_key,stock_actual&limit=2000')
     .then(r => { etq.espViejo = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
+  // v3.110: cajas de especiales ya sacadas (quién va en cuál).
+  espqCajasCargar(temporadaId);
   // v3.83: de dónde salió cada prenda de los que ya se imprimieron.
   supaFetch('talla_especial_salida', 'GET', null, '?anulado=eq.false&select=id,talla_especial_id,cod_prenda,talla_2026,cantidad,origen,talla_key')
     .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
-      '&select=id,empresa,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
+      '&select=id,empresa,escuela_id,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
   } catch (_) { return []; }
 }
 // Los alumnos de la empresa elegida en la pantalla de etiquetas.
@@ -515,22 +517,60 @@ function espqBuscarAbrir() {
 }
 function espqBuscarLimpiar() { etq.espBusca = ''; etq.espTodas = true; etqRender(); }
 
-function espqAlumnosHtml(lista, plan, conEmpresa) {
-  const porEscuela = new Map();
-  for (const r of lista) {
-    const k = ((r.escuela || {}).nombre || 'Sin escuela') + (conEmpresa ? ' · ' + r.empresa : '');
-    if (!porEscuela.has(k)) porEscuela.set(k, []);
-    porEscuela.get(k).push(r);
-  }
-  return [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
-    <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
-    ${als.map(r => {
-      const pl = plan.get(r.id) || { prendas: [], estado: 'sin' }, sel = etq.espSel === r.id;
-      return `<button type="button" class="espq-al${sel ? ' sel' : ''}" aria-expanded="${sel}" onclick="espqUna('${r.id}')">
-        <span><strong>${etqEsc(r.nombre)}</strong><small>${etqEsc(r.grado || '')} · ${etqEsc(r.talla || 'sin talla')}${r.etiqueta_impresa_en ? ' · etiqueta impresa' : ''}</small>${pl.hechas && pl.estado !== 'completo' ? `<small class="espq-falta-txt">Falta: ${etqEsc(espqFaltaTxt(pl))}</small>` : ''}</span>
-        <span class="${pl.estado === 'completo' ? 'ok' : 'falta'} espq-est-${pl.hechas ? 'medias' : pl.estado}">${pl.estado === 'completo' ? ESPQ_EST.completo : pl.hechas ? `En bolsa ${pl.hechas} de ${pl.total}` : ESPQ_EST[pl.estado] || 'falta'}</span>
+// v3.110 (Javier, 21-dic: «compactá el listado… que salgan primero las pendientes y las empacadas abajo»):
+// una línea por alumno (nombre + sus prendas: verde en bolsa, ámbar a medias, gris falta), las pendientes
+// arriba por escuela y las completas en un apartado plegado al final.
+function espqPrendasMini(pl) {
+  return (pl.prendas || []).map(x => {
+    const cls = !x.faltan ? 'ok' : x.hechas ? 'med' : 'no';
+    const et = `${x.cod || '?'}${x.num || '·med'}`;
+    return `<i class="espq-pm ${cls}" title="${etqEsc(x.nombre)}: ${x.hechas} de ${ESPQ_CANT}">${etqEsc(et)}${x.faltan && x.hechas ? '½' : ''}</i>`;
+  }).join('');
+}
+function espqFilaHtml(r, plan) {
+  const pl = plan.get(r.id) || { prendas: [], estado: 'sin' }, sel = etq.espSel === r.id;
+  const caja = espqCajaDe(r.id);
+  return `<button type="button" class="espq-al espq-al-c${sel ? ' sel' : ''}" aria-expanded="${sel}" onclick="espqUna('${r.id}')">
+        <span class="espq-al-n">${etqEsc(r.nombre)}</span>
+        <span class="espq-al-p">${pl.prendas.length ? espqPrendasMini(pl) : '<i class="espq-pm no">sin talla</i>'}${caja ? `<i class="espq-pm caja">C${caja.numero}</i>` : ''}</span>
       </button>`;
-    }).join('')}`).join('');
+}
+function espqAlumnosHtml(lista, plan, conEmpresa) {
+  const grupos = filas => {
+    const porEscuela = new Map();
+    for (const r of filas) {
+      const k = ((r.escuela || {}).nombre || 'Sin escuela') + (conEmpresa ? ' · ' + r.empresa : '');
+      if (!porEscuela.has(k)) porEscuela.set(k, []);
+      porEscuela.get(k).push(r);
+    }
+    return [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
+    <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
+    ${als.map(r => espqFilaHtml(r, plan)).join('')}`).join('');
+  };
+  const comp = r => (plan.get(r.id) || {}).estado === 'completo';
+  const pend = lista.filter(r => !comp(r)), listas = lista.filter(comp);
+  return (pend.length ? grupos(pend) : '<div class="etq-nota" style="padding:8px 0">✔ No falta ninguna bolsa.</div>') +
+    (listas.length ? `
+    <details class="espq-comp"${etq.espVerComp ? ' open' : ''} ontoggle="etq.espVerComp = this.open">
+      <summary>✔ Completas: <b>${etqNum(listas.length)}</b> ${listas.length === 1 ? 'alumno' : 'alumnos'}</summary>
+      ${grupos(listas)}
+    </details>` : '');
+}
+// Conteo general: por prenda y talla, cuántas piden, cuántas ya están en bolsa y cuántas faltan.
+function espqConteoHtml(lista, plan) {
+  const g = new Map();
+  for (const r of lista) for (const x of (plan.get(r.id) || {}).prendas || []) {
+    const k = `${x.cod || '?'}|${x.num || 'a medida'}`;
+    const o = g.get(k) || { cod: x.cod, que: x.que, num: x.num, piden: 0, bolsa: 0 };
+    o.piden += ESPQ_CANT; o.bolsa += x.hechas; g.set(k, o);
+  }
+  const filas = [...g.values()].sort((a, b) => String(a.que).localeCompare(String(b.que), 'es') || (Number(a.num) || 99) - (Number(b.num) || 99));
+  const tot = filas.reduce((s, o) => ({ piden: s.piden + o.piden, bolsa: s.bolsa + o.bolsa }), { piden: 0, bolsa: 0 });
+  return `<details class="espq-salidas espq-conteo"${etq.espVerConteo ? ' open' : ''} ontoggle="etq.espVerConteo = this.open">
+    <summary>Conteo general: faltan <b class="falta">${etqNum(tot.piden - tot.bolsa)}</b> de ${etqNum(tot.piden)} prendas</summary>
+    <table><thead><tr><th>Prenda</th><th>Talla</th><th>Piden</th><th>En bolsa</th><th>Faltan</th></tr></thead><tbody>
+    ${filas.map(o => `<tr${o.piden - o.bolsa ? '' : ' class="ok"'}><td>${etqEsc(o.que)}</td><td>${etqEsc(o.num || 'a medida')}</td><td>${etqNum(o.piden)}</td><td>${etqNum(o.bolsa)}</td><td><b>${o.piden - o.bolsa ? etqNum(o.piden - o.bolsa) : '✔'}</b></td></tr>`).join('')}
+    </tbody></table></details>`;
 }
 
 function espqHtml() {
@@ -572,6 +612,8 @@ function espqListaHtml() {
       </button>`;
   return `
     ${espqSalidasHtml(`Etiquetas <b>${etqNum(hechas)}</b> de ${etqNum(lista.length)} · Completas <b class="ok">${etqNum(completas)}</b> · A medias <b class="falta">${etqNum(medias)}</b>${sinTalla ? ` · ${etqNum(sinTalla)} sin talla` : ''}`)}
+    ${espqConteoHtml(lista, plan)}
+    ${etq.espTodas ? '' : `<button type="button" class="btn btn-ghost espq-caja-btn" onclick="espqCajaAbrir()">${etqIco('caja')} Hoja de caja${(etq.espCajas || []).filter(c => c.proveedor_id === etq.emp).length ? ` · van ${etqNum((etq.espCajas || []).filter(c => c.proveedor_id === etq.emp).length)}` : ''}</button>`}
     ${imprimir}
     ${espqAlumnosHtml(lista, plan, etq.espTodas)}`;
 }
@@ -627,4 +669,241 @@ async function espqImprimir(ids) {
     etq.esp = await espqCargar(etq.temporadaId);
     etq.ocupado = false; etqRender();
   }
+}
+
+// ── Hojas de caja de tallas especiales (v3.110, Javier 21-dic) ─────────────
+// Las cajas las arma el taller: una escuela grande sola o varias chicas juntas por proveedor.
+// La app propone (alumnos con bolsa completa que todavía no van en caja, hasta 90 unidades)
+// y todo se puede cambiar antes de sacarla. Va a la Kyocera como las cajas normales.
+const ESPQ_CAJA_MAX = 90;   // MINED: cajas de 90 piezas como máximo
+async function espqCajasCargar(temporadaId) {
+  try {
+    etq.espCajas = await supaFetch('especial_caja', 'GET', null, `?temporada_id=eq.${temporadaId}&anulada=eq.false&select=id,proveedor_id,numero,detalle,alumnos,piezas,veces,creado_en&order=numero`);
+  } catch (_) { etq.espCajas = []; }
+  if (etq.verEsp && !document.querySelector('.espq-caja-dlg')) etqRender();
+}
+function espqCajaDe(alumnoId) { return (etq.espCajas || []).find(c => (c.alumnos || []).includes(alumnoId)) || null; }
+function espqCajaProv() { return etqProv() || {}; }
+// Escuelas de la lista elegida con sus alumnos completos sin caja.
+function espqCajaEscuelas() {
+  const emp = ETQ_EMPRESA[espqCajaProv().codigo], plan = espqPlanTodo(), m = new Map();
+  for (const r of etq.esp || []) {
+    if (r.empresa !== emp) continue;
+    const e = r.escuela || {}, k = r.escuela_id || e.codigo_cde || e.nombre;
+    if (!m.has(k)) m.set(k, { id: k, nombre: e.nombre || 'Sin escuela', codigo: e.codigo_cde || '', total: 0, libres: [], medias: [] });
+    const o = m.get(k), pl = plan.get(r.id) || {};
+    o.total++;
+    if (espqCajaDe(r.id)) continue;
+    if (pl.estado === 'completo') o.libres.push({ id: r.id, piezas: pl.hechas || 0 });
+    else o.medias.push(r.nombre);
+  }
+  return [...m.values()].sort((a, b) => b.total - a.total);
+}
+// Propuesta: alumnos libres de las escuelas elegidas, en orden, hasta 90 unidades.
+function espqCajaProponer(escs, marcadas) {
+  const filas = [], ids = [];
+  let u = 0;
+  for (const e of escs) {
+    if (!marcadas.has(e.id)) continue;
+    let al = 0, uu = 0;
+    for (const a of e.libres) {
+      if (u + a.piezas > ESPQ_CAJA_MAX) break;
+      ids.push(a.id); al++; uu += a.piezas; u += a.piezas;
+    }
+    filas.push({ nombre: e.nombre.toUpperCase(), codigo: e.codigo, alumnos: al, unidades: uu });
+  }
+  const sig = Math.max(0, ...(etq.espCajas || []).filter(c => c.proveedor_id === espqCajaProv().id).map(c => c.numero)) + 1;
+  return { numero: sig, unidades: u, bolsas: ids.length, escuelas: filas, alumnos: ids };
+}
+// La hoja (carta acostada, 150 dpi = 1650 × 1275), mismo diseño que las cajas normales.
+// Todo el texto parejo: cada línea se achica sola si no cabe.
+function espqCajaPng(d, p) {
+  const DPI = 150, mm = v => v * DPI / 25.4, pt = v => v * DPI / 72;
+  const cv = document.createElement('canvas'); cv.width = 1650; cv.height = 1275;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+  const X = mm(10), Y = mm(10), W = mm(259), H = mm(195), B = mm(2.2), ancho = W - 2 * B - mm(12);
+  g.fillRect(X, Y, W, B); g.fillRect(X, Y + H - B, W, B); g.fillRect(X, Y, B, H); g.fillRect(X + W - B, Y, B, H);
+  const NEGRA = '"Arial Black", "Arial Bold", Arial, sans-serif', ARIAL = 'Arial, Helvetica, sans-serif';
+  const f = (peso, tam, fam) => { g.font = `${peso} ${tam}px ${fam}`; };
+  // piezas en una línea, centradas; se achican juntas hasta caber
+  const linea = (piezas, y0, alto, alinear) => {
+    let k = 1, tot = 0;
+    const medir = () => { tot = 0; piezas.forEach((q, i) => { f(q.peso, pt(q.tam) * k, q.fam); q.m = g.measureText(q.t); tot += q.m.width + (i ? pt(14) * k : 0); }); };
+    medir();
+    for (let n = 0; n < 90 && tot > ancho; n++) { k *= 0.96; medir(); }
+    const alta = piezas.reduce((a, q) => q.m.actualBoundingBoxAscent > a.m.actualBoundingBoxAscent ? q : a, piezas[0]);
+    const base = y0 + alto / 2 + (alta.m.actualBoundingBoxAscent - alta.m.actualBoundingBoxDescent) / 2;
+    let x = alinear === 'der' ? X + W - B - mm(6) - tot : X + (W - tot) / 2;
+    piezas.forEach((q, i) => { if (i) x += pt(14) * k; f(q.peso, pt(q.tam) * k, q.fam); g.fillText(q.t, x, base); x += q.m.width; });
+  };
+  const raya = y => g.fillRect(X + B, y - mm(0.25), W - 2 * B, mm(0.5));
+  let y = Y + B;
+  const fila = (alto, fn) => { const h = mm(alto); fn(y, h); y += h; raya(y); };
+  fila(38, (y0, h) => linea([{ t: 'TALLAS ESPECIALES', peso: 900, tam: 110, fam: NEGRA }], y0, h));
+  fila(40, (y0, h) => linea([{ t: String(d.unidades || 0), peso: 900, tam: 118, fam: NEGRA }, { t: 'UNIDADES', peso: 900, tam: 56, fam: NEGRA }], y0, h));
+  const escs = (d.escuelas || []).filter(e => e.nombre || e.codigo);
+  fila(46, (y0, h) => {
+    if (escs.length <= 1) {
+      const e = escs[0] || {};
+      linea([{ t: String(e.nombre || ''), peso: 700, tam: 34, fam: ARIAL }, { t: e.codigo ? `C.E. ${e.codigo}` : '', peso: 700, tam: 34, fam: ARIAL }], y0, h);
+      return;
+    }
+    // varias: tabla pareja (escuela · código · alumnos · unidades), misma letra en todo
+    // Columnas a la medida de lo que llevan; la escuela usa el resto. Misma letra en todo.
+    const filasH = h - mm(6), alto = filasH / escs.length, sep = mm(7);
+    const txt = e => [String(e.nombre || ''), e.codigo ? String(e.codigo) : '', `${e.alumnos || 0} ${Number(e.alumnos) === 1 ? 'ALUMNO' : 'ALUMNOS'}`, `${e.unidades || 0} U.`];
+    const anchos = () => [0, 1, 2, 3].map(i => Math.max(...escs.map(e => g.measureText(txt(e)[i]).width)));
+    let tam = Math.min(pt(30), alto * 0.7), w = [];
+    f(700, tam, ARIAL); w = anchos();
+    for (let n = 0; n < 90 && w.reduce((s, v) => s + v, 0) + 3 * sep > ancho; n++) { tam *= 0.96; f(700, tam, ARIAL); w = anchos(); }
+    escs.forEach((e, j) => {
+      const yb = y0 + mm(3) + alto * j + alto / 2 + tam * 0.36;
+      const t = txt(e);
+      g.fillText(t[0], X + B + mm(6), yb);
+      // código, alumnos y unidades alineados a la derecha, cada uno en su columna
+      let xd = X + W - B - mm(6);
+      for (let i = 3; i >= 1; i--) { g.fillText(t[i], xd - g.measureText(t[i]).width, yb); xd -= w[i] + sep; }
+    });
+  });
+  fila(22, (y0, h) => linea([{ t: etqCajaNombre(p), peso: 700, tam: 40, fam: ARIAL }], y0, h));
+  fila(27, (y0, h) => linea([{ t: 'CÓDIGO PROVEEDOR', peso: 700, tam: 15, fam: ARIAL }, { t: p.codigo_mined || '', peso: 900, tam: 84, fam: NEGRA }], y0, h));
+  linea([{ t: `CAJA ${d.numero} · ${d.bolsas || 0} ${Number(d.bolsas) === 1 ? 'BOLSA' : 'BOLSAS'}`, peso: 700, tam: 20, fam: ARIAL }], y, Y + H - B - y, 'der');
+  return cv;
+}
+function espqCajaAbrir() {
+  if (document.querySelector('.espq-caja-dlg')) return;
+  const p = espqCajaProv();
+  if (!p.id) return;
+  const escs = espqCajaEscuelas();
+  const marcadas = new Set();
+  let d = espqCajaProponer(escs, marcadas), ocupado = false, tocado = false;
+  const ov = document.createElement('div');
+  ov.className = 'dlg-app-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  const hechas = () => (etq.espCajas || []).filter(c => c.proveedor_id === p.id);
+  const num = v => Math.max(0, parseInt(v, 10) || 0);
+  const pintar = () => {
+    const lib = escs.reduce((s, e) => s + e.libres.length, 0);
+    ov.innerHTML = `<div class="dlg-app etq-ct espq-dlg espq-caja-dlg">
+      <button type="button" class="etq-ct-x" aria-label="Cerrar">✕</button>
+      <div class="dlg-app-tit">Hoja de caja · ${etqEsc(ETQ_EMPRESA[p.codigo] || p.codigo)}</div>
+      <div class="dlg-app-msg">Marque lo que va en la caja. Todo se puede cambiar antes de sacarla.</div>
+      <div class="espq-cj-escs">${escs.map(e => `<label><input type="checkbox" data-e="${etqEsc(e.id)}"${marcadas.has(e.id) ? ' checked' : ''}>
+        <span>${etqEsc(e.nombre)}<small>${etqNum(e.libres.length)} completas sin caja de ${etqNum(e.total)}${e.medias.length ? ` · ${etqNum(e.medias.length)} a medias` : ''}</small></span></label>`).join('') || '<div class="etq-nota">Esta lista no tiene alumnos.</div>'}</div>
+      ${!lib ? '<div class="etq-aviso">Todavía no hay bolsas completas sin caja.</div>' : ''}
+      <div class="espq-cj-campos">
+        <label>Caja n.º<input type="number" min="1" max="999" inputmode="numeric" data-c="numero" value="${d.numero}"></label>
+        <label>Unidades<input type="number" min="0" inputmode="numeric" data-c="unidades" value="${d.unidades}"></label>
+        <label>Bolsas<input type="number" min="0" inputmode="numeric" data-c="bolsas" value="${d.bolsas}"></label>
+      </div>
+      ${d.unidades > ESPQ_CAJA_MAX ? `<div class="etq-aviso">Pasa de ${ESPQ_CAJA_MAX} unidades por caja.</div>` : ''}
+      <div class="espq-cj-filas">${d.escuelas.map((e, i) => `<div class="espq-cj-fila">
+        <input type="text" data-f="${i}" data-k="nombre" value="${etqEsc(e.nombre)}" aria-label="Escuela">
+        <input type="text" data-f="${i}" data-k="codigo" value="${etqEsc(e.codigo)}" aria-label="Código" inputmode="numeric">
+        <input type="number" data-f="${i}" data-k="alumnos" value="${e.alumnos}" aria-label="Alumnos" min="0">
+        <input type="number" data-f="${i}" data-k="unidades" value="${e.unidades}" aria-label="Unidades" min="0">
+      </div>`).join('')}${d.escuelas.length ? '<div class="espq-cj-pie"><span>Escuela</span><span>Código</span><span>Alumnos</span><span>Unid.</span></div>' : ''}</div>
+      <div class="espq-cj-vista"></div>
+      <div class="dlg-app-botones espq-dlg-bot">
+        <button type="button" class="btn btn-primary dlg-app-btn" data-a="kyocera" ${d.escuelas.length && !ocupado ? '' : 'disabled'}>${ocupado ? 'Mandando…' : 'Sacar en la Kyocera'}</button>
+        <button type="button" class="btn btn-ghost dlg-app-btn" data-a="aqui" ${d.escuelas.length && !ocupado ? '' : 'disabled'}>Imprimir en este aparato</button>
+      </div>
+      ${hechas().length ? `<div class="espq-cj-hechas"><div class="dlg-app-msg">Ya sacadas</div>${hechas().map(c => {
+        const dd = c.detalle || {};
+        return `<div class="espq-cj-hecha"><span><b>Caja ${c.numero}</b> · ${etqNum(dd.unidades)} u. · ${etqEsc((dd.escuelas || []).map(x => x.nombre).join(', '))}</span>
+          <button type="button" data-a="otra" data-id="${c.id}">Otra vez</button><button type="button" data-a="borrar" data-id="${c.id}" data-n="${c.numero}">Borrar</button></div>`; }).join('')}</div>` : ''}
+    </div>`;
+    const vista = ov.querySelector('.espq-cj-vista');
+    if (d.escuelas.length) { const cv = espqCajaPng(d, p); cv.className = 'espq-cj-canvas'; vista.appendChild(cv); }
+  };
+  const repintarVista = () => {
+    const vista = ov.querySelector('.espq-cj-vista');
+    if (!vista) return;
+    vista.innerHTML = '';
+    if (d.escuelas.length) { const cv = espqCajaPng(d, p); cv.className = 'espq-cj-canvas'; vista.appendChild(cv); }
+  };
+  const cerrar = () => { document.removeEventListener('keydown', onKey, true); ov.remove(); etqRender(); };
+  function onKey(e) { if (e.key === 'Escape' && !ocupado) { e.preventDefault(); e.stopPropagation(); cerrar(); } }
+  const anotar = async () => {
+    const r = await supaFetch('rpc/especial_caja_sacar', 'POST', {
+      p_temporada: etq.temporadaId, p_proveedor: p.id, p_numero: d.numero || null,
+      p_detalle: { unidades: d.unidades, bolsas: d.bolsas, escuelas: d.escuelas }, p_alumnos: d.alumnos, p_piezas: d.unidades });
+    await espqCajasCargar(etq.temporadaId);
+    return r;
+  };
+  const kyocera = async (caja, det) => {
+    if (!await etqKyoRevisar()) throw new Error(etqKyoTexto().txt + ' Encienda la Kyocera y use «Otra vez».');
+    await supaFetch('caja_trabajo', 'POST', { especial_caja_id: caja.id, nombre: `Caja ${det.numero} tallas especiales`,
+      png: espqCajaPng(det, p).toDataURL('image/png').split(',')[1] });
+    etqTimbrar('hoja de caja', true);
+    showToast(`Caja ${det.numero} mandada a la Kyocera`, 'success', 6000);
+  };
+  const aqui = det => {
+    const w = window.open('', '_blank');
+    if (!w) { showToast('El navegador bloqueó la ventana de impresión: permita ventanas emergentes para esta página', 'warn', 8000); return; }
+    const src = espqCajaPng(det, p).toDataURL('image/png');
+    w.document.write(`<!doctype html><title>Caja ${det.numero} tallas especiales</title><style>@page{size:letter landscape;margin:0}body{margin:0}img{width:279.4mm;height:215.9mm;display:block}</style><img src="${src}">`);
+    w.document.close(); w.focus();
+    setTimeout(() => { try { w.print(); } catch (_) { /* a mano */ } }, 600);
+  };
+  ov.addEventListener('change', ev => {
+    const t = ev.target;
+    if (t.dataset.e != null) {
+      t.checked ? marcadas.add(t.dataset.e) : marcadas.delete(t.dataset.e);
+      d = espqCajaProponer(escs, marcadas); tocado = false; pintar();
+    }
+  });
+  ov.addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.dataset.c) d[t.dataset.c] = num(t.value);
+    else if (t.dataset.f != null) {
+      const e = d.escuelas[Number(t.dataset.f)];
+      e[t.dataset.k] = t.dataset.k === 'alumnos' || t.dataset.k === 'unidades' ? num(t.value) : t.value;
+      if (t.dataset.k === 'unidades') d.unidades = d.escuelas.reduce((s, x) => s + num(x.unidades), 0);
+      if (t.dataset.k === 'alumnos') d.bolsas = d.escuelas.reduce((s, x) => s + num(x.alumnos), 0);
+      const u = ov.querySelector('[data-c="unidades"]'), b = ov.querySelector('[data-c="bolsas"]');
+      if (u) u.value = d.unidades; if (b) b.value = d.bolsas;
+    }
+    tocado = true;
+    repintarVista();
+  });
+  ov.addEventListener('click', async ev => {
+    const b = ev.target.closest('button');
+    if (!b || ocupado) return;
+    if (b.classList.contains('etq-ct-x')) return cerrar();
+    const a = b.dataset.a;
+    if (a === 'kyocera' || a === 'aqui') {
+      ocupado = true; pintar();
+      let caja = null;
+      try { caja = await anotar(); showToast(`Caja ${caja.numero} anotada`, 'success'); }
+      catch (e) { showToast('No se anotó la caja: ' + e.message, 'error', 9000); ocupado = false; pintar(); return; }
+      const det = { ...d, numero: caja.numero };
+      if (a === 'aqui') aqui(det);
+      else { try { await kyocera(caja, det); } catch (e) { showToast('La caja quedó anotada pero no se mandó: ' + e.message, 'error', 10000); } }
+      ocupado = false; marcadas.clear();
+      const nuevas = espqCajaEscuelas(); escs.length = 0; escs.push(...nuevas);
+      d = espqCajaProponer(escs, marcadas); pintar();
+      return;
+    }
+    const c = (etq.espCajas || []).find(x => x.id === b.dataset.id);
+    if (a === 'otra' && c) {
+      ocupado = true; pintar();
+      try { await supaFetch('rpc/especial_caja_reimprimir', 'POST', { p_id: c.id }); await kyocera(c, { ...c.detalle, numero: c.numero }); }
+      catch (e) { showToast('No se pudo: ' + e.message, 'error', 9000); }
+      ocupado = false; pintar();
+    }
+    if (a === 'borrar' && c) {
+      if (!confirm(`¿Borrar la caja ${c.numero}? Sus alumnos quedan libres para otra caja.`)) return;
+      ocupado = true; pintar();
+      try { await supaFetch('rpc/especial_caja_borrar', 'POST', { p_id: c.id }); await espqCajasCargar(etq.temporadaId); showToast(`Caja ${c.numero} borrada`, 'success'); }
+      catch (e) { showToast('No se borró: ' + e.message, 'error'); }
+      ocupado = false;
+      const nuevas = espqCajaEscuelas(); escs.length = 0; escs.push(...nuevas);
+      if (!tocado) d = espqCajaProponer(escs, marcadas);
+      pintar();
+    }
+  });
+  document.addEventListener('keydown', onKey, true);
+  pintar();
+  document.body.appendChild(ov);
 }
