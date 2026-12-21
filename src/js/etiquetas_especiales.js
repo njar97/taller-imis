@@ -813,12 +813,12 @@ function espqCajaPng(d, p) {
       const filasN = r2 ? [r1, r2] : [r1];
       const altoN = h * 0.68, paso = altoN / filasN.length;
       filasN.forEach((t, k) => linea([{ t, peso: 900, tam: tam * 72 / DPI, fam: NEGRA }], y0 + mm(2) + paso * k, paso));
-      linea([{ t: (e.codigo ? `C.E. ${e.codigo} · ` : '') + cuanto(e), peso: 700, tam: 34, fam: ARIAL }], y0 + altoN, h - altoN);
+      linea([{ t: e.codigo ? `C.E. ${e.codigo}` : '', peso: 700, tam: 26, fam: ARIAL }, { t: cuanto(e), peso: 900, tam: 48, fam: NEGRA }], y0 + altoN, h - altoN);
       return;
     }
     // varias: cada escuela en dos renglones (nombre grande; abajo código y cuánto), todas con la misma letra
     const alto = (h - mm(4)) / escs.length;
-    let tN = Math.min(pt(40), alto * 0.42), tD = tN * 0.7;
+    let tN = Math.min(pt(36), alto * 0.36), tD = tN * 0.95;
     f(900, tN, NEGRA);
     const wN = Math.max(...escs.map(e => g.measureText(String(e.nombre || '')).width));
     if (wN > ancho) { tN *= ancho / wN; tD = Math.min(tD, tN * 0.85); }
@@ -826,7 +826,9 @@ function espqCajaPng(d, p) {
       const yt = y0 + mm(2) + alto * j;
       if (j) g.fillRect(X + B + mm(6), yt - mm(0.15), W - 2 * B - mm(12), mm(0.3));
       f(900, tN, NEGRA); g.fillText(String(e.nombre || ''), X + B + mm(6), yt + alto * 0.12 + tN * 0.8);
-      f(700, tD, ARIAL); g.fillText((e.codigo ? `C.E. ${e.codigo} · ` : '') + cuanto(e), X + B + mm(6), yt + alto * 0.12 + tN * 0.8 + tD * 1.35);
+      const y2 = yt + alto * 0.12 + tN * 0.8 + tD * 1.35;
+      f(700, tD * 0.8, ARIAL); g.fillText(e.codigo ? `C.E. ${e.codigo}` : '', X + B + mm(6), y2);
+      const q = cuanto(e); f(900, tN, NEGRA); g.fillText(q, X + W - B - mm(6) - g.measureText(q).width, y2);
     });
   });
   fila(20, (y0, h) => linea([{ t: etqCajaNombre(p), peso: 700, tam: 36, fam: ARIAL }], y0, h));
