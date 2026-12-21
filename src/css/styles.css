@@ -1413,3 +1413,14 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 
 .espq-sexo { font-size: 12px; font-weight: 700; color: #1F3A6E; margin: 6px 0 0 6px; text-transform: uppercase; letter-spacing: .03em; }
 .espq-sexo small { font-weight: 400; color: #778; }
+
+/* v3.112 · filtro por escuela en especiales y caja simple */
+.espq-escf { margin: 0 0 6px; }
+.espq-escf .tp-esc { min-height: 30px; padding: 3px 10px; }
+.espq-cj-escs label { align-items: center; }
+.espq-cj-escs label span { flex: 1; min-width: 0; }
+.espq-cj-escs label b { font-size: 13px; color: #0B7A3B; }
+.espq-cj-mas { margin-top: 8px; font-size: 13px; }
+.espq-cj-mas > summary { cursor: pointer; padding: 8px 0; color: #445; }
+.espq-cj-ayuda { padding: 8px 0; }
+.espq-escf .tp-esc-menu { left: 0; right: auto; }
