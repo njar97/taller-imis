@@ -1118,6 +1118,9 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 /* Tallas por proveedor */
 .tp-card { border: 2px solid var(--c-tender); }
 .tp-esc-w { position: relative; margin-left: auto; max-width: 45%; }
+.etq-linea .tp-esc-w.etq-esc { float: right; margin: -3px 0 0 8px; max-width: 42%; }
+.etq-linea .etq-barra { clear: both; }
+.etq-linea .tp-esc-w.etq-esc .tp-esc { min-height: 28px; padding: 2px 8px; }
 .tp-esc { max-width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid #C9D3DF; border-radius: 8px; background: #F6F9FC; color: var(--tinta2); font: inherit; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .tp-esc-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 240px; max-height: 320px; overflow-y: auto; padding: 6px; background: #fff; border: 1px solid #C9D3DF; border-radius: 10px; box-shadow: 0 8px 24px rgba(16,41,63,.18); }
 .tp-esc-menu label { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 2px 6px; font-size: 13px; color: var(--tinta); border-bottom: 1px solid #F1F3F6; }

@@ -1464,21 +1464,41 @@ try { _tpEscuelasSel = JSON.parse(localStorage.getItem('tp-escuelas') || '[]') |
 function _tpGuardarEsc() {
   try { _tpEscuelasSel.length ? localStorage.setItem('tp-escuelas', JSON.stringify(_tpEscuelasSel)) : localStorage.removeItem('tp-escuelas'); } catch (e) { /* nada */ }
   _tpAbierta = null;
-  _tpEscMenu = true;   // el menú queda abierto para marcar otra
-  _tallasPintar();
+  _escRepintar();
 }
-let _tpEscMenu = false;
+// v3.107: la misma selección vale en Inicio y en Etiquetas de bolsa; el menú se abre donde se tocó.
+let _escMenuEn = null;   // 'tp' | 'etq' | null
+function _escRepintar() {
+  _tallasPintar();
+  if (typeof etqRender === 'function' && document.getElementById('etq-contenido') && typeof etq !== 'undefined' && !etq.sel) etqRender();
+}
 function tpEscMarcar(id, si) {
   _tpEscuelasSel = _tpEscuelasSel.filter(x => x !== id);
   if (si) _tpEscuelasSel.push(id);
   _tpGuardarEsc();
 }
-function tpEscTodas() { _tpEscuelasSel = []; _tpGuardarEsc(); _tpEscMenu = false; _tallasPintar(); }
-function tpEscMenu() { _tpEscMenu = !_tpEscMenu; _tallasPintar(); }
+function tpEscTodas() { _tpEscuelasSel = []; _escMenuEn = null; _tpGuardarEsc(); }
+function escFiltroMenu(lugar) { _escMenuEn = _escMenuEn === lugar ? null : lugar; _escRepintar(); }
+// Botón chico + menú con casillas. `escs` = escuelas del proveedor.
+function escFiltroHtml(lugar, escs, clase) {
+  if (!escs.length) return '';
+  const eleg = escs.filter(e => _tpEscuelasSel.includes(e.id));
+  const txt = !eleg.length ? 'Todas las escuelas' : eleg.length === 1 ? eleg[0].nombre : `${eleg.length} escuelas`;
+  const abierto = _escMenuEn === lugar;
+  return `
+          <div class="tp-esc-w ${clase || ''}">
+            <button type="button" class="tp-esc${eleg.length ? ' sel' : ''}" aria-expanded="${abierto}" onclick="escFiltroMenu('${lugar}')">${dashEsc(txt)} ▾</button>
+            ${abierto ? `<div class="tp-esc-menu" role="group" aria-label="Escuelas">
+              <button type="button" class="tp-esc-todas" onclick="tpEscTodas()">Todas las escuelas</button>
+              ${escs.map(e => `<label><input type="checkbox"${_tpEscuelasSel.includes(e.id) ? ' checked' : ''} onchange="tpEscMarcar('${e.id}', this.checked)"> ${dashEsc(e.nombre)}</label>`).join('')}
+              <button type="button" class="tp-esc-listo" onclick="escFiltroMenu('${lugar}')">Listo</button>
+            </div>` : ''}
+          </div>`;
+}
 // Renglones del pedido de las escuelas elegidas con ese proveedor, con la forma de vw_etiqueta_bolsa_cuenta.
-function _tpFilasEscuela(provId, escIds) {
+function _tpFilasEscuela(provId, escIds, d) {
   const quiero = new Set(escIds);
-  const r = dashboardCache.resumen || {};
+  const r = d || dashboardCache.resumen || {};
   const contr = new Set((r.pedidoTemp?.contratos || []).filter(c => c.proveedor_id === provId).map(c => c.id));
   const mapa = new Map((r.etqPrendas || []).map(m => [m.cod_prenda, m]));
   const base = new Map((r.etqCuenta || []).filter(f => f.proveedor_id === provId).map(f => [_tpClave(f), f]));
@@ -1501,8 +1521,8 @@ function _tpFilasEscuela(provId, escIds) {
   return [...out.values()].filter(f => f.piezas > 0);
 }
 // Escuelas que tienen pedido con ese proveedor.
-function _tpEscuelas(provId) {
-  const r = dashboardCache.resumen || {};
+function _tpEscuelas(provId, d) {
+  const r = d || dashboardCache.resumen || {};
   const contr = new Set((r.pedidoTemp?.contratos || []).filter(c => c.proveedor_id === provId).map(c => c.id));
   const ids = new Set((r.pedidoTemp?.pedido || []).filter(p => contr.has(p.contrato_id) && (Number(p.cantidad_solicitada) || 0) > 0).map(p => p.escuela_id));
   const escMap = new Map((r.escuelas || []).map(e => [e.id, e]));
@@ -1568,15 +1588,7 @@ function _renderTallasProveedor() {
   // Con escuela: el detalle es el del proveedor entero (las bolsas no son por escuela).
   const abiertaEsc = _tpAbierta && esc ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
   const abierta = !_tpAbierta ? null : esc ? (abiertaEsc && (delProv.find(f => _tpClave(f) === _tpAbierta) || abiertaEsc)) : filas.find(f => _tpClave(f) === _tpAbierta);
-  const selEsc = !escs.length ? '' : `
-          <div class="tp-esc-w">
-            <button type="button" class="tp-esc${esc ? ' sel' : ''}" aria-expanded="${_tpEscMenu}" onclick="tpEscMenu()">${esc ? dashEsc(esc.nombre) : 'Todas las escuelas'} ▾</button>
-            ${_tpEscMenu ? `<div class="tp-esc-menu" role="group" aria-label="Escuelas">
-              <button type="button" class="tp-esc-todas" onclick="tpEscTodas()">Todas las escuelas</button>
-              ${escs.map(e => `<label><input type="checkbox"${_tpEscuelasSel.includes(e.id) ? ' checked' : ''} onchange="tpEscMarcar('${e.id}', this.checked)"> ${dashEsc(e.nombre)}</label>`).join('')}
-              <button type="button" class="tp-esc-listo" onclick="tpEscMenu()">Listo</button>
-            </div>` : ''}
-          </div>`;
+  const selEsc = escFiltroHtml('tp', escs);
   const totEntEsc = filas.reduce((s, f) => s + (Number(f.entregadas) || 0), 0);
   const total = esc
     ? `<strong>${elegidas.map(e => dashEsc(e.nombre)).join(' + ')}: ${dashNum(totE)} de ${dashNum(totP)} cubiertas con lo empacado</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''}`
