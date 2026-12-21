@@ -1454,6 +1454,50 @@ function tpElegir(id) {
   _tpAbierta = null;
   _tallasPintar();
 }
+// v3.105 (Javier, 21-dic): filtro por escuela, chico, en la cabecera de la tarjeta.
+// Sale del pedido de la temporada (ya cargado para Inicio). Las bolsas con etiqueta
+// no son por escuela: con una escuela elegida se ve su pedido y lo entregado.
+let _tpEscuela = null;
+try { _tpEscuela = localStorage.getItem('tp-escuela') || null; } catch (e) { /* sin almacenamiento */ }
+function tpElegirEscuela(id) {
+  _tpEscuela = id || null;
+  try { id ? localStorage.setItem('tp-escuela', id) : localStorage.removeItem('tp-escuela'); } catch (e) { /* nada */ }
+  _tpAbierta = null;
+  _tallasPintar();
+}
+// Renglones del pedido de UNA escuela con ese proveedor, con la forma de vw_etiqueta_bolsa_cuenta.
+function _tpFilasEscuela(provId, escId) {
+  const r = dashboardCache.resumen || {};
+  const contr = new Set((r.pedidoTemp?.contratos || []).filter(c => c.proveedor_id === provId).map(c => c.id));
+  const mapa = new Map((r.etqPrendas || []).map(m => [m.cod_prenda, m]));
+  const base = new Map((r.etqCuenta || []).filter(f => f.proveedor_id === provId).map(f => [_tpClave(f), f]));
+  const out = new Map();
+  for (const p of r.pedidoTemp?.pedido || []) {
+    if (p.escuela_id !== escId || !contr.has(p.contrato_id)) continue;
+    const m = mapa.get(p.cod_prenda);
+    if (!m) continue;
+    const talla = 'T' + String(p.talla_key || '').slice(String(p.cod_prenda || '').length);
+    const k = `${m.prenda}|${m.color}|${talla}`;
+    let o = out.get(k);
+    if (!o) {
+      const b = base.get(k) || {};
+      o = { proveedor_id: provId, prenda: m.prenda, color: m.color, talla, activo: b.activo, orden: b.orden, piezas: 0, entregadas: 0, impresas: 0, bolsas: 0 };
+      out.set(k, o);
+    }
+    o.piezas += Number(p.cantidad_solicitada) || 0;
+    o.entregadas += Number(p.cantidad_entregada) || 0;
+  }
+  return [...out.values()].filter(f => f.piezas > 0);
+}
+// Escuelas que tienen pedido con ese proveedor.
+function _tpEscuelas(provId) {
+  const r = dashboardCache.resumen || {};
+  const contr = new Set((r.pedidoTemp?.contratos || []).filter(c => c.proveedor_id === provId).map(c => c.id));
+  const ids = new Set((r.pedidoTemp?.pedido || []).filter(p => contr.has(p.contrato_id) && (Number(p.cantidad_solicitada) || 0) > 0).map(p => p.escuela_id));
+  const escMap = new Map((r.escuelas || []).map(e => [e.id, e]));
+  return [...ids].map(id => ({ id, nombre: dashEscuelaCorta(escMap.get(id)) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
 function tpToggle(k) { _tpAbierta = _tpAbierta === k ? null : k; _tallasPintar(); }
 function tpCerrar() { _tpAbierta = null; _tallasPintar(); }
 // Abre Etiquetas de bolsa en esa prenda y talla del proveedor.
@@ -1473,7 +1517,10 @@ function _renderTallasProveedor() {
   if (!provs.length) return '';
   const sel = _tpSel(provs);
   const prov = provs.find(p => p.id === sel) || {};
-  const todas = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const escs = _tpEscuelas(sel);
+  const esc = escs.find(e => e.id === _tpEscuela) || null;   // la escuela guardada puede ser de otro proveedor
+  const delProv = (r.etqCuenta || []).filter(f => f.proveedor_id === sel && (Number(f.piezas) || 0) > 0);
+  const todas = esc ? _tpFilasEscuela(sel, esc.id) : delProv;
   const yaEntregadas = todas.filter(_tpEntregada);
   const totEnt = yaEntregadas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
   const filas = _tpVerEntregado ? todas : todas.filter(f => !_tpEntregada(f));
@@ -1495,31 +1542,40 @@ function _renderTallasProveedor() {
     if (!f) return '<td class="tp-v">·</td>';
     const k = _tpClave(f), pz = Number(f.piezas) || 0, e = _tpEmp(f), ok = e >= pz;
     if (_tpEntregada(f)) return `<td class="tp-c ent${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: ${pz} entregadas"><b>${dashNum(pz)}</b><small>entreg.</small></button></td>`;
+    if (esc) return `<td class="tp-c${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${f.entregadas ? ', ' + f.entregadas + ' entregadas' : ''}"><b>${dashNum(pz)}</b>${f.entregadas > 0 ? `<small>${dashNum(f.entregadas)} entreg.</small>` : ''}</button></td>`;
     return `<td class="tp-c${ok ? ' ok' : ''}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${ok ? ', completo' : e ? ', ' + e + ' empacadas' : ''}"><b>${dashNum(pz)}</b>${ok ? '<small>✓</small>' : e > 0 ? `<small>${dashNum(e)} emp.</small>` : ''}</button></td>`;
   };
-  const abierta = _tpAbierta ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
+  // Con escuela: el detalle es el del proveedor entero (las bolsas no son por escuela).
+  const abiertaEsc = _tpAbierta && esc ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
+  const abierta = !_tpAbierta ? null : esc ? (abiertaEsc && (delProv.find(f => _tpClave(f) === _tpAbierta) || abiertaEsc)) : filas.find(f => _tpClave(f) === _tpAbierta);
+  const selEsc = escs.length ? `<select class="tp-esc${esc ? ' sel' : ''}" aria-label="Filtrar por escuela" onchange="tpElegirEscuela(this.value)"><option value="">Todas las escuelas</option>${escs.map(e => `<option value="${e.id}"${esc && e.id === esc.id ? ' selected' : ''}>${dashEsc(e.nombre)}</option>`).join('')}</select>` : '';
+  const totEntEsc = filas.reduce((s, f) => s + (Number(f.entregadas) || 0), 0);
+  const total = esc
+    ? `<strong>${dashEsc(esc.nombre)}: ${dashNum(totP)} prendas</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''} · las bolsas no son por escuela`
+    : `<strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'} · cada teléfono recuerda el último proveedor`;
   return `
       <div class="card tj tp-card">
         <div class="tj-cab">
           <span class="tj-ico tj-azul">${ico('etiqueta')}</span>
           <h2>Tallas por proveedor</h2>
+          ${selEsc}
         </div>
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
-        <div class="tp-total"><strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'} · cada teléfono recuerda el último proveedor</div>
+        <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
-        ${filas.length ? '' : '<div class="tp-nota">Todo lo de este proveedor ya se entregó.</div>'}
+        ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? 'esta escuela' : 'este proveedor'} ya se entregó.</div>`}
         <div class="tp-scroll">
           <table class="tp-tabla">
             <thead><tr><th scope="col">Prenda</th>${tallas.map(t => `<th scope="col">${dashEsc(t)}</th>`).join('')}</tr></thead>
             <tbody>${lista.map(g => `<tr><th scope="row">${dashEsc(_tpNombre(g.prenda, g.color))}</th>${tallas.map(t => celda(g, t)).join('')}</tr>`).join('')}</tbody>
           </table>
         </div>
-        ${abierta ? _tpDetalleHtml(abierta, prov) : ''}
+        ${abierta ? _tpDetalleHtml(abierta, prov, esc && abiertaEsc ? { nombre: esc.nombre, f: abiertaEsc } : null) : ''}
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
-function _tpDetalleHtml(f, prov) {
+function _tpDetalleHtml(f, prov, deEsc) {
   const r = dashboardCache.resumen || {};
   const m = (r.etqPrendas || []).find(x => x.prenda === f.prenda && x.color === f.color);
   const cod = m ? (m.cod_prenda === 'B' ? 'C' : m.cod_prenda) : null;
@@ -1555,7 +1611,8 @@ function _tpDetalleHtml(f, prov) {
   return `
         <div class="tp-det">
           <div class="tp-det-cab"><strong>${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}</strong><button type="button" class="tj-accion" onclick="tpCerrar()">Cerrar</button></div>
-          <div class="tp-det-prov">${dashEsc(quien)}: pedido <strong>${dashNum(pz)}</strong> · empacadas <strong>${dashNum(e)}</strong>${estado}</div>
+          ${deEsc ? `<div class="tp-det-prov">${dashEsc(deEsc.nombre)}: pedido <strong>${dashNum(deEsc.f.piezas)}</strong>${deEsc.f.entregadas ? ` · entregadas <strong>${dashNum(deEsc.f.entregadas)}</strong>` : ''}</div>` : ''}
+          <div class="tp-det-prov">${dashEsc(quien)}${deEsc ? ' (todas sus escuelas)' : ''}: pedido <strong>${dashNum(pz)}</strong> · empacadas <strong>${dashNum(e)}</strong>${estado}</div>
           ${taller}
           ${f.activo ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
         </div>`;

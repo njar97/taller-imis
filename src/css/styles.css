@@ -1117,6 +1117,8 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 
 /* Tallas por proveedor */
 .tp-card { border: 2px solid var(--c-tender); }
+.tp-esc { margin-left: auto; max-width: 42%; min-height: 32px; padding: 4px 6px; border: 1px solid #C9D3DF; border-radius: 8px; background: #F6F9FC; color: var(--tinta2); font: inherit; font-size: 12px; text-overflow: ellipsis; }
+.tp-esc.sel { border-color: var(--c-tender); background: #EAF1FA; color: var(--tinta); font-weight: 700; }
 .tp-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 8px; }
 .tp-chip { border: 0; border-radius: 999px; padding: 7px 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 700; background: #E8ECF1; color: #3A4553; cursor: pointer; }
 .tp-chip.sel { background: var(--tinta); color: #fff; }
