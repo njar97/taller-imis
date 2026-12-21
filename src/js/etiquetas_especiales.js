@@ -128,7 +128,7 @@ async function espqCargar(temporadaId) {
     .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
-      '&select=id,empresa,escuela_id,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
+      '&select=id,empresa,escuela_id,grado,nie,nombre,sexo,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
   } catch (_) { return []; }
 }
 // Los alumnos de la empresa elegida en la pantalla de etiquetas.
@@ -535,6 +535,13 @@ function espqFilaHtml(r, plan) {
         <span class="espq-al-p">${pl.prendas.length ? espqPrendasMini(pl) : '<i class="espq-pm no">sin talla</i>'}${caja ? `<i class="espq-pm caja">C${caja.numero}</i>` : ''}</span>
       </button>`;
 }
+// v3.111 (Javier, 21-dic: «vamos a poner niños y niñas aparte»): dentro de cada escuela, niños y niñas separados.
+function espqPorSexo(als) {
+  const ninos = als.filter(r => /^h/i.test(r.sexo || '')), ninas = als.filter(r => /^m/i.test(r.sexo || ''));
+  const otros = als.filter(r => !ninos.includes(r) && !ninas.includes(r));
+  const g = [['Niños', ninos], ['Niñas', ninas], ['Sin dato', otros]].filter(x => x[1].length);
+  return g.length > 1 ? g : [['', als]];
+}
 function espqAlumnosHtml(lista, plan, conEmpresa) {
   const grupos = filas => {
     const porEscuela = new Map();
@@ -545,7 +552,7 @@ function espqAlumnosHtml(lista, plan, conEmpresa) {
     }
     return [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
     <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
-    ${als.map(r => espqFilaHtml(r, plan)).join('')}`).join('');
+    ${espqPorSexo(als).map(([t, xs]) => `${t ? `<div class="espq-sexo">${t} <small>${etqNum(xs.length)}</small></div>` : ''}${xs.map(r => espqFilaHtml(r, plan)).join('')}`).join('')}`).join('');
   };
   const comp = r => (plan.get(r.id) || {}).estado === 'completo';
   const pend = lista.filter(r => !comp(r)), listas = lista.filter(comp);

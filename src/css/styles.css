@@ -1410,3 +1410,6 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-cj-hecha { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 0; }
 .espq-cj-hecha span { flex: 1; min-width: 0; }
 .espq-cj-hecha button { border: 1px solid #C9D3DF; background: #fff; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+
+.espq-sexo { font-size: 12px; font-weight: 700; color: #1F3A6E; margin: 6px 0 0 6px; text-transform: uppercase; letter-spacing: .03em; }
+.espq-sexo small { font-weight: 400; color: #778; }
