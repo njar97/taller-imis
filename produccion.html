@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-21 11:55 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-21 11:57 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1579,7 +1579,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 11:55 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 11:57 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -31510,35 +31510,48 @@ function espqCajaPng(d, p) {
   const raya = y => g.fillRect(X + B, y - mm(0.25), W - 2 * B, mm(0.5));
   let y = Y + B;
   const fila = (alto, fn) => { const h = mm(alto); fn(y, h); y += h; raya(y); };
-  fila(38, (y0, h) => linea([{ t: 'TALLAS ESPECIALES', peso: 900, tam: 110, fam: NEGRA }], y0, h));
-  fila(40, (y0, h) => linea([{ t: String(d.unidades || 0), peso: 900, tam: 118, fam: NEGRA }, { t: 'UNIDADES', peso: 900, tam: 56, fam: NEGRA }], y0, h));
+  // v3.113 (Javier, 21-dic): lo que importa es QUÉ ESCUELA va y cuánto por escuela; el total, chico.
+  fila(28, (y0, h) => linea([{ t: 'TALLAS ESPECIALES', peso: 900, tam: 80, fam: NEGRA }], y0, h));
   const escs = (d.escuelas || []).filter(e => e.nombre || e.codigo);
-  fila(46, (y0, h) => {
+  const cuanto = e => `${e.alumnos || 0} ${Number(e.alumnos) === 1 ? 'BOLSA' : 'BOLSAS'} · ${e.unidades || 0} U.`;
+  fila(100, (y0, h) => {
     if (escs.length <= 1) {
       const e = escs[0] || {};
-      linea([{ t: String(e.nombre || ''), peso: 700, tam: 34, fam: ARIAL }, { t: e.codigo ? `C.E. ${e.codigo}` : '', peso: 700, tam: 34, fam: ARIAL }], y0, h);
+      // nombre en uno o dos renglones grandes, y abajo código y cantidad
+      f(900, pt(54), NEGRA);
+      let tam = pt(54), pal = String(e.nombre || '').split(/\s+/), r1 = pal.join(' '), r2 = '';
+      if (g.measureText(r1).width > ancho) {
+        let mejor = null;
+        for (let k = 1; k < pal.length; k++) {
+          const a = pal.slice(0, k).join(' '), b = pal.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width);
+          if (!mejor || w < mejor.w) mejor = { a, b, w };
+        }
+        if (mejor) { r1 = mejor.a; r2 = mejor.b; }
+      }
+      const w = Math.max(g.measureText(r1).width, g.measureText(r2).width);
+      if (w > ancho) tam *= ancho / w;
+      const filasN = r2 ? [r1, r2] : [r1];
+      const altoN = h * 0.68, paso = altoN / filasN.length;
+      filasN.forEach((t, k) => linea([{ t, peso: 900, tam: tam * 72 / DPI, fam: NEGRA }], y0 + mm(2) + paso * k, paso));
+      linea([{ t: (e.codigo ? `C.E. ${e.codigo} · ` : '') + cuanto(e), peso: 700, tam: 34, fam: ARIAL }], y0 + altoN, h - altoN);
       return;
     }
-    // varias: tabla pareja (escuela · código · alumnos · unidades), misma letra en todo
-    // Columnas a la medida de lo que llevan; la escuela usa el resto. Misma letra en todo.
-    const filasH = h - mm(6), alto = filasH / escs.length, sep = mm(7);
-    const txt = e => [String(e.nombre || ''), e.codigo ? String(e.codigo) : '', `${e.alumnos || 0} ${Number(e.alumnos) === 1 ? 'ALUMNO' : 'ALUMNOS'}`, `${e.unidades || 0} U.`];
-    const anchos = () => [0, 1, 2, 3].map(i => Math.max(...escs.map(e => g.measureText(txt(e)[i]).width)));
-    let tam = Math.min(pt(30), alto * 0.7), w = [];
-    f(700, tam, ARIAL); w = anchos();
-    for (let n = 0; n < 90 && w.reduce((s, v) => s + v, 0) + 3 * sep > ancho; n++) { tam *= 0.96; f(700, tam, ARIAL); w = anchos(); }
+    // varias: cada escuela en dos renglones (nombre grande; abajo código y cuánto), todas con la misma letra
+    const alto = (h - mm(4)) / escs.length;
+    let tN = Math.min(pt(40), alto * 0.42), tD = tN * 0.7;
+    f(900, tN, NEGRA);
+    const wN = Math.max(...escs.map(e => g.measureText(String(e.nombre || '')).width));
+    if (wN > ancho) { tN *= ancho / wN; tD = Math.min(tD, tN * 0.85); }
     escs.forEach((e, j) => {
-      const yb = y0 + mm(3) + alto * j + alto / 2 + tam * 0.36;
-      const t = txt(e);
-      g.fillText(t[0], X + B + mm(6), yb);
-      // código, alumnos y unidades alineados a la derecha, cada uno en su columna
-      let xd = X + W - B - mm(6);
-      for (let i = 3; i >= 1; i--) { g.fillText(t[i], xd - g.measureText(t[i]).width, yb); xd -= w[i] + sep; }
+      const yt = y0 + mm(2) + alto * j;
+      if (j) g.fillRect(X + B + mm(6), yt - mm(0.15), W - 2 * B - mm(12), mm(0.3));
+      f(900, tN, NEGRA); g.fillText(String(e.nombre || ''), X + B + mm(6), yt + alto * 0.12 + tN * 0.8);
+      f(700, tD, ARIAL); g.fillText((e.codigo ? `C.E. ${e.codigo} · ` : '') + cuanto(e), X + B + mm(6), yt + alto * 0.12 + tN * 0.8 + tD * 1.35);
     });
   });
-  fila(22, (y0, h) => linea([{ t: etqCajaNombre(p), peso: 700, tam: 40, fam: ARIAL }], y0, h));
-  fila(27, (y0, h) => linea([{ t: 'CÓDIGO PROVEEDOR', peso: 700, tam: 15, fam: ARIAL }, { t: p.codigo_mined || '', peso: 900, tam: 84, fam: NEGRA }], y0, h));
-  linea([{ t: `CAJA ${d.numero} · ${d.bolsas || 0} ${Number(d.bolsas) === 1 ? 'BOLSA' : 'BOLSAS'}`, peso: 700, tam: 20, fam: ARIAL }], y, Y + H - B - y, 'der');
+  fila(20, (y0, h) => linea([{ t: etqCajaNombre(p), peso: 700, tam: 36, fam: ARIAL }], y0, h));
+  fila(24, (y0, h) => linea([{ t: 'CÓDIGO PROVEEDOR', peso: 700, tam: 15, fam: ARIAL }, { t: p.codigo_mined || '', peso: 900, tam: 72, fam: NEGRA }], y0, h));
+  linea([{ t: `CAJA ${d.numero} · TOTAL ${d.bolsas || 0} ${Number(d.bolsas) === 1 ? 'BOLSA' : 'BOLSAS'} · ${d.unidades || 0} UNIDADES`, peso: 700, tam: 20, fam: ARIAL }], y, Y + H - B - y, 'der');
   return cv;
 }
 function espqCajaAbrir() {
@@ -31918,7 +31931,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261221-115529';
+  window.APP_BUILD = 'v20261221-115758';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
