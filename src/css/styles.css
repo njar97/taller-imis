@@ -1381,3 +1381,32 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-hoja-barra button { flex: none; min-height: 42px; padding: 0 14px; border: 1px solid #8FA3B8; border-radius: 8px; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .espq-hoja-caja { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
 .espq-hoja-caja img { display: block; max-width: none; }
+
+/* v3.110 · Especiales: lista compacta, conteo general y hoja de caja */
+.espq-al.espq-al-c { min-height: 38px; padding: 5px 2px; font-size: 13.5px; }
+.espq-al-n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.espq-al-p { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 55%; }
+.espq-pm { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 5px; border-radius: 6px; line-height: 1.2; }
+.espq-pm.ok { background: #E3F5EA; color: #0B7A3B; }
+.espq-pm.med { background: #FEF3C7; color: #92400E; }
+.espq-pm.no { background: #EEF1F5; color: #6B7280; }
+.espq-pm.caja { background: #1F3A6E; color: #fff; }
+.espq-esc { margin: 10px 0 0; }
+.espq-comp { margin-top: 12px; border-top: 2px solid #E3E8EE; }
+.espq-comp > summary { cursor: pointer; padding: 10px 0; font-size: 14px; color: #0B7A3B; }
+.espq-conteo tr.ok td { color: #0B7A3B; }
+.espq-caja-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; margin: 4px 0 8px; font-size: 13px; }
+.espq-cj-escs label { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #EEE; font-size: 14px; }
+.espq-cj-escs input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.espq-cj-escs small { display: block; font-size: 12px; color: #667; }
+.espq-cj-campos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 6px; }
+.espq-cj-campos label { font-size: 12px; color: #556; display: flex; flex-direction: column; gap: 2px; }
+.espq-cj-campos input, .espq-cj-fila input { min-height: 36px; padding: 4px 6px; border: 1px solid #C9D3DF; border-radius: 8px; font: inherit; font-size: 14px; min-width: 0; }
+.espq-cj-fila, .espq-cj-pie { display: grid; grid-template-columns: 1fr 64px 54px 54px; gap: 4px; margin-top: 4px; }
+.espq-cj-pie span { font-size: 11px; color: #778; }
+.espq-cj-vista { margin: 10px 0; }
+.espq-cj-canvas { width: 100%; height: auto; border: 1px solid #C9D3DF; border-radius: 6px; }
+.espq-cj-hechas { margin-top: 10px; border-top: 1px solid #E3E8EE; padding-top: 6px; }
+.espq-cj-hecha { display: flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 0; }
+.espq-cj-hecha span { flex: 1; min-width: 0; }
+.espq-cj-hecha button { border: 1px solid #C9D3DF; background: #fff; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
