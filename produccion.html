@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-21 12:00 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-21 13:05 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1579,7 +1579,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 12:00 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 1:05 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -30139,9 +30139,17 @@ async function etqImprimirSiguientes() {
   try {
     const nuevas = etqPrendasTanda(f, f.ultimo + 1, f.ultimo + n);
     if (etq.origen && nuevas > 0) {
-      const o = await etqDialogoOrigen({ f, n, nuevas, s: etq.origen.get(etqClave(f)) || null });
-      if (!o) return;
-      deViejas = o.de_viejas;
+      // v3.115 (Javier, 21-dic): si del año anterior no queda nada, solo pueden
+      // venir de plancha: no se pregunta. Si hay de las dos, sí se pregunta.
+      const so = etq.origen.get(etqClave(f)) || null;
+      if (so && (Number(so.saldo_viejas) || 0) <= 0) {
+        deViejas = 0;
+        showToast('Del año anterior no quedan: van de plancha', 'info', 3500);
+      } else {
+        const o = await etqDialogoOrigen({ f, n, nuevas, s: so });
+        if (!o) return;
+        deViejas = o.de_viejas;
+      }
     }
     const sal = deViejas > 0 && etq.origen ? etq.origen.get(etqClave(f)) : null;
     const sv = sal ? Math.max(Number(sal.saldo_viejas) || 0, 0) : null;
@@ -31933,7 +31941,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261221-120030';
+  window.APP_BUILD = 'v20261221-130554';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

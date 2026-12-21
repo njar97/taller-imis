@@ -1413,9 +1413,17 @@ async function etqImprimirSiguientes() {
   try {
     const nuevas = etqPrendasTanda(f, f.ultimo + 1, f.ultimo + n);
     if (etq.origen && nuevas > 0) {
-      const o = await etqDialogoOrigen({ f, n, nuevas, s: etq.origen.get(etqClave(f)) || null });
-      if (!o) return;
-      deViejas = o.de_viejas;
+      // v3.115 (Javier, 21-dic): si del año anterior no queda nada, solo pueden
+      // venir de plancha: no se pregunta. Si hay de las dos, sí se pregunta.
+      const so = etq.origen.get(etqClave(f)) || null;
+      if (so && (Number(so.saldo_viejas) || 0) <= 0) {
+        deViejas = 0;
+        showToast('Del año anterior no quedan: van de plancha', 'info', 3500);
+      } else {
+        const o = await etqDialogoOrigen({ f, n, nuevas, s: so });
+        if (!o) return;
+        deViejas = o.de_viejas;
+      }
     }
     const sal = deViejas > 0 && etq.origen ? etq.origen.get(etqClave(f)) : null;
     const sv = sal ? Math.max(Number(sal.saldo_viejas) || 0, 0) : null;
