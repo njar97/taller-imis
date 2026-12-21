@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-21 11:38 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-21 11:51 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1434,6 +1434,9 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-cj-hecha span { flex: 1; min-width: 0; }
 .espq-cj-hecha button { border: 1px solid #C9D3DF; background: #fff; border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
 
+.espq-sexo { font-size: 12px; font-weight: 700; color: #1F3A6E; margin: 6px 0 0 6px; text-transform: uppercase; letter-spacing: .03em; }
+.espq-sexo small { font-weight: 400; color: #778; }
+
 </style>
 </head>
 
@@ -1565,7 +1568,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 11:38 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 11:51 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -30834,7 +30837,7 @@ async function espqCargar(temporadaId) {
     .then(r => { etq.espSal = r || []; if (etq.verEsp) etqRender(); }).catch(() => {});
   try {
     return await supaFetch('talla_especial', 'GET', null, `?temporada_id=eq.${temporadaId}&estado=neq.excluido` +
-      '&select=id,empresa,escuela_id,grado,nie,nombre,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
+      '&select=id,empresa,escuela_id,grado,nie,nombre,sexo,talla,cintura,cadera,largo_abajo,pecho,largo_arriba,etiqueta_impresa_en,hoja_foto,escuela:escuela_id(codigo_cde,nombre)&order=nombre&limit=500');
   } catch (_) { return []; }
 }
 // Los alumnos de la empresa elegida en la pantalla de etiquetas.
@@ -31241,6 +31244,13 @@ function espqFilaHtml(r, plan) {
         <span class="espq-al-p">${pl.prendas.length ? espqPrendasMini(pl) : '<i class="espq-pm no">sin talla</i>'}${caja ? `<i class="espq-pm caja">C${caja.numero}</i>` : ''}</span>
       </button>`;
 }
+// v3.111 (Javier, 21-dic: «vamos a poner niños y niñas aparte»): dentro de cada escuela, niños y niñas separados.
+function espqPorSexo(als) {
+  const ninos = als.filter(r => /^h/i.test(r.sexo || '')), ninas = als.filter(r => /^m/i.test(r.sexo || ''));
+  const otros = als.filter(r => !ninos.includes(r) && !ninas.includes(r));
+  const g = [['Niños', ninos], ['Niñas', ninas], ['Sin dato', otros]].filter(x => x[1].length);
+  return g.length > 1 ? g : [['', als]];
+}
 function espqAlumnosHtml(lista, plan, conEmpresa) {
   const grupos = filas => {
     const porEscuela = new Map();
@@ -31251,7 +31261,7 @@ function espqAlumnosHtml(lista, plan, conEmpresa) {
     }
     return [...porEscuela.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es')).map(([esc, als]) => `
     <div class="espq-esc">${etqEsc(esc)} <small>${etqNum(als.length)}</small></div>
-    ${als.map(r => espqFilaHtml(r, plan)).join('')}`).join('');
+    ${espqPorSexo(als).map(([t, xs]) => `${t ? `<div class="espq-sexo">${t} <small>${etqNum(xs.length)}</small></div>` : ''}${xs.map(r => espqFilaHtml(r, plan)).join('')}`).join('')}`).join('');
   };
   const comp = r => (plan.get(r.id) || {}).estado === 'completo';
   const pend = lista.filter(r => !comp(r)), listas = lista.filter(comp);
@@ -31844,7 +31854,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261221-113848';
+  window.APP_BUILD = 'v20261221-115133';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
