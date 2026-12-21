@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-21 13:05 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-21 13:34 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1579,7 +1579,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 1:05 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 1:34 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -31460,7 +31460,7 @@ function espqCajaEscuelas() {
     const o = m.get(k), pl = plan.get(r.id) || {};
     o.total++;
     if (espqCajaDe(r.id)) continue;
-    if (pl.estado === 'completo') o.libres.push({ id: r.id, piezas: pl.hechas || 0 });
+    if (pl.estado === 'completo') o.libres.push({ id: r.id, piezas: pl.hechas || 0, sexo: r.sexo === 'Mujer' ? 'M' : 'H' });
     else o.medias.push(r.nombre);
   }
   return [...m.values()].sort((a, b) => b.total - a.total);
@@ -31479,16 +31479,30 @@ function espqCajaIdea(escs) {
 function espqCajaProponer(escs, marcadas) {
   const filas = [], ids = [];
   let u = 0;
-  const tot = escs.filter(e => marcadas.has(e.id)).reduce((s, e) => s + espqLibresU(e), 0);
-  const tope = tot > ESPQ_CAJA_MAX ? Math.ceil(tot / Math.ceil(tot / ESPQ_CAJA_MAX)) : ESPQ_CAJA_MAX;
-  for (const e of escs) {
-    if (!marcadas.has(e.id)) continue;
+  const elegidas = escs.filter(e => marcadas.has(e.id));
+  const tot = elegidas.reduce((s, e) => s + espqLibresU(e), 0);
+  let tope = tot > ESPQ_CAJA_MAX ? Math.ceil(tot / Math.ceil(tot / ESPQ_CAJA_MAX)) : ESPQ_CAJA_MAX;
+  // v3.116 (Javier, 21-dic): una escuela que no cabe en una caja se parte en
+  // varones y niñas, no por orden: primero los varones (si caben), luego las niñas.
+  let solo = null;
+  if (tot > ESPQ_CAJA_MAX && elegidas.length === 1) {
+    const e = elegidas[0], uH = e.libres.filter(a => a.sexo === 'H').reduce((s, a) => s + a.piezas, 0);
+    if (uH > 0 && uH <= ESPQ_CAJA_MAX) solo = 'H';
+    else if (uH === 0) solo = 'M';
+    if (solo) tope = ESPQ_CAJA_MAX;
+  }
+  for (const e of elegidas) {
     let al = 0, uu = 0;
+    const van = [];
     for (const a of e.libres) {
+      if (solo && a.sexo !== solo) continue;
       if (u + a.piezas > tope) break;
-      ids.push(a.id); al++; uu += a.piezas; u += a.piezas;
+      ids.push(a.id); van.push(a); al++; uu += a.piezas; u += a.piezas;
     }
-    filas.push({ nombre: e.nombre.toUpperCase(), codigo: e.codigo, alumnos: al, unidades: uu });
+    // Si la escuela va partida y la caja lleva un solo sexo, la hoja lo dice.
+    const sx = van.length && van.every(a => a.sexo === van[0].sexo) ? van[0].sexo : null;
+    const partida = al < e.libres.length || al < e.total;
+    filas.push({ nombre: e.nombre.toUpperCase(), codigo: e.codigo, alumnos: al, unidades: uu, ...(sx && partida && elegidas.length === 1 ? { sexo: sx } : {}) });
   }
   const sig = Math.max(0, ...(etq.espCajas || []).filter(c => c.proveedor_id === espqCajaProv().id).map(c => c.numero)) + 1;
   return { numero: sig, unidades: u, bolsas: ids.length, escuelas: filas, alumnos: ids };
@@ -31521,47 +31535,58 @@ function espqCajaPng(d, p) {
   // v3.113 (Javier, 21-dic): lo que importa es QUÉ ESCUELA va y cuánto por escuela; el total, chico.
   fila(28, (y0, h) => linea([{ t: 'TALLAS ESPECIALES', peso: 900, tam: 80, fam: NEGRA }], y0, h));
   const escs = (d.escuelas || []).filter(e => e.nombre || e.codigo);
-  const cuanto = e => `${e.alumnos || 0} ${Number(e.alumnos) === 1 ? 'BOLSA' : 'BOLSAS'} · ${e.unidades || 0} U.`;
+  // v3.116 (Javier, 21-dic: «se ve feo»): cada escuela en su renglón como tabla:
+  // a la izquierda el nombre (1 o 2 líneas) y su código; a la derecha, en su
+  // casilla, el número grande y abajo qué es (BOLSAS / VARONES / NIÑAS) y las unidades.
+  const queEs = e => { const n = Number(e.alumnos) === 1;
+    return e.sexo === 'H' ? (n ? 'VARÓN' : 'VARONES') : e.sexo === 'M' ? (n ? 'NIÑA' : 'NIÑAS') : (n ? 'BOLSA' : 'BOLSAS'); };
   fila(100, (y0, h) => {
-    if (escs.length <= 1) {
-      const e = escs[0] || {};
-      // nombre en uno o dos renglones grandes, y abajo código y cantidad
-      f(900, pt(54), NEGRA);
-      let tam = pt(54), pal = String(e.nombre || '').split(/\s+/), r1 = pal.join(' '), r2 = '';
-      if (g.measureText(r1).width > ancho) {
-        let mejor = null;
-        for (let k = 1; k < pal.length; k++) {
-          const a = pal.slice(0, k).join(' '), b = pal.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width);
-          if (!mejor || w < mejor.w) mejor = { a, b, w };
-        }
-        if (mejor) { r1 = mejor.a; r2 = mejor.b; }
+    const n = Math.max(escs.length, 1), rowH = h / n, colW = mm(64);
+    const xc = X + W - B - colW, xL = X + B + mm(6), anchoL = xc - mm(6) - xL;
+    // partir cada nombre en 1 o 2 renglones y buscar UNA letra que les quepa a todos
+    let tam = Math.min(n === 1 ? pt(78) : pt(42), rowH * (n === 1 ? 0.3 : 0.3));
+    f(900, tam, NEGRA);
+    const partes = escs.map(e => {
+      const pal = String(e.nombre || '').split(/\s+/), uno = pal.join(' ');
+      if (g.measureText(uno).width <= anchoL || pal.length < 2) return [uno];
+      let mejor = null;
+      for (let k = 1; k < pal.length; k++) {
+        const a = pal.slice(0, k).join(' '), b = pal.slice(k).join(' '), w = Math.max(g.measureText(a).width, g.measureText(b).width);
+        if (!mejor || w < mejor.w) mejor = { a, b, w };
       }
-      const w = Math.max(g.measureText(r1).width, g.measureText(r2).width);
-      if (w > ancho) tam *= ancho / w;
-      const filasN = r2 ? [r1, r2] : [r1];
-      const altoN = h * 0.68, paso = altoN / filasN.length;
-      filasN.forEach((t, k) => linea([{ t, peso: 900, tam: tam * 72 / DPI, fam: NEGRA }], y0 + mm(2) + paso * k, paso));
-      linea([{ t: e.codigo ? `C.E. ${e.codigo}` : '', peso: 700, tam: 26, fam: ARIAL }, { t: cuanto(e), peso: 900, tam: 48, fam: NEGRA }], y0 + altoN, h - altoN);
-      return;
-    }
-    // varias: cada escuela en dos renglones (nombre grande; abajo código y cuánto), todas con la misma letra
-    const alto = (h - mm(4)) / escs.length;
-    let tN = Math.min(pt(36), alto * 0.36), tD = tN * 0.95;
-    f(900, tN, NEGRA);
-    const wN = Math.max(...escs.map(e => g.measureText(String(e.nombre || '')).width));
-    if (wN > ancho) { tN *= ancho / wN; tD = Math.min(tD, tN * 0.85); }
-    escs.forEach((e, j) => {
-      const yt = y0 + mm(2) + alto * j;
-      if (j) g.fillRect(X + B + mm(6), yt - mm(0.15), W - 2 * B - mm(12), mm(0.3));
-      f(900, tN, NEGRA); g.fillText(String(e.nombre || ''), X + B + mm(6), yt + alto * 0.12 + tN * 0.8);
-      const y2 = yt + alto * 0.12 + tN * 0.8 + tD * 1.35;
-      f(700, tD * 0.8, ARIAL); g.fillText(e.codigo ? `C.E. ${e.codigo}` : '', X + B + mm(6), y2);
-      const q = cuanto(e); f(900, tN, NEGRA); g.fillText(q, X + W - B - mm(6) - g.measureText(q).width, y2);
+      return [mejor.a, mejor.b];
+    });
+    const wMax = Math.max(...partes.flat().map(t => g.measureText(t).width), 1);
+    if (wMax > anchoL) tam *= anchoL / wMax;
+    const tCod = Math.max(tam * 0.5, pt(16));
+    g.fillRect(xc - mm(0.2), y0, mm(0.4), h);
+    escs.forEach((e, k) => {
+      const yt = y0 + rowH * k;
+      if (k) g.fillRect(X + B, yt - mm(0.2), W - 2 * B, mm(0.4));
+      // izquierda: nombre + código, centrados en el alto del renglón
+      const ls = partes[k], altoB = ls.length * tam * 1.12 + tCod * 1.5;
+      let yb = yt + (rowH - altoB) / 2;
+      f(900, tam, NEGRA);
+      ls.forEach(t => { yb += tam * 1.12; g.fillText(t, xL, yb - tam * 0.18); });
+      f(700, tCod, ARIAL); g.fillText(e.codigo ? `C.E. ${e.codigo}` : '', xL, yb + tCod * 1.3);
+      // derecha: número grande, qué es y unidades
+      const cx = xc + colW / 2, tNum = Math.min(rowH * 0.46, pt(120)), tQ = Math.min(tNum * 0.3, pt(30)), tU = tQ * 0.72;
+      const altoD = tNum * 0.95 + tQ * 1.3 + tU * 1.3;
+      let yd = yt + (rowH - altoD) / 2 + tNum * 0.95;
+      const centro = (t, peso, tm, fam, yy) => { f(peso, tm, fam); let w = g.measureText(t).width;
+        if (w > colW - mm(6)) { tm *= (colW - mm(6)) / w; f(peso, tm, fam); w = g.measureText(t).width; } g.fillText(t, cx - w / 2, yy); };
+      centro(String(e.alumnos || 0), 900, tNum, NEGRA, yd);
+      yd += tQ * 1.3; centro(queEs(e), 900, tQ, NEGRA, yd);
+      yd += tU * 1.3; centro(`${e.unidades || 0} UNIDADES`, 700, tU, ARIAL, yd);
     });
   });
   fila(20, (y0, h) => linea([{ t: etqCajaNombre(p), peso: 700, tam: 36, fam: ARIAL }], y0, h));
   fila(24, (y0, h) => linea([{ t: 'CÓDIGO PROVEEDOR', peso: 700, tam: 15, fam: ARIAL }, { t: p.codigo_mined || '', peso: 900, tam: 72, fam: NEGRA }], y0, h));
-  linea([{ t: `CAJA ${d.numero} · TOTAL ${d.bolsas || 0} ${Number(d.bolsas) === 1 ? 'BOLSA' : 'BOLSAS'} · ${d.unidades || 0} UNIDADES`, peso: 700, tam: 20, fam: ARIAL }], y, Y + H - B - y, 'der');
+  // pie: número de caja a la izquierda; el total, chico a la derecha
+  { const yb = y + (Y + H - B - y) / 2 + pt(10);
+    f(900, pt(28), NEGRA); g.fillText(`CAJA ${d.numero}`, X + B + mm(6), yb);
+    const t = `TOTAL ${d.bolsas || 0} ${Number(d.bolsas) === 1 ? 'BOLSA' : 'BOLSAS'} · ${d.unidades || 0} UNIDADES`;
+    f(700, pt(18), ARIAL); g.fillText(t, X + W - B - mm(6) - g.measureText(t).width, yb); }
   return cv;
 }
 function espqCajaAbrir() {
@@ -31941,7 +31966,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261221-130554';
+  window.APP_BUILD = 'v20261221-133408';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
