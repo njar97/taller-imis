@@ -1533,6 +1533,80 @@ function _tpEscuelas(provId, d) {
   return [...ids].map(id => { const e = escMap.get(id); return { id, nombre: marca(e) + dashEscuelaCorta(e).replace(/^instituto( nacional)?\s+/i, '') }; })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
+// ─── v3.109 (Javier, 21-dic): «Hoja para Imelda» desde la tarjeta ───
+// Formato fijo de su Consolidado (el que funcionó el 19-dic): prenda · T · Falta ·
+// Hay y OBS en blanco · Total. Una cara, blanco y negro, sin escuelas ni notas.
+// Sale de lo filtrado (proveedor y escuelas). Falta = pedido − empacado
+// (con escuelas: − entregado − lo empacado que les alcanza).
+let _tpParaHoja = null;
+// v3.109: la tabla de la tarjeta también se ve «como Imelda» (una fila por talla). Se recuerda por aparato.
+let _tpVista = 'cuadro';
+try { _tpVista = localStorage.getItem('tp-vista') || 'cuadro'; } catch (e) { /* sin almacenamiento */ }
+function tpCambiarVista() {
+  _tpVista = _tpVista === 'imelda' ? 'cuadro' : 'imelda';
+  try { localStorage.setItem('tp-vista', _tpVista); } catch (e) { /* nada */ }
+  _tallasPintar();
+}
+function _tpHojaHtml() {
+  const h = _tpParaHoja || { prov: '', filas: [], falta: () => 0 };
+  const grupos = new Map();
+  for (const f of h.filas) {
+    const n = h.falta(f);
+    if (n <= 0) continue;
+    const k = f.prenda + '|' + f.color;
+    if (!grupos.has(k)) grupos.set(k, { nom: _tpNombre(f.prenda, f.color), orden: Number(f.orden) || 0, color: f.color, t: [] });
+    grupos.get(k).t.push({ talla: String(f.talla).replace(/^T/, ''), n });
+  }
+  const lista = [...grupos.values()].sort((a, b) => (a.orden - b.orden) || String(a.color).localeCompare(String(b.color)));
+  let total = 0, filas = '';
+  for (const g of lista) {
+    g.t.sort((a, b) => (parseInt(a.talla, 10) || 0) - (parseInt(b.talla, 10) || 0));
+    g.t.forEach((t, i) => {
+      total += t.n;
+      filas += `<tr class="${i ? 'x' : 'n'}">${i ? '' : `<td rowspan="${g.t.length}" class="p">${dashEsc(g.nom)}</td>`}<td class="t">${dashEsc(t.talla)}</td><td class="q">${dashNum(t.n)}</td><td></td><td></td></tr>`;
+    });
+  }
+  const hoy = new Date();
+  const fecha = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Consolidado ${dashEsc(h.prov)} ${fecha}</title><style>
+@page{size:letter;margin:11mm}body{font-family:Arial;margin:0}h1{font:bold 24px 'Times New Roman';text-align:center;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1.5px solid #000;height:30px;padding:0 8px;text-align:center}
+tr.n td{border-top:3px solid #000}th{font-size:16px}.p{font-size:20px;font-weight:bold;text-align:left}.t,.q{font-size:22px;font-weight:bold}
+.f td{border-top:3px solid #000;font-size:22px;font-weight:bold}.f td:first-child{text-align:left}tr{page-break-inside:avoid}
+</style></head><body>
+<h1>Consolidado ${dashEsc(h.prov)} — ${fecha}</h1>
+${total ? `<table><colgroup><col style="width:23%"><col style="width:14%"><col style="width:12%"><col style="width:17%"><col></colgroup>
+<tr><th></th><th>T</th><th>Falta</th><th>Hay</th><th>OBS</th></tr>${filas}
+<tr class="f"><td colspan="2">Total</td><td>${dashNum(total)}</td><td></td><td></td></tr></table>` : '<p style="font-size:20px;text-align:center">No falta nada.</p>'}
+</body></html>`;
+}
+// La misma tabla, como la hoja de Imelda: prenda · T · Pedido · Empacadas · Falta.
+function _tpTablaImelda(lista, emp, libre) {
+  const filas = lista.map(g => {
+    const ts = [...g.t.values()].sort((a, b) => dashOrdenTalla(a.talla, b.talla));
+    return ts.map((f, i) => {
+      const k = _tpClave(f), pz = Number(f.piezas) || 0, ent = Number(f.entregadas) || 0;
+      const e = emp(f), ya = _tpEntregada(f);
+      const falta = ya ? 0 : _tpParaHoja.falta(f);
+      const ok = !ya && libre(f) && falta === 0;
+      const resto = `<td class="tp-im-n">${dashNum(pz)}</td><td class="tp-im-n tp-im-e">${ya ? '' : e > 0 ? dashNum(e) : ''}</td>
+        <td class="tp-im-n tp-im-f${ok ? ' ok' : ''}">${ya ? `<small>entreg.</small>` : ok ? '✓' : dashNum(falta)}${!ya && ent > 0 ? `<small>${dashNum(ent)} entreg.</small>` : ''}</td>`;
+      return `<tr class="${i ? '' : 'tp-im-ini'}${_tpAbierta === k ? ' sel' : ''}${ok ? ' ok' : ''}">${i ? '' : `<th scope="rowgroup" rowspan="${ts.length}">${dashEsc(_tpNombre(g.prenda, g.color))}</th>`}
+        <td class="tp-c${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: pedido ${pz}, falta ${falta}"><b>${dashEsc(String(f.talla).replace(/^T/, ''))}</b></button></td>${resto}</tr>`;
+    }).join('');
+  }).join('');
+  return `<table class="tp-tabla tp-im">
+            <thead><tr><th scope="col">Prenda</th><th scope="col">T</th><th scope="col">Pedido</th><th scope="col">Emp.</th><th scope="col">Falta</th></tr></thead>
+            <tbody>${filas}</tbody>
+          </table>`;
+}
+function tpHojaImelda() {
+  const w = window.open('', '_blank');
+  if (!w) { showToast('El navegador bloqueó la ventana de impresión: permita ventanas emergentes para esta página', 'warn', 8000); return; }
+  w.document.open(); w.document.write(_tpHojaHtml()); w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (_) { /* se imprime a mano */ } }, 600);
+}
 function tpToggle(k) { _tpAbierta = _tpAbierta === k ? null : k; _tallasPintar(); }
 function tpCerrar() { _tpAbierta = null; _tallasPintar(); }
 // Abre Etiquetas de bolsa en esa prenda y talla del proveedor.
@@ -1593,6 +1667,9 @@ function _renderTallasProveedor() {
   const abiertaEsc = _tpAbierta && esc ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
   const abierta = !_tpAbierta ? null : esc ? (abiertaEsc && (delProv.find(f => _tpClave(f) === _tpAbierta) || abiertaEsc)) : filas.find(f => _tpClave(f) === _tpAbierta);
   const selEsc = escFiltroHtml('tp', escs);
+  // v3.109: lo que se ve, para la hoja de Imelda (sin lo ya entregado).
+  _tpParaHoja = { prov: TP_NOMBRE[prov.codigo] || prov.nombre || '', filas: todas.filter(f => !_tpEntregada(f)),
+    falta: f => Math.max(0, (Number(f.piezas) || 0) - (esc ? (Number(f.entregadas) || 0) + dispEsc(f) : _tpEmp(f))) };
   const totEntEsc = filas.reduce((s, f) => s + (Number(f.entregadas) || 0), 0);
   const total = esc
     ? `<strong>${elegidas.map(e => dashEsc(e.nombre)).join(' + ')}: ${dashNum(totE)} de ${dashNum(totP)} cubiertas con lo empacado</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''}`
@@ -1609,12 +1686,16 @@ function _renderTallasProveedor() {
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
         ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? (elegidas.length > 1 ? 'estas escuelas' : 'esta escuela') : 'este proveedor'} ya se entregó.</div>`}
         <div class="tp-scroll">
-          <table class="tp-tabla">
+          ${_tpVista === 'imelda' ? _tpTablaImelda(lista, esc ? dispEsc : _tpEmp, esc ? libreEsc : () => true) : `<table class="tp-tabla">
             <thead><tr><th scope="col">Prenda</th>${tallas.map(t => `<th scope="col">${dashEsc(t)}</th>`).join('')}</tr></thead>
             <tbody>${lista.map(g => `<tr><th scope="row">${dashEsc(_tpNombre(g.prenda, g.color))}</th>${tallas.map(t => celda(g, t)).join('')}</tr>`).join('')}</tbody>
-          </table>
+          </table>`}
         </div>
         ${abierta ? _tpDetalleHtml(abierta, prov, esc && abiertaEsc ? { nombre: esc.nombre, f: abiertaEsc } : null) : ''}
+        <div class="tp-botones">
+          <button type="button" class="btn btn-ghost" onclick="tpCambiarVista()">${ico(_tpVista === 'imelda' ? 'lista' : 'hoja')} ${_tpVista === 'imelda' ? 'Ver en cuadro' : 'Ver como Imelda'}</button>
+          <button type="button" class="btn btn-ghost" onclick="tpHojaImelda()">${ico('imprimir')} Hoja para Imelda</button>
+        </div>
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}. Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
       </div>`;
 }
