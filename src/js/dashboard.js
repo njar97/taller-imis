@@ -1526,7 +1526,11 @@ function _tpEscuelas(provId, d) {
   const contr = new Set((r.pedidoTemp?.contratos || []).filter(c => c.proveedor_id === provId).map(c => c.id));
   const ids = new Set((r.pedidoTemp?.pedido || []).filter(p => contr.has(p.contrato_id) && (Number(p.cantidad_solicitada) || 0) > 0).map(p => p.escuela_id));
   const escMap = new Map((r.escuelas || []).map(e => [e.id, e]));
-  return [...ids].map(id => ({ id, nombre: dashEscuelaCorta(escMap.get(id)) }))
+  // v3.108 (Javier, 21-dic): que se distinga el Complejo Educativo del Instituto
+  // (Thomas Jefferson hay dos). Centro Escolar, que son casi todas, va sin marca.
+  const marca = e => { const n = String((e && e.nombre) || '').toLowerCase();
+    return /^complejo educativo/.test(n) ? 'CoEd ' : /^instituto/.test(n) ? 'Instituto ' : ''; };
+  return [...ids].map(id => { const e = escMap.get(id); return { id, nombre: marca(e) + dashEscuelaCorta(e).replace(/^instituto( nacional)?\s+/i, '') }; })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 function tpToggle(k) { _tpAbierta = _tpAbierta === k ? null : k; _tallasPintar(); }
