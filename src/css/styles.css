@@ -1462,8 +1462,28 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 
 /* v3.119: Tallas por proveedor · producción, corte y tope de tela */
 .tp-im-p { color: #B7791F; } .tp-im-c { color: #C2410C; }
-.tp-tela { display: block; font-size: 10px; line-height: 1.15; font-weight: 600; color: #8A94A3; white-space: normal; }
-.tp-tela.pasa { color: #B42318; font-weight: 700; }
-.tp-im td.tp-im-n:nth-child(3), .tp-im tr:not(.tp-im-ini) td.tp-im-n:nth-child(2) { min-width: 62px; }
-.tp-im-pasa { box-shadow: inset 3px 0 0 #B42318; }
 .tp-tabla td.tp-c.pasa button { box-shadow: inset 0 -3px 0 #B42318; }
+
+/* v3.122: tope de tela con botón + «Que salga de producción» */
+.tp-tope-fila td { border-top: 0; padding: 0 6px 7px; text-align: left; white-space: normal; }
+.tp-tope-l { display: block; font-size: 12px; line-height: 1.4; color: var(--tinta2); }
+.tp-tope-l b { color: var(--tinta); }
+.tp-tope-l.pasa, .tp-tope-l.pasa b { color: #B42318; }
+.tp-tope-res { margin: 0 16px 10px; padding: 9px 11px; border-radius: 10px; background: #F6F8FB; font-size: 13px; color: var(--tinta); }
+.tp-tope-res.pasa { background: #FDECEA; }
+.tp-tope-res strong, .tp-tope-res span, .tp-tope-res small { display: block; }
+.tp-tope-res.pasa strong, .tp-tope-res.pasa b { color: #B42318; }
+.tp-tope-res small { margin-top: 4px; font-size: 11.5px; color: var(--tinta2); }
+.foco { padding: 12px 16px 14px; border-top: 1px solid var(--linea); }
+.foco small { display: block; font-size: 12px; font-weight: 400; color: var(--tinta2); }
+.foco-mas { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--azul); cursor: pointer; }
+.foco-tit { display: flex; align-items: center; gap: 9px; padding-bottom: 6px; }
+.foco-tit > span, .foco-fila > span, .foco-ab > span:first-child { flex: 1; min-width: 0; }
+.foco-tit b { font-size: 16px; color: var(--tinta); } .foco-tit strong { font-size: 20px; color: #A8660B; }
+.foco-fila { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-top: 1px solid var(--linea); background: none; font: inherit; font-size: 14px; color: var(--tinta); text-align: left; cursor: pointer; }
+.foco-fila i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #A8660B; color: #fff; font-style: normal; font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.foco-fila i:empty { background: none; }
+.foco-fila .ico { flex: none; font-size: 16px; color: #9AA7B5; }
+.foco-aparte { margin-top: 8px; border-radius: 10px; background: #F6F8FB; padding: 0 11px; }
+.foco-ab { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 7px 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--tinta); text-align: left; cursor: pointer; }
+.foco-nota { margin-top: 10px; font-size: 12px; color: var(--tinta2); }
