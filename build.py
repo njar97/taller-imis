@@ -54,6 +54,7 @@ JS_ORDER = [
     "escanear_qr.js",
     "etiquetas_bolsa.js",
     "etiquetas_especiales.js",
+    "etiquetas_k.js",
     "documentos.js",
     "atras.js",
 ]

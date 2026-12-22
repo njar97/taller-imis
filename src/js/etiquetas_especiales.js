@@ -146,12 +146,16 @@ function espqPlanTodo() {
 function espqPend(emp) { return (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (!emp || r.empresa === emp)).length; }
 // Las dos opciones de Empaque, siempre arriba: bolsas normales y tallas especiales.
 function espqPestanasHtml() {
-  if (!(etq.esp || []).length) return '';
-  const pend = espqPend(), plan = espqPlanTodo();
+  // v3.118: tercera opción, etiquetas K para marcar bultos (sale aunque no haya especiales).
+  const hayEsp = (etq.esp || []).length > 0;
+  const pend = hayEsp ? espqPend() : 0, plan = hayEsp ? espqPlanTodo() : new Map();
   const ya = (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === 'ya').length;
-  return `<div class="espq-tabs" role="group" aria-label="Qué se va a empacar">
-      <button type="button" class="espq-tab${etq.verEsp ? '' : ' sel'}" aria-pressed="${!etq.verEsp}" onclick="espqCerrar()"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
-      <button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>
+  const nRev = typeof ek !== 'undefined' ? (ek.tandas || []).filter(t => t.revisar && !t.anulada).length : 0;
+  const normal = !etq.verEsp && !etq.verK;
+  return `<div class="espq-tabs${hayEsp ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
+      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="${etq.verK ? 'ekCerrar()' : 'espqCerrar()'}"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
+      ${hayEsp ? `<button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="etq.verK = false; espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>` : ''}
+      <button type="button" class="espq-tab k${etq.verK ? ' sel' : ''}" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>
     </div>`;
 }
 // Cambiar de empresa sin salir de las especiales.
@@ -467,7 +471,7 @@ function espqCorregir(id) {
 }
 // ── Pantalla ─────────────────────────────────────────────────────────────
 function espqAbrir() { if (!etq.verEsp) etq.espEmpAntes = etq.emp; etq.verEsp = true; etq.espTodas = true; etq.espSel = null; etq.sel = null; etqRender(); window.scrollTo(0, 0); }
-function espqCerrar() { etq.verEsp = false; etq.espBusca = ''; if (etq.espEmpAntes) etq.emp = etq.espEmpAntes; etq.espEmpAntes = null; etqRender(); window.scrollTo(0, 0); }
+function espqCerrar() { etq.verEsp = false; etq.verK = false; etq.espBusca = ''; if (etq.espEmpAntes) etq.emp = etq.espEmpAntes; etq.espEmpAntes = null; etqRender(); window.scrollTo(0, 0); }
 
 // v3.98 (Javier, 19-dic: «me hace falta un buscador, sin hacer más larga la pantalla»).
 // Busca en lo que se está viendo (sin lista elegida, las TRES a la vez): nombre, NIE, grado, escuela y talla («pantalón 18», «parvularia 18»).

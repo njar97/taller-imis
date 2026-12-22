@@ -105,6 +105,15 @@ async function prodAbrirBultoDeEnlace() {
     String(x.produccion_bulto_id || '').toLowerCase().startsWith(pista) ||
     String(x.salida_id || '').toLowerCase().startsWith(pista));
   if (!b || !b.produccion_bulto_id) {
+    // v3.118: etiqueta K impresa desde la app. Si ya la pusieron en un bulto, se abre ese.
+    const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
+    const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
+    if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    if (k) {
+      showToast(k.anulada ? `La etiqueta ${k.codigo} está anulada. No la use.`
+        : `La etiqueta ${k.codigo} salió sin registro de corte. Póngale el código a su bulto con «⋯ → Cambiar código» o avise a Javier.`, 'warn', 10000);
+      return;
+    }
     showToast('No se encontró el bulto de esa etiqueta.', 'error', 7000);
     return;
   }

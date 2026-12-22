@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-21 13:36 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-21 23:21 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1448,6 +1448,41 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-cj-ayuda { padding: 8px 0; }
 .espq-escf .tp-esc-menu { left: 0; right: auto; }
 
+/* v3.118: etiquetas K de bulto */
+.espq-tabs.tres { grid-template-columns: 1fr 1fr 1fr; }
+.espq-tabs.tres .espq-tab strong { font-size: 15px; }
+.espq-tab.k { border-color: #475569; background: #F1F5F9; color: #1E293B; }
+.espq-tab.k.sel { background: #1E293B; color: #fff; }
+.ek-paso { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-weight: 700; font-size: 15px; color: #1F2937; }
+.ek-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--azul); color: #fff; font-size: 13px; flex: none; }
+.ek-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.ek-chips .etq-chip { height: 40px; font-size: 15px; min-width: 48px; }
+.ek-orgs { display: grid; gap: 6px; }
+.ek-org { min-height: 48px; padding: 8px 12px; border: 2px solid #C9D3DE; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; color: #1F2937; }
+.ek-org.sel { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+.ek-org.aviso.sel { border-color: #E0A100; background: #FFF8E1; color: #4A3600; }
+.ek-bultos { display: grid; gap: 6px; }
+.ek-bulto { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid #C9D3DE; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; text-align: left; cursor: pointer; color: #374151; }
+.ek-bulto strong { font-size: 17px; color: #111827; flex: none; }
+.ek-bulto.sel { border: 2px solid var(--azul); background: var(--azul-claro); }
+.ek-bulto:disabled { opacity: .55; cursor: default; }
+.ek-caja { width: 22px; height: 22px; border: 2px solid #9CA3AF; border-radius: 6px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: var(--azul); font-weight: 700; }
+.ek-bulto.sel .ek-caja { border-color: var(--azul); }
+.ek-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.ek-n { display: inline-flex; align-items: center; border: 1px solid #C9D3DE; border-radius: 10px; overflow: hidden; }
+.ek-n button { width: 44px; height: 44px; border: 0; background: #F3F4F6; font-size: 22px; cursor: pointer; }
+.ek-n b { min-width: 36px; text-align: center; font-size: 18px; }
+.ek-cant { width: 80px; height: 44px; font-size: 18px; text-align: center; border: 1px solid #C9D3DE; border-radius: 10px; }
+.ek-nota { width: 100%; height: 42px; margin-top: 8px; padding: 0 10px; font-size: 14px; border: 1px solid #C9D3DE; border-radius: 10px; box-sizing: border-box; }
+.ek-aviso { margin: 8px 0; border-left: 4px solid #E0A100; background: #FFF8E1; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #4A3600; }
+.ek-info { margin: 8px 0; border-left: 4px solid var(--azul); background: var(--azul-claro); border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #1F2937; }
+.ek-imp { width: 100%; margin-top: 12px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
+.ek-imp strong { font-size: 18px; } .ek-imp small { font-size: 13px; opacity: .9; }
+.ek-hist { margin-top: 16px; font-size: 13px; }
+.ek-hist summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.ek-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid #E5E7EB; }
+.ek-h.anulada { color: #9CA3AF; text-decoration: line-through; }
+
 </style>
 </head>
 
@@ -1579,7 +1614,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 1:36 p. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 21-dic · 11:21 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -13505,6 +13540,15 @@ async function prodAbrirBultoDeEnlace() {
     String(x.produccion_bulto_id || '').toLowerCase().startsWith(pista) ||
     String(x.salida_id || '').toLowerCase().startsWith(pista));
   if (!b || !b.produccion_bulto_id) {
+    // v3.118: etiqueta K impresa desde la app. Si ya la pusieron en un bulto, se abre ese.
+    const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
+    const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
+    if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    if (k) {
+      showToast(k.anulada ? `La etiqueta ${k.codigo} está anulada. No la use.`
+        : `La etiqueta ${k.codigo} salió sin registro de corte. Póngale el código a su bulto con «⋯ → Cambiar código» o avise a Javier.`, 'warn', 10000);
+      return;
+    }
     showToast('No se encontró el bulto de esa etiqueta.', 'error', 7000);
     return;
   }
@@ -28762,6 +28806,7 @@ let etq = {
   verEntregado: false,   // apartado «Entregado» abierto
   esp: [],            // alumnos con talla especial (todas las empresas)
   verEsp: false,      // abierta la vista de tallas especiales
+  verK: false,        // v3.118: abierta la vista de etiquetas K de bulto
 };
 
 function etqOrdenEmp(cod) { const i = ETQ_ORDEN_EMP.indexOf(cod); return i < 0 ? 99 : i; }
@@ -29043,7 +29088,7 @@ function etqRender() {
   const f = etqFila();
   // Que el repintado no saque el cursor del buscador de tallas especiales.
   const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
-  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verK ? ekHtml() : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
   const bus = foco != null && document.getElementById('espq-busca');
   if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
   const prev = document.getElementById('etq-vista');
@@ -30874,12 +30919,16 @@ function espqPlanTodo() {
 function espqPend(emp) { return (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (!emp || r.empresa === emp)).length; }
 // Las dos opciones de Empaque, siempre arriba: bolsas normales y tallas especiales.
 function espqPestanasHtml() {
-  if (!(etq.esp || []).length) return '';
-  const pend = espqPend(), plan = espqPlanTodo();
+  // v3.118: tercera opción, etiquetas K para marcar bultos (sale aunque no haya especiales).
+  const hayEsp = (etq.esp || []).length > 0;
+  const pend = hayEsp ? espqPend() : 0, plan = hayEsp ? espqPlanTodo() : new Map();
   const ya = (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === 'ya').length;
-  return `<div class="espq-tabs" role="group" aria-label="Qué se va a empacar">
-      <button type="button" class="espq-tab${etq.verEsp ? '' : ' sel'}" aria-pressed="${!etq.verEsp}" onclick="espqCerrar()"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
-      <button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>
+  const nRev = typeof ek !== 'undefined' ? (ek.tandas || []).filter(t => t.revisar && !t.anulada).length : 0;
+  const normal = !etq.verEsp && !etq.verK;
+  return `<div class="espq-tabs${hayEsp ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
+      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="${etq.verK ? 'ekCerrar()' : 'espqCerrar()'}"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
+      ${hayEsp ? `<button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="etq.verK = false; espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>` : ''}
+      <button type="button" class="espq-tab k${etq.verK ? ' sel' : ''}" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>
     </div>`;
 }
 // Cambiar de empresa sin salir de las especiales.
@@ -31195,7 +31244,7 @@ function espqCorregir(id) {
 }
 // ── Pantalla ─────────────────────────────────────────────────────────────
 function espqAbrir() { if (!etq.verEsp) etq.espEmpAntes = etq.emp; etq.verEsp = true; etq.espTodas = true; etq.espSel = null; etq.sel = null; etqRender(); window.scrollTo(0, 0); }
-function espqCerrar() { etq.verEsp = false; etq.espBusca = ''; if (etq.espEmpAntes) etq.emp = etq.espEmpAntes; etq.espEmpAntes = null; etqRender(); window.scrollTo(0, 0); }
+function espqCerrar() { etq.verEsp = false; etq.verK = false; etq.espBusca = ''; if (etq.espEmpAntes) etq.emp = etq.espEmpAntes; etq.espEmpAntes = null; etqRender(); window.scrollTo(0, 0); }
 
 // v3.98 (Javier, 19-dic: «me hace falta un buscador, sin hacer más larga la pantalla»).
 // Busca en lo que se está viendo (sin lista elegida, las TRES a la vez): nombre, NIE, grado, escuela y talla («pantalón 18», «parvularia 18»).
@@ -31976,7 +32025,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261221-133608';
+  window.APP_BUILD = 'v20261221-232140';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

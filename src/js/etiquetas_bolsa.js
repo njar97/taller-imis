@@ -36,6 +36,7 @@ let etq = {
   verEntregado: false,   // apartado «Entregado» abierto
   esp: [],            // alumnos con talla especial (todas las empresas)
   verEsp: false,      // abierta la vista de tallas especiales
+  verK: false,        // v3.118: abierta la vista de etiquetas K de bulto
 };
 
 function etqOrdenEmp(cod) { const i = ETQ_ORDEN_EMP.indexOf(cod); return i < 0 ? 99 : i; }
@@ -317,7 +318,7 @@ function etqRender() {
   const f = etqFila();
   // Que el repintado no saque el cursor del buscador de tallas especiales.
   const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
-  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verK ? ekHtml() : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
   const bus = foco != null && document.getElementById('espq-busca');
   if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
   const prev = document.getElementById('etq-vista');
