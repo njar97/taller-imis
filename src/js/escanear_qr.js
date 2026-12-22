@@ -134,13 +134,41 @@ async function qrSugerir() {
   const lista = todos.filter(x => cod(x).startsWith(t))
     .sort((a, b) => (a.estado_manual === 'terminado') - (b.estado_manual === 'terminado') || cod(a).length - cod(b).length || cod(a).localeCompare(cod(b)));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  if (!lista.length) { ops.innerHTML = `<div style="padding:10px;color:#ffb4a9;font-size:15px;text-align:center">Ningún bulto empieza con ${esc(t)}.</div>`; return; }
-  ops.innerHTML = lista.slice(0, 12).map(x => {
+  // v3.126: también las etiquetas K que todavía no son de ningún bulto (se les pone talla y cantidad aquí mismo).
+  const ks = (await _qrKCargar()).filter(k => String(k.codigo).startsWith(t) && !lista.some(x => cod(x) === k.codigo)).slice(0, 8);
+  if (String(campo.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '') !== t) return;
+  const ksHtml = ks.map(k => {
+    const que = k.prenda ? `${esc(k.prenda)} ${esc(String(k.color || '').toLowerCase())} ${esc(k.talla || '')} · ${Number(k.cantidad) || 0}${k.estado ? ' · ' + esc(k.estado) : ''}` : 'Etiqueta nueva · ponerle talla y cantidad';
+    return `<button type="button" onclick="qrAbrirK('${esc(k.codigo)}')" style="display:flex;width:100%;align-items:center;gap:10px;margin-top:6px;padding:12px;border:0;border-radius:12px;background:${k.prenda ? '#fff' : '#FEF3C7'};font-size:16px;text-align:left;cursor:pointer"><strong style="flex:none;font-size:18px">${esc(k.codigo)}</strong><span style="flex:1;min-width:0;color:#374151">${que}</span></button>`;
+  }).join('');
+  if (!lista.length && !ks.length) { ops.innerHTML = `<div style="padding:10px;color:#ffb4a9;font-size:15px;text-align:center">Ningún bulto ni etiqueta empieza con ${esc(t)}.</div>`; return; }
+  ops.innerHTML = ksHtml + lista.slice(0, 12).map(x => {
     const nombre = (typeof CATALOGO !== 'undefined' && CATALOGO[x.cod_prenda] && CATALOGO[x.cod_prenda].nombre) || x.cod_prenda || '';
     const talla = (typeof prodTalla2026 === 'function' && prodTalla2026(x.cod_prenda, x.talla_key_salida)) || '';
     const fin = x.estado_manual === 'terminado';
     return `<button type="button" onclick="qrAbrirBulto('${x.produccion_bulto_id}')" style="display:flex;width:100%;align-items:center;gap:10px;margin-top:6px;padding:12px;border:0;border-radius:12px;background:${fin ? '#D1D5DB' : '#fff'};font-size:16px;text-align:left;cursor:pointer"><strong style="flex:none;font-size:18px">${esc(cod(x))}</strong><span style="flex:1;min-width:0;color:#374151">${esc(nombre)} ${esc(talla)} · ${Number(x.cantidad_original) || 0}${fin ? ' · ya terminado' : ''}</span></button>`;
   }).join('') + (lista.length > 12 ? `<div style="padding:8px;color:#fff;font-size:13px;text-align:center">y ${lista.length - 12} más: siga escribiendo</div>` : '');
+}
+// Etiquetas K sin bulto (de la compu o de la app sin corte), para escribirlas a mano.
+let _qrK = null, _qrKT = 0;
+async function _qrKCargar() {
+  if (_qrK && Date.now() - _qrKT < 30000) return _qrK;
+  try {
+    _qrK = (await supaFetch('etiqueta_k', 'GET', null, '?produccion_bulto_id=is.null&anulada=eq.false&select=*&order=codigo.asc&limit=3000')) || [];
+    _qrKT = Date.now();
+  } catch (_) { _qrK = _qrK || []; }
+  return _qrK;
+}
+function qrAbrirK(codigo) {
+  cerrarEscanerQR();
+  _qrK = null;   // al volver, la lista trae lo recién asignado
+  if (typeof kaAbrir === 'function') kaAbrir(codigo);
+}
+// Imprimir etiquetas K nuevas: se entra desde aquí (ya no hay pestaña en Empaque).
+function qrIrAImprimirK() {
+  cerrarEscanerQR();
+  if (typeof abrirPestana === 'function') abrirPestana('etiquetas');
+  if (typeof ekAbrir === 'function') setTimeout(ekAbrir, 50);
 }
 function qrAbrirBulto(id) {
   cerrarEscanerQR();

@@ -152,10 +152,11 @@ function espqPestanasHtml() {
   const ya = (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === 'ya').length;
   const nRev = typeof ek !== 'undefined' ? (ek.tandas || []).filter(t => t.revisar && !t.anulada).length : 0;
   const normal = !etq.verEsp && !etq.verK;
-  return `<div class="espq-tabs${hayEsp ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
+  // v3.126 (Javier, 23-dic): «Bultos (K)» ya no es pestaña de Empaque; se entra desde la cámara. Solo se ve mientras está abierta.
+  return `<div class="espq-tabs${hayEsp && etq.verK ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
       <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="${etq.verK ? 'ekCerrar()' : 'espqCerrar()'}"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
       ${hayEsp ? `<button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="etq.verK = false; espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>` : ''}
-      <button type="button" class="espq-tab k${etq.verK ? ' sel' : ''}" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>
+      ${etq.verK ? `<button type="button" class="espq-tab k sel" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>` : ''}
     </div>`;
 }
 // Cambiar de empresa sin salir de las especiales.
