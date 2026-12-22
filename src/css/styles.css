@@ -1424,3 +1424,46 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .espq-cj-mas > summary { cursor: pointer; padding: 8px 0; color: #445; }
 .espq-cj-ayuda { padding: 8px 0; }
 .espq-escf .tp-esc-menu { left: 0; right: auto; }
+
+/* v3.118: etiquetas K de bulto */
+.espq-tabs.tres { grid-template-columns: 1fr 1fr 1fr; }
+.espq-tabs.tres .espq-tab strong { font-size: 15px; }
+.espq-tab.k { border-color: #475569; background: #F1F5F9; color: #1E293B; }
+.espq-tab.k.sel { background: #1E293B; color: #fff; }
+.ek-paso { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-weight: 700; font-size: 15px; color: #1F2937; }
+.ek-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--azul); color: #fff; font-size: 13px; flex: none; }
+.ek-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.ek-chips .etq-chip { height: 40px; font-size: 15px; min-width: 48px; }
+.ek-orgs { display: grid; gap: 6px; }
+.ek-org { min-height: 48px; padding: 8px 12px; border: 2px solid #C9D3DE; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; color: #1F2937; }
+.ek-org.sel { border-color: var(--azul); background: var(--azul-claro); color: var(--azul); }
+.ek-org.aviso.sel { border-color: #E0A100; background: #FFF8E1; color: #4A3600; }
+.ek-bultos { display: grid; gap: 6px; }
+.ek-bulto { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1px solid #C9D3DE; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; text-align: left; cursor: pointer; color: #374151; }
+.ek-bulto strong { font-size: 17px; color: #111827; flex: none; }
+.ek-bulto.sel { border: 2px solid var(--azul); background: var(--azul-claro); }
+.ek-bulto:disabled { opacity: .55; cursor: default; }
+.ek-caja { width: 22px; height: 22px; border: 2px solid #9CA3AF; border-radius: 6px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: var(--azul); font-weight: 700; }
+.ek-bulto.sel .ek-caja { border-color: var(--azul); }
+.ek-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.ek-n { display: inline-flex; align-items: center; border: 1px solid #C9D3DE; border-radius: 10px; overflow: hidden; }
+.ek-n button { width: 44px; height: 44px; border: 0; background: #F3F4F6; font-size: 22px; cursor: pointer; }
+.ek-n b { min-width: 36px; text-align: center; font-size: 18px; }
+.ek-cant { width: 80px; height: 44px; font-size: 18px; text-align: center; border: 1px solid #C9D3DE; border-radius: 10px; }
+.ek-nota { width: 100%; height: 42px; margin-top: 8px; padding: 0 10px; font-size: 14px; border: 1px solid #C9D3DE; border-radius: 10px; box-sizing: border-box; }
+.ek-aviso { margin: 8px 0; border-left: 4px solid #E0A100; background: #FFF8E1; border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #4A3600; }
+.ek-info { margin: 8px 0; border-left: 4px solid var(--azul); background: var(--azul-claro); border-radius: 6px; padding: 8px 10px; font-size: 14px; color: #1F2937; }
+.ek-imp { width: 100%; margin-top: 12px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; }
+.ek-imp strong { font-size: 18px; } .ek-imp small { font-size: 13px; opacity: .9; }
+.ek-hist { margin-top: 16px; font-size: 13px; }
+.ek-hist summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.ek-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid #E5E7EB; }
+.ek-h.anulada { color: #9CA3AF; text-decoration: line-through; }
+
+/* v3.119: Tallas por proveedor · producción, corte y tope de tela */
+.tp-im-p { color: #B7791F; } .tp-im-c { color: #C2410C; }
+.tp-tela { display: block; font-size: 10px; line-height: 1.15; font-weight: 600; color: #8A94A3; white-space: normal; }
+.tp-tela.pasa { color: #B42318; font-weight: 700; }
+.tp-im td.tp-im-n:nth-child(3), .tp-im tr:not(.tp-im-ini) td.tp-im-n:nth-child(2) { min-width: 62px; }
+.tp-im-pasa { box-shadow: inset 3px 0 0 #B42318; }
+.tp-tabla td.tp-c.pasa button { box-shadow: inset 0 -3px 0 #B42318; }
