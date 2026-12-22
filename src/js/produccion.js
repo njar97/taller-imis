@@ -148,8 +148,12 @@ function _prodFranjaSoloBulto(b) {
     </div>`;
 }
 function prodQuitarSoloTalla() {
+  // En la tabla la talla que se estaba viendo sigue abierta, para no perderse.
+  if (prodSoloTalla) prodImTalla = prodSoloTalla.cod + '|' + prodSoloTalla.talla;
   prodSoloTalla = null; prodSoloTallaOrigen = null; cortesExpandidos = new Set();
   renderProduccion();
+  const el = document.getElementById('prod-im-sel');
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
 }
 async function prodCargarOrigenTalla() {
   if (!prodSoloTalla) return;
@@ -159,31 +163,114 @@ async function prodCargarOrigenTalla() {
   } catch (_) { prodSoloTallaOrigen = []; }
 }
 function _prodEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-// Franja de arriba cuando la lista está filtrada por talla: qué se ve, de
-// dónde sale el número de «En costura» y cómo volver a ver todo.
-function _prodFranjaSoloTalla(nBultos, pzBultos) {
+// v3.124 (Javier, 22-dic): los bultos «como Imelda»: una tabla, un renglón por talla, y al
+// tocarla sus bultos en renglones (Corte · Rollo · Piezas · Va en). Se recuerda por aparato.
+let prodVista = 'imelda';
+try { prodVista = localStorage.getItem('prod-vista') || 'imelda'; } catch (e) { /* sin almacenamiento */ }
+let prodImTalla = null;             // 'COD|T14' abierta en la tabla
+const prodImBultos = new Set();     // bultos con su tarjeta abierta debajo del renglón
+function prodCambiarVista() {
+  prodVista = prodVista === 'imelda' ? 'tarjetas' : 'imelda';
+  try { localStorage.setItem('prod-vista', prodVista); } catch (e) { /* nada */ }
+  renderProduccion();
+}
+function prodImAbrirTalla(k) { prodImTalla = prodImTalla === k ? null : k; renderProduccion(); }
+function prodImAbrirBulto(id) { if (!prodImBultos.delete(id)) prodImBultos.add(id); renderProduccion(); }
+function _prodNombre26(cod) {
+  return (typeof dashPrendaNombre === 'function' ? dashPrendaNombre(cod) : null) || CATALOGO[cod]?.nombre || cod || '?';
+}
+// Prenda y talla del pedido 2026 de un bulto (la blusa cuenta como camisa).
+function _prodClave26(b) {
+  const cod = typeof codPedido2026 === 'function' ? codPedido2026(b.cod_prenda) : b.cod_prenda;
+  return { cod, talla: prodTalla2026(b.cod_prenda, b.talla_key_salida) || String(b.talla_key_salida || '?') };
+}
+function _prodVaEn(b) {
+  if (b.anulado) return 'Anulado';
+  if (prodEstadoEfectivo(b) === 'terminado') return '✓ Bodega';
+  const n = Number(b.etapas_hechas) || 0, tot = Number(b.total_etapas) || 0;
+  if (!FASE2_ACTIVA || !tot) return prodEstadoEfectivo(b) === 'en_proceso' ? 'En costura' : 'Sin avance';
+  const pasos = tot <= PROD_PASOS_MAX ? (prodPasosDe[b.cod_prenda] || []) : [];
+  if (pasos.length === tot) return n >= tot ? 'Listo para bodega' : pasos[n].nombre;
+  return n ? `${n} de ${tot}` : 'Sin avance';
+}
+function _prodImBultosTabla(lista) {
+  const orden = b => (b.anulado ? 2 : prodEstadoEfectivo(b) === 'terminado' ? 1 : 0);
+  const av = b => (Number(b.total_etapas) ? (Number(b.etapas_hechas) || 0) / b.total_etapas : 0);
+  const filas = [...lista].sort((x, y) => orden(x) - orden(y) || av(y) - av(x)
+    || String(x.codigo_corte).localeCompare(String(y.codigo_corte)) || (Number(x.numero_rollo) || 0) - (Number(y.numero_rollo) || 0));
+  return `<table class="tp-tabla prod-im-b">
+      <thead><tr><th scope="col">Corte</th><th scope="col">Rollo</th><th scope="col">Piezas</th><th scope="col">Va en</th></tr></thead>
+      <tbody>${filas.map(b => {
+    const id = b.produccion_bulto_id, ab = prodImBultos.has(id);
+    return `<tr class="${orden(b) ? 'listo' : ''}${ab ? ' sel' : ''}">
+        <td><button type="button" aria-expanded="${ab}" onclick="prodImAbrirBulto('${id}')"><b>${_prodEsc(b.letra_corte || b.codigo_corte || '?')}</b><small>${_prodEsc(b.codigo_bulto || '')}</small></button></td>
+        <td class="tp-im-n">${_prodEsc(b.numero_rollo ?? '')}</td>
+        <td class="tp-im-n">${b.anulado ? '' : Number(prodEstadoEfectivo(b) === 'terminado' && b.cantidad_final || b.cantidad_original) || 0}</td>
+        <td class="prod-im-va">${_prodEsc(_prodVaEn(b))}${prodGuardados.has(id) ? '<small>guardado</small>' : ''}</td></tr>
+        ${ab ? `<tr><td colspan="4" class="prod-im-det">${renderProdBulto(b)}</td></tr>` : ''}`;
+  }).join('')}</tbody></table>`;
+}
+function _prodImTabla(lista) {
+  const g = new Map();
+  for (const b of lista) {
+    const { cod, talla } = _prodClave26(b);
+    if (!g.has(cod)) g.set(cod, new Map());
+    if (!g.get(cod).has(talla)) g.get(cod).set(talla, []);
+    g.get(cod).get(talla).push(b);
+  }
+  const orden = ['C', 'CC', 'P', 'PB', 'S', 'F', 'FB', 'FCE'], pos = c => { const i = orden.indexOf(c); return i < 0 ? 99 : i; };
+  const v = n => (n > 0 ? n.toLocaleString('en-US') : '');
+  const num = t => parseInt(String(t).replace(/^\D+/, ''), 10) || 0;
+  return `<div class="card prod-im-caja"><table class="tp-tabla tp-im">
+      <thead><tr><th scope="col">Prenda</th><th scope="col">T</th><th scope="col">Bultos</th><th scope="col">Piezas</th><th scope="col">Listas</th><th scope="col">Falta</th></tr></thead>
+      <tbody>${[...g.entries()].sort((x, y) => pos(x[0]) - pos(y[0])).map(([cod, ts]) => {
+    const tallas = [...ts.entries()].sort((x, y) => num(x[0]) - num(y[0]) || String(x[0]).localeCompare(String(y[0])));
+    const abierta = tallas.some(([t]) => prodImTalla === cod + '|' + t);
+    return tallas.map(([t, bs], i) => {
+      const k = cod + '|' + t, ab = prodImTalla === k, cu = bs.filter(b => !b.anulado);
+      const li = cu.filter(b => prodEstadoEfectivo(b) === 'terminado').reduce((s2, b) => s2 + (Number(b.cantidad_final || b.cantidad_original) || 0), 0);
+      const fa = cu.filter(b => prodEstadoEfectivo(b) !== 'terminado').reduce((s2, b) => s2 + (Number(b.cantidad_original) || 0), 0);
+      return `<tr class="${i ? '' : 'tp-im-ini'}${ab ? ' sel' : ''}"${ab ? ' id="prod-im-sel"' : ''}>${i ? '' : `<th scope="rowgroup"${abierta ? ' class="abierta"' : ''} rowspan="${tallas.length + (abierta ? 1 : 0)}">${_prodEsc(_prodNombre26(cod))}</th>`}
+        <td class="tp-c${ab ? ' sel' : ''}"><button type="button" aria-expanded="${ab}" onclick="prodImAbrirTalla('${_prodEsc(k)}')"><b>${_prodEsc(String(t).replace(/^T(?=\d)/, ''))}</b></button></td>
+        <td class="tp-im-n">${cu.length}</td><td class="tp-im-n">${v(li + fa)}</td><td class="tp-im-n tp-im-e">${v(li)}</td>
+        <td class="tp-im-n tp-im-f${fa ? '' : ' ok'}">${fa ? v(fa) : '✓'}</td></tr>
+        ${ab ? `<tr><td colspan="5" class="prod-im-det">${_prodImBultosTabla(bs)}</td></tr>` : ''}`;
+    }).join('');
+  }).join('')}</tbody></table></div>`;
+}
+function _prodBotonVista() {
+  return `<button type="button" class="btn btn-ghost btn-sm" onclick="prodCambiarVista()">${prodVista === 'imelda' ? 'Ver en tarjetas' : 'Ver como Imelda'}</button>`;
+}
+// De quién es lo que hay que sacar de esa talla, con los mismos números de «Cómo vamos».
+function _prodSacarDe() {
+  try {
+    if (!dashboardCache.resumen || !(dashboardCache.resumen.etqCuenta || []).length) return [];
+    return _focoGrupos().map(g => ({ de: g.nombre, n: g.prod.filter(x => x.cod === prodSoloTalla.cod && x.talla === prodSoloTalla.talla).reduce((t, x) => t + x.n, 0) })).filter(x => x.n > 0);
+  } catch (e) { return []; }
+}
+// La talla que se tocó en Inicio, en grande y arriba de todo: cuánto hay que sacar y de
+// quién, cuántos bultos tiene y de dónde sale el número.
+function _prodFranjaSoloTalla(lista) {
   if (!prodSoloTalla) return '';
-  const nombre = (typeof dashPrendaNombre === 'function' ? dashPrendaNombre(prodSoloTalla.cod) : null) || CATALOGO[prodSoloTalla.cod]?.nombre || prodSoloTalla.cod;
+  const ab = lista.filter(b => !b.anulado && prodEstadoEfectivo(b) !== 'terminado');
+  const pz = ab.reduce((t, b) => t + (Number(b.cantidad_original) || 0), 0);
+  const de = _prodSacarDe(), sacar = de.reduce((t, x) => t + x.n, 0), f = n => n.toLocaleString('en-US');
   const filas = prodSoloTallaOrigen || [];
   const origen = !filas.length ? '' : `
-      <details style="margin-top:6px;font-size:12px">
-        <summary style="cursor:pointer">De dónde sale el número</summary>
-        <table style="width:100%;border-collapse:collapse;margin-top:4px">${filas.map(f => `
-          <tr style="border-top:1px solid #E6D9B8">
-            <td style="padding:4px 4px 4px 0">${_prodEsc(f.fuente || 'sin nota')}${f.estado === 'GUARDADO' ? ' <strong>· guardado</strong>' : ''}</td>
-            <td style="padding:4px 0;text-align:right;font-weight:700;white-space:nowrap">${Number(f.cantidad) || 0}</td>
-          </tr>`).join('')}
+      <details${ab.length ? '' : ' open'}>
+        <summary>De dónde sale el número</summary>
+        <table>${filas.map(x => `
+          <tr><td>${_prodEsc(x.fuente || 'sin nota')}${x.estado === 'GUARDADO' ? ' <strong>· guardado</strong>' : ''}</td><td>${Number(x.cantidad) || 0}</td></tr>`).join('')}
         </table>
       </details>`;
   const sinFase2 = FASE2_ACTIVA ? '' : `
       <div class="solo-asistencia" style="margin-top:6px;font-size:12px">Para ver en qué operación va cada bulto, encender «Fase 2» en Ajustes.</div>`;
   return `
-    <div class="alert alert-warn" style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <strong>${_prodEsc(nombre)} · ${_prodEsc(prodSoloTalla.talla)}</strong>
-        <button class="btn btn-ghost btn-sm" onclick="prodQuitarSoloTalla()">Ver todos</button>
-      </div>
-      <div style="font-size:12px;margin-top:2px">${nBultos ? `${nBultos} bultos · ${pzBultos} piezas` : 'Sin bultos en la app.'}</div>${origen}${sinFase2}
+    <div class="card prod-elegida">
+      <div class="prod-elegida-cab"><h2>${_prodEsc(_prodNombre26(prodSoloTalla.cod))} ${_prodEsc(prodSoloTalla.talla)}</h2>${sacar ? `<div><b>${f(sacar)}</b><small>por sacar</small></div>` : ''}</div>
+      ${de.length ? `<div class="prod-elegida-de">${de.map(x => `<span>${_prodEsc(x.de)} <b>${f(x.n)}</b></span>`).join('')}</div>` : ''}
+      <p>${ab.length ? `${ab.length} ${ab.length === 1 ? 'bulto abierto' : 'bultos abiertos'} · ${f(pz)} piezas` : 'Está en costura, pero sin bultos cargados en la app.'}</p>${origen}${sinFase2}
+      <div class="prod-elegida-bot"><button class="btn btn-ghost btn-sm" onclick="prodQuitarSoloTalla()">Ver todas las tallas</button>${ab.length || lista.length ? _prodBotonVista() : ''}</div>
     </div>`;
 }
 
@@ -202,6 +289,11 @@ async function initProduccion() {
   window._prodHintTalla = null;
   prodSoloTallaOrigen = null;
   prodSoloBulto = null;
+  if (prodSoloTalla) {   // un filtro que quedó puesto de antes no puede esconder la talla elegida
+    produccionFiltro = 'todos'; prodVerGuardados = false; prodImBultos.clear();
+    ['prod-filtro-corte', 'prod-filtro-prenda'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+    window.scrollTo(0, 0);
+  }
   switchSubProd(sub);
 }
 
@@ -472,7 +564,7 @@ function renderProduccion() {
   if (prodVerGuardados && !nGuardados) prodVerGuardados = false;
   filtrados = filtrados.filter(b => prodGuardados.has(b.produccion_bulto_id) === prodVerGuardados);
   if (prodVerGuardados) filtrados.forEach(b => cortesExpandidos.add(b.talla_key_salida));
-  let franjaTalla = _prodFranjaSoloTalla(filtrados.length, filtrados.reduce((s2, b) => s2 + (Number(b.cantidad_original) || 0), 0));
+  let franjaTalla = _prodFranjaSoloTalla(filtrados), btnGuardados = '';
   // Etiqueta escaneada: solo ese bulto, pase lo que pase con los demás filtros.
   const elSolo = prodSoloBulto ? produccionData.find(b => b.produccion_bulto_id === prodSoloBulto) : null;
   if (prodSoloBulto && !elSolo) prodSoloBulto = null;
@@ -481,7 +573,7 @@ function renderProduccion() {
   const _resumen = document.getElementById('prod-resumen-hoy');
   const _tarjeta = _resumen && _resumen.closest ? _resumen.closest('.card') : null;
   if (_subnav) _subnav.style.display = elSolo ? 'none' : '';
-  if (_tarjeta) _tarjeta.style.display = elSolo ? 'none' : '';
+  if (_tarjeta) _tarjeta.style.display = elSolo || prodSoloTalla ? 'none' : '';   // la talla elegida va arriba de todo
   if (elSolo) {
     const c = document.getElementById('prod-cortes-container');
     c.innerHTML = _prodFranjaSoloBulto(elSolo) + renderProdBulto(elSolo);
@@ -498,7 +590,7 @@ function renderProduccion() {
       <div style="font-size:12px;margin-top:2px">Cortados que por ahora no se confeccionan.</div>
     </div>`;
   } else if (nGuardados) {
-    franjaTalla += `<div style="text-align:right;margin-bottom:8px"><button class="btn btn-ghost btn-sm" onclick="prodVerApartadoGuardados(true)">Guardados (${nGuardados})</button></div>`;
+    btnGuardados = `<button class="btn btn-ghost btn-sm" onclick="prodVerApartadoGuardados(true)">Guardados (${nGuardados})</button>`;
   }
 
   // Estilizar botones de estado
@@ -506,6 +598,17 @@ function renderProduccion() {
     const btn = document.getElementById(`prod-filtro-${f}`);
     if (btn) btn.className = (f === produccionFiltro) ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
   });
+
+  // Con la talla elegida el botón de vista va en su tarjeta; aquí solo «Guardados».
+  const botones = btnGuardados + (prodSoloTalla ? '' : _prodBotonVista());
+  if (botones) franjaTalla += `<div class="prod-vista-fila">${botones}</div>`;
+  if (prodVista === 'imelda' && filtrados.length) {
+    document.getElementById('prod-cortes-container').innerHTML = franjaTalla
+      + (prodSoloTalla ? `<div class="card prod-im-caja">${_prodImBultosTabla(filtrados)}</div>`
+        : _prodImTabla(filtrados))
+      + linkCortesAnteriores('bultos');
+    return;
+  }
 
   // Agrupar por KEY (talla_key_salida = la KEY real del bulto, no la original del trazo)
   const porKey = {};
