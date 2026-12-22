@@ -473,7 +473,7 @@ async function cargarDashboardHoy() {
         }
         // Cuadro del plazo: avance de cada bulto (por tiempo), trabajo anotado por día y fechas
         tareas.push(['avance', () => supaFetch('vw_bulto_avance', 'GET', null,
-          '?select=cod_prenda,cantidad,fraccion,estado_manual,fecha_terminado&limit=5000')]);
+          '?select=cod_prenda,talla_key_salida,cantidad,fraccion,estado_manual,fecha_terminado&limit=5000')]);
         tareas.push(['avanceDia', () => supaFetch('vw_avance_diario', 'GET', null,
           '?select=fecha,cod_prenda,prendas_equiv&order=fecha.desc&limit=600')]);
         tareas.push(['plazoCfg', () => supaFetch('plan_produccion_config', 'GET', null,
@@ -1399,12 +1399,125 @@ function _renderComoVamos2026() {
             <div style="--p:#B9C2CD"><b>${dashNum(tot.sin)}</b><small>Sin empezar</small></div>
           </div>
         </div>
+        <div id="cv-foco">${_focoHtml()}</div>
         ${pz ? `<div class="cv-plazo">${pz.cuerpo}</div>` : ''}
         <button type="button" class="cv-ver${_cvPorPrenda ? ' abierta' : ''}" aria-expanded="${_cvPorPrenda}" onclick="cvToggle()">
           <span>Detalle por prenda, talla y tela</span>${ico('ir')}
         </button>
         ${detalle}
       </div>`;
+}
+
+// ─── «Que salga de producción» (v3.122, Javier 22-dic) ───────────────
+// Javier: «una cosa es que me mande a cortar y otra lo que preocupa que salga de
+// producción». Lo principal es lo que ya está en costura: primero lo más avanzado, y lo
+// de Javier y América pesa más. Empacar (ya en bodega) y cortar (sin empezar, primero lo
+// que más horas de costura lleva) van aparte, cerrados: se abren al tocarlos.
+// Solo cuenta lo que se puede entregar: hasta el tope de tela de cada proveedor
+// (21-dic: la departamental recibe parcial). Lo que pasa del tope se dice aparte.
+let _focoTodas = false;
+const _focoAbierto = new Set();   // 'emp' | 'cor'
+function focoVerToggle() { _focoTodas = !_focoTodas; _focoPintar(); }
+function focoAbrir(k) { if (!_focoAbierto.delete(k)) _focoAbierto.add(k); _focoPintar(); }
+function _focoPintar() {
+  const el = document.getElementById('cv-foco');
+  if (el) el.innerHTML = dashboardCache.cv2026 ? _focoHtml() : '';
+}
+function _focoDatos(r) {
+  const provs = new Map((r.proveedores || []).map(p => [p.id, p.codigo]));
+  const mapa = new Map((r.etqPrendas || []).map(m => [m.prenda + '|' + m.color, m.cod_prenda === 'B' ? 'C' : m.cod_prenda]));
+  const topes = new Map((r.etqTopes || []).map(t => [t.proveedor_id + '|' + _tpClave(t), Number(t.tope_prendas)]));
+  const min = _plazoMinutos(r.plazoOps), conMin = Object.values(min);
+  const prom = conMin.length ? conMin.reduce((a, b) => a + b, 0) / conMin.length : 1;
+  // Bultos abiertos por prenda y talla: cuántas piezas y qué parte del trabajo llevan.
+  const bultos = new Map();
+  for (const b of r.avance || []) {
+    if (b.estado_manual === 'terminado') continue;
+    const m = /^(FCE|FB|PB|CC|C|B|P|F|S)(\d{1,2})$/.exec(String(b.talla_key_salida || ''));
+    if (!m) continue;
+    const k = (m[1] === 'B' ? 'C' : m[1]) + '|T' + m[2], o = bultos.get(k) || { n: 0, hecho: 0 };
+    o.n += Number(b.cantidad) || 0; o.hecho += (Number(b.cantidad) || 0) * (Number(b.fraccion) || 0);
+    bultos.set(k, o);
+  }
+  // Lo que cada proveedor todavía puede entregar de cada talla (pedido o tope, menos lo empacado).
+  const piden = new Map();
+  let sobreTope = 0;
+  for (const f of r.etqCuenta || []) {
+    const cod = mapa.get(f.prenda + '|' + f.color), pz = Number(f.piezas) || 0;
+    if (!cod || !pz) continue;
+    const tp = topes.get(f.proveedor_id + '|' + _tpClave(f));
+    const va = Math.max(_tpEmp(f), Number(f.entregadas) || 0);
+    const puede = Math.max(0, Math.min(pz, tp == null ? pz : tp) - va);
+    sobreTope += Math.max(0, pz - va - puede);
+    const k = cod + '|' + f.talla, o = piden.get(k) || { n: 0, antes: 0, de: [] };
+    o.n += puede;
+    const cp = provs.get(f.proveedor_id);
+    if (puede > 0 && cp !== 'IMIS') { o.antes += puede; o.de.push(TP_NOMBRE[cp] || cp); }   // Javier y América van antes que IMIS
+    piden.set(k, o);
+  }
+  const empacar = [], terminar = [], cortar = [];
+  for (const f of r.plan || []) {
+    const k = f.cod_prenda + '|' + f.talla_2026, d = piden.get(k);
+    if (!d || d.n <= 0) continue;
+    const base = { cod: f.cod_prenda, talla: f.talla_2026, de: d.de.join(' y ') }, bu = bultos.get(k);
+    let falta = d.n, antes = d.antes;
+    const toma = n => {
+      const q = Math.min(Math.max(0, n), falta), a = Math.min(q, antes);
+      falta -= q; antes -= a;
+      return { n: q, antes: a };
+    };
+    const b = toma(Number(f.bodega_libre) || 0);
+    if (b.n) empacar.push({ ...base, ...b });
+    // Si el plan no tiene nada en proceso pero hay bultos abiertos, ya está cortado: cuentan los bultos.
+    const enProc = Number(f.en_proceso) || 0;
+    const c = toma(enProc > 0 ? enProc : (bu ? bu.n : 0));
+    if (c.n) {
+      const av = bu && bu.n > 0 ? bu.hecho / bu.n : 0;
+      terminar.push({ ...base, ...c, av, peso: av * (c.n + 2 * c.antes) });
+    }
+    if (falta > 0) cortar.push({ ...base, n: falta, antes, horas: falta * (min[f.cod_prenda] || prom) / 60 });
+  }
+  empacar.sort((a, b) => b.n - a.n);
+  terminar.sort((a, b) => b.peso - a.peso || b.antes - a.antes || b.n - a.n);
+  cortar.sort((a, b) => b.horas - a.horas);
+  return { empacar, terminar, cortar, sobreTope };
+}
+function _focoHtml() {
+  const r = dashboardCache.resumen || {};
+  if (!(r.etqCuenta || []).length || !(r.plan || []).length) return '';
+  const d = _focoDatos(r);
+  if (!d.empacar.length && !d.terminar.length && !d.cortar.length) return '';
+  const suma = l => l.reduce((t, x) => t + x.n, 0);
+  const nom = x => `${dashEsc(dashPrendaNombre(x.cod))} ${dashEsc(x.talla)}`;
+  const fila = (x, porque, accion, n) => `
+            <button type="button" class="foco-fila" onclick="${accion}">
+              <i>${n || ''}</i><span><b>${nom(x)}</b><small>${porque}</small></span><strong>${dashNum(x.n)}</strong>${ico('ir')}
+            </button>`;
+  const cortes = x => {
+    const c = _urgeCortes(x.cod, x.talla).map(t => t.codigo);
+    return c.length ? `sale en ${dashEsc(c.join(' y '))}` : 'no sale en ningún corte pendiente';
+  };
+  const N = 5;
+  const aparte = (k, tit, nota, lista, porque, accion) => !lista.length ? '' : `
+          <div class="foco-aparte">
+            <button type="button" class="foco-ab" aria-expanded="${_focoAbierto.has(k)}" onclick="focoAbrir('${k}')">
+              <span><b>${tit}</b><small>${nota}</small></span><strong>${dashNum(suma(lista))}</strong><span class="fl-flecha${_focoAbierto.has(k) ? ' abierta' : ''}">${ico('ir')}</span>
+            </button>
+            ${_focoAbierto.has(k) ? lista.map(x => fila(x, porque(x), accion(x))).join('') : ''}
+          </div>`;
+  const prod = !d.terminar.length ? '' : `
+          <div class="foco-tit"><span><b>Que salga de producción</b><small>Primero lo más avanzado</small></span><strong>${dashNum(suma(d.terminar))}</strong></div>
+          ${(_focoTodas ? d.terminar : d.terminar.slice(0, N)).map((x, i) => fila(x,
+            (x.av > 0 ? `va ${Math.round(100 * x.av)} %` : 'sin avance anotado') + (x.antes > 0 ? ` · ${dashNum(x.antes)} de ${dashEsc(x.de)}` : ''),
+            `cvVerBultos('${dashEsc(x.cod)}','${dashEsc(x.talla)}')`, i + 1)).join('')}
+          ${d.terminar.length > N ? `<button type="button" class="foco-mas" aria-expanded="${_focoTodas}" onclick="focoVerToggle()">${_focoTodas ? 'Ver solo lo primero' : `Ver las ${d.terminar.length} tallas`}</button>` : ''}`;
+  return `
+        <div class="foco">
+          ${prod}
+          ${aparte('emp', 'Ya salió, falta empacar', 'En bodega, sin etiqueta', d.empacar, () => 'en bodega, sin etiqueta', () => "tareaIr('etiquetas')")}
+          ${aparte('cor', 'Falta cortar', 'Sin empezar', d.cortar, x => `${dashNum(Math.round(x.horas))} horas de costura · ${cortes(x)}`, () => 'dashVerPlan()')}
+          ${d.sobreTope > 0 ? `<div class="foco-nota">No apurar: ${dashNum(d.sobreTope)} piezas pasan del tope de tela. No están contadas aquí.</div>` : ''}
+        </div>`;
 }
 
 // Texto vivo del paso 4 (los 1 y 2 los pone cargarHoySigue; el 3 es fijo).
@@ -1634,32 +1747,48 @@ ${total ? `<table><colgroup><col style="width:21%"><col style="width:9%"><col st
 <tr class="f"><td colspan="2">Total</td><td>${dashNum(total)}</td><td>${v(tProd)}</td><td>${v(tCorte)}</td><td></td><td></td></tr></table>` : '<p style="font-size:20px;text-align:center">No falta nada.</p>'}
 </body></html>`;
 }
-// Marca de tela en una fila (v3.119): «tela N» chico bajo el pedido; en rojo si algún
-// proveedor pide más de lo que le alcanza SU tela (no se presta tela entre listas).
-function _tpTelaHtml(f) {
-  if (f.tope == null) return '';
-  const pasa = (f.pasan || []).filter(x => x.n > 0);
-  const txt = `tela ${f.topeAprox ? '≈' : ''}${dashNum(f.tope)}`;
-  return pasa.length
-    ? `<small class="tp-tela pasa" title="La tela de ${pasa.map(x => x.quien).join(', ')} no alcanza">${txt} · ${f.unProv ? `pasa ${dashNum(pasa[0].n)}` : pasa.map(x => `${dashEsc(x.quien)} +${dashNum(x.n)}`).join(' · ')}</small>`
-    : `<small class="tp-tela">${txt}</small>`;
+// v3.122 (Javier, 22-dic): el tope de tela se prende y se apaga con un botón. Prendido, cada
+// talla con tope dice por proveedor: tope, cuánto lleva empacado y si YA se pasó (o cuánto puede
+// todavía). Es siempre del proveedor entero, aunque haya escuelas marcadas.
+let _tpTopeVer = false;
+try { _tpTopeVer = localStorage.getItem('tp-tope') === '1'; } catch (e) { /* sin almacenamiento */ }
+function tpTopeToggle() {
+  _tpTopeVer = !_tpTopeVer;
+  try { localStorage.setItem('tp-tope', _tpTopeVer ? '1' : '0'); } catch (e) { /* nada */ }
+  _tallasPintar();
+}
+function _tpPasado(f) { return (f.topes || []).reduce((t, x) => t + Math.max(0, x.emp - x.tope), 0); }
+function _tpTopeTexto(x) {
+  const mas = x.tope - x.emp;
+  return `<span class="tp-tope-l${mas < 0 ? ' pasa' : ''}">${dashEsc(x.quien)}: tope ${dashNum(x.tope)} de ${dashNum(x.pz)} · lleva ${dashNum(x.emp)} · <b>${mas < 0 ? `se pasó ${dashNum(-mas)}` : mas === 0 ? 'llegó al tope' : `puede ${dashNum(mas)} más`}</b></span>`;
+}
+function _tpTopeResumen(filas) {
+  const con = filas.filter(f => (f.topes || []).length);
+  const pas = con.filter(f => _tpPasado(f) > 0);
+  const tot = pas.reduce((t, f) => t + _tpPasado(f), 0);
+  return `<div class="tp-tope-res${tot ? ' pasa' : ''}">
+          <strong>${tot ? `Ya se pasó del tope: ${dashNum(tot)} prendas` : 'Nadie se ha pasado del tope'}</strong>
+          ${pas.map(f => `<span>${dashEsc(f.topes.filter(x => x.emp > x.tope).map(x => x.quien).join(' y '))} · ${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: <b>${dashNum(_tpPasado(f))}</b></span>`).join('')}
+          <small>Tope = las prendas que alcanzan con la tela de cada proveedor. «Lleva» = empacadas.</small>
+        </div>`;
 }
 // La misma tabla, como la hoja de Imelda: prenda · T · Pedido · Emp. · Falta · Prod. · Corte.
 function _tpTablaImelda(lista, emp, libre) {
   const v = n => (n > 0 ? dashNum(n) : '');
   const filas = lista.map(g => {
     const ts = [...g.t.values()].sort((a, b) => dashOrdenTalla(a.talla, b.talla));
+    const conTope = f => _tpTopeVer && (f.topes || []).length > 0;
+    const alto = ts.length + ts.filter(conTope).length;   // cada talla con tope lleva un renglón más
     return ts.map((f, i) => {
       const k = _tpClave(f), pz = Number(f.piezas) || 0, ent = Number(f.entregadas) || 0;
       const e = emp(f), ya = _tpEntregada(f);
       const falta = ya ? 0 : _tpParaHoja.falta(f);
       const ok = !ya && libre(f) && falta === 0;
-      const pasa = (f.pasan || []).some(x => x.n > 0);
-      const resto = `<td class="tp-im-n${pasa ? ' tp-im-pasa' : ''}">${dashNum(pz)}${_tpTelaHtml(f)}</td><td class="tp-im-n tp-im-e">${ya ? '' : e > 0 ? dashNum(e) : ''}</td>
+      const resto = `<td class="tp-im-n">${dashNum(pz)}</td><td class="tp-im-n tp-im-e">${ya ? '' : e > 0 ? dashNum(e) : ''}</td>
         <td class="tp-im-n tp-im-f${ok ? ' ok' : ''}">${ya ? `<small>entreg.</small>` : ok ? '✓' : dashNum(falta)}${!ya && ent > 0 ? `<small>${dashNum(ent)} entreg.</small>` : ''}</td>
         <td class="tp-im-n tp-im-p">${ya || ok ? '' : v(f.prod)}</td><td class="tp-im-n tp-im-c">${ya || ok ? '' : v(f.corte)}</td>`;
-      return `<tr class="${i ? '' : 'tp-im-ini'}${_tpAbierta === k ? ' sel' : ''}${ok ? ' ok' : ''}">${i ? '' : `<th scope="rowgroup" rowspan="${ts.length}">${dashEsc(_tpNombre(g.prenda, g.color))}</th>`}
-        <td class="tp-c${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: pedido ${pz}, falta ${falta}"><b>${dashEsc(String(f.talla).replace(/^T/, ''))}</b></button></td>${resto}</tr>`;
+      return `<tr class="${i ? '' : 'tp-im-ini'}${_tpAbierta === k ? ' sel' : ''}${ok ? ' ok' : ''}">${i ? '' : `<th scope="rowgroup" rowspan="${alto}">${dashEsc(_tpNombre(g.prenda, g.color))}</th>`}
+        <td class="tp-c${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: pedido ${pz}, falta ${falta}"><b>${dashEsc(String(f.talla).replace(/^T/, ''))}</b></button></td>${resto}</tr>${conTope(f) ? `<tr class="tp-tope-fila"><td colspan="6">${f.topes.map(_tpTopeTexto).join('')}</td></tr>` : ''}`;
     }).join('');
   }).join('');
   return `<table class="tp-tabla tp-im">
@@ -1720,27 +1849,21 @@ function _renderTallasProveedor() {
       const rp = reparto.get(p.id + '|' + k);
       const faltaF = Math.max(0, pz - (esc ? (Number(f.entregadas) || 0) + emp : emp));
       const parte = !rp ? 0 : esc ? (rp.falta > 0 ? faltaF / rp.falta : 0) : 1;
-      // Tope: es del proveedor entero. Con escuelas, la parte que les toca en proporción a su pedido (≈).
       const tp = topes.get(p.id + '|' + k);
-      const pzP = b ? Number(b.piezas) || 0 : pz;
-      const tope = tp == null ? null : esc ? Math.floor(tp * pz / Math.max(pzP, 1)) : tp;
       let o = suma.get(k);
-      if (!o) { o = { prenda: f.prenda, color: f.color, talla: f.talla, orden: f.orden, activo: f.activo, piezas: 0, entregadas: 0, impresas: 0, bolsas: 0, emp: 0, prod: 0, corte: 0, libre: true, tope: null, topeAprox: false, pasan: [] }; suma.set(k, o); }
+      if (!o) { o = { prenda: f.prenda, color: f.color, talla: f.talla, orden: f.orden, activo: f.activo, piezas: 0, entregadas: 0, impresas: 0, bolsas: 0, emp: 0, prod: 0, corte: 0, libre: true, topes: [] }; suma.set(k, o); }
       o.piezas += pz; o.entregadas += Number(f.entregadas) || 0; o.impresas += Number(f.impresas) || 0; o.bolsas += Number(f.bolsas) || 0;
       o.emp += emp; o.libre = o.libre && libre; o.activo = o.activo || f.activo;
       o.prod += rp ? Math.round(rp.prod * parte) : 0;
       o.corte += rp ? Math.round(rp.corte * parte) : 0;
-      if (tope != null) {
-        // Lo que alcanza cada proveedor con SU tela; los que no tienen tope cuentan con su pedido.
-        o.tope = (o.tope == null ? o.piezas - pz : o.tope) + Math.min(tope, pz);
-        o.topeAprox = o.topeAprox || !!esc;
-        if (pz > tope) o.pasan.push({ quien: nomP(p), n: pz - tope });
-      } else if (o.tope != null) o.tope += pz;
+      if (tp != null) {
+        const pzP = b ? Number(b.piezas) || 0 : pz, empP = _tpEmp(b || f);
+        if (tp < pzP || empP > tp) o.topes.push({ quien: nomP(p), tope: tp, pz: pzP, emp: empP });
+      }
       if (uno) sumaProv.set(k, b || f);
     }
   }
   const todas = [...suma.values()];
-  todas.forEach(f => { f.unProv = uno; });
   const yaEntregadas = todas.filter(_tpEntregada);
   const totEnt = yaEntregadas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
   const filas = _tpVerEntregado ? todas : todas.filter(f => !_tpEntregada(f));
@@ -1763,11 +1886,11 @@ function _renderTallasProveedor() {
     const f = g.t.get(t);
     if (!f) return '<td class="tp-v">·</td>';
     const k = _tpClave(f), pz = Number(f.piezas) || 0, e = f.emp;
-    const pasa = (f.pasan || []).length ? ' pasa' : '';
+    const pasa = _tpTopeVer && _tpPasado(f) > 0 ? ' pasa' : '';
     if (_tpEntregada(f)) return `<td class="tp-c ent${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: ${pz} entregadas"><b>${dashNum(pz)}</b><small>entreg.</small></button></td>`;
     const lleno = f.libre && e >= pz;
     const pie = lleno ? '<small>✓</small>' : esc && f.entregadas > 0 ? `<small>${dashNum(f.entregadas)} entreg.</small>` : e > 0 ? `<small>${dashNum(e)} emp.</small>` : '';
-    return `<td class="tp-c${lleno ? ' ok' : ''}${pasa}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${lleno ? ', completo' : e ? ', ' + e + ' empacadas' : ''}${pasa ? ', la tela no alcanza' : ''}"><b>${dashNum(pz)}</b>${pie}</button></td>`;
+    return `<td class="tp-c${lleno ? ' ok' : ''}${pasa}${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: pedido ${pz}${lleno ? ', completo' : e ? ', ' + e + ' empacadas' : ''}${pasa ? ', ya se pasó del tope de tela' : ''}"><b>${dashNum(pz)}</b>${pie}</button></td>`;
   };
   const abiertaF = _tpAbierta ? filas.find(f => _tpClave(f) === _tpAbierta) : null;
   // Con escuela (un proveedor): el detalle es el del proveedor entero (las bolsas no son por escuela).
@@ -1779,7 +1902,7 @@ function _renderTallasProveedor() {
   const total = esc
     ? `<strong>${elegidas.map(e => dashEsc(e.nombre)).join(' + ')}: ${dashNum(totE)} de ${dashNum(totP)} cubiertas con lo empacado</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''}`
     : `<strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'}${uno ? ' · cada teléfono recuerda el último proveedor' : ` · ${dashEsc(prov.nombre)}`}`;
-  const hayTope = filas.some(f => f.tope != null);
+  const hayTope = filas.some(f => f.topes.length);
   return `
       <div class="card tj tp-card">
         <div class="tj-cab">
@@ -1790,6 +1913,7 @@ function _renderTallasProveedor() {
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
         <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
+        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_tpTopeVer ? ' sel' : ''}" aria-pressed="${_tpTopeVer}" onclick="tpTopeToggle()">Tope de tela: ${_tpTopeVer ? 'sí' : 'no'}</button></div>${_tpTopeVer ? _tpTopeResumen(filas) : ''}` : ''}
         ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? (elegidas.length > 1 ? 'estas escuelas' : 'esta escuela') : uno ? 'este proveedor' : 'estos proveedores'} ya se entregó.</div>`}
         <div class="tp-scroll">
           ${_tpVista === 'imelda' ? _tpTablaImelda(lista, f => f.emp, f => f.libre) : `<table class="tp-tabla">
@@ -1802,7 +1926,7 @@ function _renderTallasProveedor() {
           <button type="button" class="btn btn-ghost" onclick="tpCambiarVista()">${ico(_tpVista === 'imelda' ? 'lista' : 'hoja')} ${_tpVista === 'imelda' ? 'Ver en cuadro' : 'Ver como Imelda'}</button>
           <button type="button" class="btn btn-ghost" onclick="tpHojaImelda()">${ico('imprimir')} Hoja para Imelda</button>
         </div>
-        <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}.${_tpVista === 'imelda' ? ` Prod. = en costura · Corte = falta cortar (del taller entero, repartido por proveedor${esc ? '; con escuelas ≈' : ''}).` : ''}${hayTope ? ` «tela» = hasta dónde alcanza la tela de cada proveedor${esc ? ' (≈ en proporción a lo que piden las escuelas)' : ''}; en rojo, el que se pasa.` : ''} Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
+        <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}.${_tpVista === 'imelda' ? ` Prod. = en costura · Corte = falta cortar (del taller entero, repartido por proveedor${esc ? '; con escuelas ≈' : ''}).` : ''} Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -1944,7 +2068,7 @@ function urgeToggle(k) {
 function urgePintar() {
   // 2026: Urge va dentro de «Para revisar» y la talla abierta en «Tallas por
   // proveedor» también muestra sus cortes: se repintan las dos.
-  if (dashboardCache.cv2026) { _revisarPintar(); _tallasPintar(); return; }
+  if (dashboardCache.cv2026) { _revisarPintar(); _tallasPintar(); _focoPintar(); return; }
   const el = document.getElementById('dash-urge');
   const r = dashboardCache.resumen || {};
   if (el) el.outerHTML = _renderQueUrge(r.plan);
