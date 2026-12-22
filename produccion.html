@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-22 08:25 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-22 08:50 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1511,6 +1511,15 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .foco-ab { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 48px; padding: 7px 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--tinta); text-align: left; cursor: pointer; }
 .foco-nota { margin-top: 10px; font-size: 12px; color: var(--tinta2); }
 
+/* v3.123: totales con tope / sin tope de tela */
+.cv-tope { display: flex; gap: 4px; margin: 0 16px 12px; padding: 4px; border-radius: 12px; background: #E8ECF1; }
+.cv-tope button { flex: 1; min-width: 0; min-height: 46px; padding: 5px 6px; border: 0; border-radius: 9px; background: none; font: inherit; color: #3A4553; cursor: pointer; }
+.cv-tope button.sel { background: var(--tinta); color: #fff; }
+.cv-tope b { display: block; font-size: 14px; } .cv-tope small { display: block; font-size: 12px; }
+.cv-parcial { margin: 6px 0 10px; padding: 9px 12px; border-radius: 10px; background: #FFF7E6; color: #5F3B00; font-size: 14px; }
+.cv-parcial strong { display: block; } .cv-parcial span { display: flex; justify-content: space-between; gap: 10px; padding-top: 3px; }
+.tp-card .cv-parcial { margin: 0 16px 10px; }
+
 </style>
 </head>
 
@@ -1642,7 +1651,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 22-dic · 8:25 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 22-dic · 8:50 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -5643,10 +5652,10 @@ async function cargarDashboardHoy() {
         // 2026: tallas por proveedor (lo pedido a cada uno y sus bolsas con etiqueta)
         if (dashEs2026()) {
           tareas.push(['etqCuenta', () => supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null,
-            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas,entregadas&limit=1000`)]);
+            `?temporada_id=eq.${sel.id}&select=proveedor_id,prenda,color,talla,activo,orden,piezas,bolsas,impresas,sin_empacar,entregadas&limit=1000`)]);
           // v3.119: tope de tela por proveedor y talla (la simulación). Si la base no lo da, sin topes.
           tareas.push(['etqTopes', () => supaFetch('etiqueta_bolsa_tope', 'GET', null,
-            `?temporada_id=eq.${sel.id}&activo=eq.true&select=proveedor_id,prenda,color,talla,tope_prendas&limit=1000`).catch(() => [])]);
+            `?temporada_id=eq.${sel.id}&activo=eq.true&select=*&limit=1000`).catch(() => [])]);
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
@@ -6546,9 +6555,11 @@ function _cv2026Datos(plan) {
 function _renderComoVamos2026() {
   const r = dashboardCache.resumen || {};
   if (!r.plan || !r.plan.length) return '';
-  const { filas, tot } = _cv2026Datos(r.plan);
+  const conT = _planConTope(r), sobra = [..._sobreTope(r).values()].reduce((t, x) => t + x, 0);
+  const plan = _cvTope ? conT : r.plan;
+  const { filas, tot } = _cv2026Datos(plan);
   const pct = o => o.pedido > 0 ? Math.floor(100 * o.listo / o.pedido) : 0;
-  const pz = _plazoPartes(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
+  const pz = _plazoPartes(plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
   const p = r.produccionHoy || {};
   const detalle = !_cvPorPrenda ? '' : `
         <div style="padding:8px 12px;border-bottom:1px solid #F0F0F0;font-size:12px;color:#555">
@@ -6571,11 +6582,15 @@ function _renderComoVamos2026() {
           <button type="button" class="tj-accion redondo" onclick="initDashboard()" title="Volver a cargar los números" aria-label="Volver a cargar los números">${ico('recargar')}</button>
         </div>
         ${pz ? `<div class="cv-plazo-cab">${pz.cab}</div>` : ''}
+        ${sobra > 0 ? `<div class="cv-tope" role="group" aria-label="Totales con tope o sin tope de tela">
+          ${[[true, 'Con tope', conT], [false, 'Sin tope', r.plan]].map(([si, txt, pl]) => { const t = _cv2026Datos(pl).tot; return `<button type="button" class="${_cvTope === si ? 'sel' : ''}" aria-pressed="${_cvTope === si}" onclick="cvTopeVer(${si})"><b>${txt} · ${pct(t)} %</b><small>${dashNum(t.pedido - t.listo)} por hacer</small></button>`; }).join('')}
+        </div>` : ''}
         <div class="cv">
           <div class="cv-top">
             <div class="cv-pct">${pct(tot)}<small>%</small><span>listas</span></div>
-            <div class="cv-total"><strong>${dashNum(tot.pedido)}</strong>piezas de la orden de pedido</div>
+            <div class="cv-total"><strong>${dashNum(tot.pedido)}</strong>${_cvTope && sobra > 0 ? 'piezas con el tope' : 'piezas de la orden de pedido'}</div>
           </div>
+          ${_cvTope && sobra > 0 ? `<div class="cv-nota" style="margin:0 0 6px">Pedido ${dashNum(tot.pedido + sobra)} − ${dashNum(sobra)} que no alcanzan con la tela</div>${_entregaParcialHtml()}` : ''}
           <div class="cv-nota">Listas = empacadas + en bodega · los 3 proveedores juntos</div>
           ${_cvBarra(tot, 14)}
           <div class="cv-nums cv-nums-4">
@@ -6601,21 +6616,81 @@ function _renderComoVamos2026() {
 // que más horas de costura lleva) van aparte, cerrados: se abren al tocarlos.
 // Solo cuenta lo que se puede entregar: hasta el tope de tela de cada proveedor
 // (21-dic: la departamental recibe parcial). Lo que pasa del tope se dice aparte.
-let _focoTodas = false;
 const _focoAbierto = new Set();   // 'emp' | 'cor'
+let _focoTodas = false;
 function focoVerToggle() { _focoTodas = !_focoTodas; _focoPintar(); }
 function focoAbrir(k) { if (!_focoAbierto.delete(k)) _focoAbierto.add(k); _focoPintar(); }
 function _focoPintar() {
   const el = document.getElementById('cv-foco');
   if (el) el.innerHTML = dashboardCache.cv2026 ? _focoHtml() : '';
 }
-function _focoDatos(r) {
-  const provs = new Map((r.proveedores || []).map(p => [p.id, p.codigo]));
+// v3.123 (Javier, 22-dic): «estos totales con tope y sin tope». Con tope, a cada talla se le
+// quita lo que su proveedor no puede entregar porque no le alcanza la tela (lo que ya empacó
+// de más no se quita). Cambia toda la tarjeta: porcentaje, cuadros, lista, atraso y detalle.
+let _cvTope = true;
+try { _cvTope = localStorage.getItem('cv-tope') !== '0'; } catch (e) { /* sin almacenamiento */ }
+function cvTopeVer(si) {
+  _cvTope = !!si;
+  try { localStorage.setItem('cv-tope', si ? '1' : '0'); } catch (e) { /* nada */ }
+  // Javier, 22-dic: «el tope lo debe respetar toda la app»: un solo botón manda en todas las pantallas.
+  if (dashboardCache.cv2026) { _cvRepintar(); _tallasPintar(); _revisarPintar(); }
+  if (typeof planPintar === 'function') planPintar();
+}
+// Escuelas que reciben parcial: el faltante de tela de cada tope se le carga a una (escuela_id).
+function _entregaParcial() {
+  const r = dashboardCache.resumen || {}, out = new Map();
+  const cta = new Map((r.etqCuenta || []).map(f => [f.proveedor_id + '|' + _tpClave(f), Number(f.piezas) || 0]));
+  for (const t of r.etqTopes || []) {
+    if (!t.escuela_id) continue;
+    const no = Math.max(0, (cta.get(t.proveedor_id + '|' + _tpClave(t)) || 0) - Number(t.tope_prendas));
+    if (!no) continue;
+    if (!out.has(t.escuela_id)) out.set(t.escuela_id, { id: t.escuela_id, prov: t.proveedor_id, no: 0, pide: 0 });
+    out.get(t.escuela_id).no += no;
+  }
+  for (const p of r.pedidoTemp?.pedido || []) if (out.has(p.escuela_id)) out.get(p.escuela_id).pide += Number(p.cantidad_solicitada) || 0;
+  const nom = new Map((r.escuelas || []).map(e => [e.id, dashEscuelaCorta(e)]));
+  return [...out.values()].filter(o => o.pide > 0).map(o => ({ ...o, nombre: nom.get(o.id) || 'Escuela', hasta: Math.max(0, o.pide - o.no) }));
+}
+function _entregaParcialHtml(provIds) {
+  const l = _entregaParcial().filter(o => !provIds || provIds.includes(o.prov));
+  return !l.length ? '' : `<div class="cv-parcial"><strong>Reciben parcial, hasta donde alcanza la tela</strong>${l.map(o => `<span>${dashEsc(o.nombre)}<b>${dashNum(o.hasta)} de ${dashNum(o.pide)}</b></span>`).join('')}</div>`;
+}
+// El plan que se enseña: con el tope puesto o el pedido completo.
+function _planVista(r) { return _cvTope ? _planConTope(r) : (r.plan || []); }
+// 'C|T16' → piezas del pedido que pasan del tope de tela y no están empacadas
+function _sobreTope(r) {
   const mapa = new Map((r.etqPrendas || []).map(m => [m.prenda + '|' + m.color, m.cod_prenda === 'B' ? 'C' : m.cod_prenda]));
   const topes = new Map((r.etqTopes || []).map(t => [t.proveedor_id + '|' + _tpClave(t), Number(t.tope_prendas)]));
-  const min = _plazoMinutos(r.plazoOps), conMin = Object.values(min);
+  const out = new Map();
+  for (const f of r.etqCuenta || []) {
+    const cod = mapa.get(f.prenda + '|' + f.color), tp = topes.get(f.proveedor_id + '|' + _tpClave(f));
+    if (!cod || tp == null) continue;
+    const x = (Number(f.piezas) || 0) - Math.max(tp, _tpEmp(f), Number(f.entregadas) || 0);
+    if (x > 0) out.set(cod + '|' + f.talla, (out.get(cod + '|' + f.talla) || 0) + x);
+  }
+  return out;
+}
+// El plan con lo que pasa del tope fuera: primero de lo que falta cortar, después de costura.
+function _planConTope(r) {
+  const sobre = _sobreTope(r);
+  return (r.plan || []).map(f => {
+    const x = sobre.get(f.cod_prenda + '|' + f.talla_2026) || 0;
+    if (!x) return f;
+    const falta = Math.max(0, (Number(f.falta_hacer) || 0) - x);
+    const o = { ...f, pedido: (Number(f.pedido) || 0) - x, falta_hacer: falta, falta_iniciar: Math.max(0, falta - (Number(f.en_proceso) || 0)) };
+    if (f.de_bodega != null) o.de_bodega = Math.max(0, o.pedido - (Number(f.fuera) || 0) - falta);
+    return o;
+  });
+}
+// v3.123 (Javier, 22-dic): el orden es Javier (si le falta algo) → América → IMIS, y en IMIS
+// de la escuela más pequeña a la más grande. Cada grupo dice qué sacar de producción, qué
+// falta cortar y qué falta empacar, hasta donde alcanza la tela (si el tope está puesto).
+function _focoGrupos() {
+  const r = dashboardCache.resumen || {};
+  const mapa = new Map((r.etqPrendas || []).map(m => [m.prenda + '|' + m.color, m.cod_prenda === 'B' ? 'C' : m.cod_prenda]));
+  const rep = _tpReparto(), min = _plazoMinutos(r.plazoOps), conMin = Object.values(min);
   const prom = conMin.length ? conMin.reduce((a, b) => a + b, 0) / conMin.length : 1;
-  // Bultos abiertos por prenda y talla: cuántas piezas y qué parte del trabajo llevan.
+  // Qué parte del trabajo llevan los bultos abiertos de cada prenda y talla.
   const bultos = new Map();
   for (const b of r.avance || []) {
     if (b.estado_manual === 'terminado') continue;
@@ -6625,53 +6700,55 @@ function _focoDatos(r) {
     o.n += Number(b.cantidad) || 0; o.hecho += (Number(b.cantidad) || 0) * (Number(b.fraccion) || 0);
     bultos.set(k, o);
   }
-  // Lo que cada proveedor todavía puede entregar de cada talla (pedido o tope, menos lo empacado).
-  const piden = new Map();
-  let sobreTope = 0;
-  for (const f of r.etqCuenta || []) {
-    const cod = mapa.get(f.prenda + '|' + f.color), pz = Number(f.piezas) || 0;
-    if (!cod || !pz) continue;
-    const tp = topes.get(f.proveedor_id + '|' + _tpClave(f));
-    const va = Math.max(_tpEmp(f), Number(f.entregadas) || 0);
-    const puede = Math.max(0, Math.min(pz, tp == null ? pz : tp) - va);
-    sobreTope += Math.max(0, pz - va - puede);
-    const k = cod + '|' + f.talla, o = piden.get(k) || { n: 0, antes: 0, de: [] };
-    o.n += puede;
-    const cp = provs.get(f.proveedor_id);
-    if (puede > 0 && cp !== 'IMIS') { o.antes += puede; o.de.push(TP_NOMBRE[cp] || cp); }   // Javier y América van antes que IMIS
-    piden.set(k, o);
-  }
-  const empacar = [], terminar = [], cortar = [];
-  for (const f of r.plan || []) {
-    const k = f.cod_prenda + '|' + f.talla_2026, d = piden.get(k);
-    if (!d || d.n <= 0) continue;
-    const base = { cod: f.cod_prenda, talla: f.talla_2026, de: d.de.join(' y ') }, bu = bultos.get(k);
-    let falta = d.n, antes = d.antes;
-    const toma = n => {
-      const q = Math.min(Math.max(0, n), falta), a = Math.min(q, antes);
-      falta -= q; antes -= a;
-      return { n: q, antes: a };
-    };
-    const b = toma(Number(f.bodega_libre) || 0);
-    if (b.n) empacar.push({ ...base, ...b });
-    // Si el plan no tiene nada en proceso pero hay bultos abiertos, ya está cortado: cuentan los bultos.
-    const enProc = Number(f.en_proceso) || 0;
-    const c = toma(enProc > 0 ? enProc : (bu ? bu.n : 0));
-    if (c.n) {
-      const av = bu && bu.n > 0 ? bu.hecho / bu.n : 0;
-      terminar.push({ ...base, ...c, av, peso: av * (c.n + 2 * c.antes) });
+  const parcial = new Set(_cvTope ? _entregaParcial().map(o => o.id) : []);
+  const out = [];
+  for (const cp of TP_ORDEN_REPARTO) {
+    const prov = (r.proveedores || []).find(p => p.codigo === cp);
+    if (!prov) continue;
+    const suyas = (r.etqCuenta || []).filter(f => f.proveedor_id === prov.id && (Number(f.piezas) || 0) > 0);
+    if (!suyas.length) continue;
+    // Destinos en orden: el proveedor entero, o en IMIS cada escuela (la parcial, de última).
+    let dest = [{ nombre: TP_NOMBRE[cp] || cp, filas: null }];
+    if (cp === 'IMIS') {
+      const esc = _tpEscuelas(prov.id).map(e => {
+        const filas = new Map(_tpFilasEscuela(prov.id, [e.id]).map(f => [_tpClave(f), f]));
+        return { id: e.id, nombre: `IMIS · ${e.nombre}`, filas, pide: [...filas.values()].reduce((t, f) => t + f.piezas, 0) };
+      }).sort((x, y) => (parcial.has(x.id) - parcial.has(y.id)) || x.pide - y.pide);
+      if (esc.length) dest = esc;
     }
-    if (falta > 0) cortar.push({ ...base, n: falta, antes, horas: falta * (min[f.cod_prenda] || prom) / 60 });
+    for (const d of dest) Object.assign(d, { emp: [], prod: [], cor: [], nEmp: 0, nProd: 0, nCor: 0 });
+    for (const f of suyas) {
+      const cod = mapa.get(f.prenda + '|' + f.color), rp = rep.get(prov.id + '|' + _tpClave(f));
+      if (!cod || !rp) continue;
+      // Lo hecho cubre primero a la primera escuela del orden; después bodega, costura y corte.
+      const hay = { ya: Math.max(_tpEmp(f), Number(f.entregadas) || 0), emp: Math.max(0, rp.falta - rp.prod - rp.corte), prod: rp.prod, cor: rp.corte };
+      const bu = bultos.get(cod + '|' + f.talla);
+      dest.forEach((d, i) => {
+        let cabe = !d.filas ? Infinity : i === dest.length - 1 ? Infinity : (d.filas.get(_tpClave(f)) || {}).piezas || 0;
+        for (const k of ['ya', 'emp', 'prod', 'cor']) {
+          const q = Math.min(cabe, hay[k]); hay[k] -= q; cabe -= q;
+          if (k === 'ya' || q <= 0) continue;
+          d[k].push({ cod, talla: f.talla, n: q, av: bu && bu.n > 0 ? bu.hecho / bu.n : 0, horas: q * (min[cod] || prom) / 60 });
+          d['n' + k[0].toUpperCase() + k.slice(1)] += q;
+        }
+      });
+    }
+    for (const d of dest) {
+      d.prod.sort((x, y) => y.av - x.av || y.n - x.n);
+      d.cor.sort((x, y) => y.horas - x.horas);
+      d.emp.sort((x, y) => y.n - x.n);
+      d.total = d.nEmp + d.nProd + d.nCor;
+      out.push(d);
+    }
   }
-  empacar.sort((a, b) => b.n - a.n);
-  terminar.sort((a, b) => b.peso - a.peso || b.antes - a.antes || b.n - a.n);
-  cortar.sort((a, b) => b.horas - a.horas);
-  return { empacar, terminar, cortar, sobreTope };
+  return out;
 }
 function _focoHtml() {
   const r = dashboardCache.resumen || {};
   if (!(r.etqCuenta || []).length || !(r.plan || []).length) return '';
-  const d = _focoDatos(r);
+  // La misma lista de siempre, en el orden de Javier: cada renglón dice de quién es.
+  const g = _focoGrupos(), junta = k => g.flatMap(x => x[k].map(y => ({ ...y, de: x.nombre })));
+  const d = { terminar: junta('prod'), cortar: junta('cor'), empacar: junta('emp') };
   if (!d.empacar.length && !d.terminar.length && !d.cortar.length) return '';
   const suma = l => l.reduce((t, x) => t + x.n, 0);
   const nom = x => `${dashEsc(dashPrendaNombre(x.cod))} ${dashEsc(x.talla)}`;
@@ -6692,17 +6769,16 @@ function _focoHtml() {
             ${_focoAbierto.has(k) ? lista.map(x => fila(x, porque(x), accion(x))).join('') : ''}
           </div>`;
   const prod = !d.terminar.length ? '' : `
-          <div class="foco-tit"><span><b>Que salga de producción</b><small>Primero lo más avanzado</small></span><strong>${dashNum(suma(d.terminar))}</strong></div>
+          <div class="foco-tit"><span><b>Que salga de producción</b><small>Primero Javier y América; después IMIS, de la escuela pequeña a la grande</small></span><strong>${dashNum(suma(d.terminar))}</strong></div>
           ${(_focoTodas ? d.terminar : d.terminar.slice(0, N)).map((x, i) => fila(x,
-            (x.av > 0 ? `va ${Math.round(100 * x.av)} %` : 'sin avance anotado') + (x.antes > 0 ? ` · ${dashNum(x.antes)} de ${dashEsc(x.de)}` : ''),
+            `${dashEsc(x.de)} · ` + (x.av > 0 ? `va ${Math.round(100 * x.av)} %` : 'sin avance anotado'),
             `cvVerBultos('${dashEsc(x.cod)}','${dashEsc(x.talla)}')`, i + 1)).join('')}
-          ${d.terminar.length > N ? `<button type="button" class="foco-mas" aria-expanded="${_focoTodas}" onclick="focoVerToggle()">${_focoTodas ? 'Ver solo lo primero' : `Ver las ${d.terminar.length} tallas`}</button>` : ''}`;
+          ${d.terminar.length > N ? `<button type="button" class="foco-mas" aria-expanded="${_focoTodas}" onclick="focoVerToggle()">${_focoTodas ? 'Ver solo lo primero' : `Ver los ${d.terminar.length} renglones`}</button>` : ''}`;
   return `
         <div class="foco">
           ${prod}
-          ${aparte('emp', 'Ya salió, falta empacar', 'En bodega, sin etiqueta', d.empacar, () => 'en bodega, sin etiqueta', () => "tareaIr('etiquetas')")}
-          ${aparte('cor', 'Falta cortar', 'Sin empezar', d.cortar, x => `${dashNum(Math.round(x.horas))} horas de costura · ${cortes(x)}`, () => 'dashVerPlan()')}
-          ${d.sobreTope > 0 ? `<div class="foco-nota">No apurar: ${dashNum(d.sobreTope)} piezas pasan del tope de tela. No están contadas aquí.</div>` : ''}
+          ${aparte('emp', 'Ya salió, falta empacar', 'En bodega, sin etiqueta', d.empacar, x => dashEsc(x.de), () => "tareaIr('etiquetas')")}
+          ${aparte('cor', 'Falta cortar', 'En el orden en que conviene cortar', d.cortar, x => `${dashEsc(x.de)} · ${dashNum(Math.round(x.horas))} horas de costura · ${cortes(x)}`, () => 'dashVerPlan()')}
         </div>`;
 }
 
@@ -6728,7 +6804,8 @@ function _tpEntregada(f) { const pz = Number(f.piezas) || 0; return pz > 0 && (N
 function tpVerEntregado() { _tpVerEntregado = !_tpVerEntregado; _tpAbierta = null; _tallasPintar(); }
 function _tpOrden(cod) { const i = TP_ORDEN.indexOf(cod); return i < 0 ? 99 : i; }
 function _tpClave(f) { return `${f.prenda}|${f.color}|${f.talla}`; }
-function _tpEmp(f) { return f.emp != null ? f.emp : Math.min((Number(f.impresas) || 0) * 2, Number(f.piezas) || 0); }
+// Empacado = bolsas con etiqueta, menos las que se imprimieron y todavía no se empacan (igual que el plan).
+function _tpEmp(f) { return f.emp != null ? f.emp : Math.min(Math.max(0, (Number(f.impresas) || 0) - (Number(f.sin_empacar) || 0)) * 2, Number(f.piezas) || 0); }
 function _tpNombre(prenda, color) {
   const p = String(prenda || '').toUpperCase();
   if (p === 'FALDA C/ ELÁSTICO') return 'Falda c/ elást.';
@@ -6786,7 +6863,8 @@ function _tpReparto() {
   const provs = r.proveedores || [];
   const ord = id => { const p = provs.find(x => x.id === id); const i = p ? TP_ORDEN_REPARTO.indexOf(p.codigo) : -1; return i < 0 ? 9 : i; };
   const mapa = new Map((r.etqPrendas || []).map(m => [m.prenda + '|' + m.color, m.cod_prenda === 'B' ? 'C' : m.cod_prenda]));
-  const plan = new Map((r.plan || []).map(f => [f.cod_prenda + '|' + f.talla_2026, f]));
+  const plan = new Map(_planVista(r).map(f => [f.cod_prenda + '|' + f.talla_2026, f]));
+  const topes = new Map((_cvTope ? r.etqTopes || [] : []).map(t => [t.proveedor_id + '|' + _tpClave(t), Number(t.tope_prendas)]));
   const pools = new Map(), out = new Map();
   const filas = (r.etqCuenta || []).filter(f => (Number(f.piezas) || 0) > 0)
     .sort((a, b) => ord(a.proveedor_id) - ord(b.proveedor_id) || (Number(a.orden) || 0) - (Number(b.orden) || 0));
@@ -6798,7 +6876,8 @@ function _tpReparto() {
       pools.set(k, { b: Math.max(Number(pf.bodega_libre) || 0, 0), p: Math.min(Number(pf.en_proceso) || 0, falta) });
     }
     const pool = pools.get(k);
-    const falta = Math.max(0, (Number(f.piezas) || 0) - Math.max(Math.min((Number(f.impresas) || 0) * 2, Number(f.piezas) || 0), Number(f.entregadas) || 0));
+    const pz = Number(f.piezas) || 0, tp = topes.get(f.proveedor_id + '|' + _tpClave(f));
+    const falta = Math.max(0, Math.min(pz, tp == null ? pz : tp) - Math.max(_tpEmp(f), Number(f.entregadas) || 0));
     const b = Math.min(pool.b, falta); pool.b -= b;
     const p = Math.min(pool.p, falta - b); pool.p -= p;
     out.set(f.proveedor_id + '|' + _tpClave(f), { falta, prod: p, corte: falta - b - p });
@@ -6936,42 +7015,38 @@ ${total ? `<table><colgroup><col style="width:21%"><col style="width:9%"><col st
 // v3.122 (Javier, 22-dic): el tope de tela se prende y se apaga con un botón. Prendido, cada
 // talla con tope dice por proveedor: tope, cuánto lleva empacado y si YA se pasó (o cuánto puede
 // todavía). Es siempre del proveedor entero, aunque haya escuelas marcadas.
-let _tpTopeVer = false;
-try { _tpTopeVer = localStorage.getItem('tp-tope') === '1'; } catch (e) { /* sin almacenamiento */ }
-function tpTopeToggle() {
-  _tpTopeVer = !_tpTopeVer;
-  try { localStorage.setItem('tp-tope', _tpTopeVer ? '1' : '0'); } catch (e) { /* nada */ }
-  _tallasPintar();
-}
+// v3.123: es el mismo botón de «Cómo vamos» (_cvTope) y además recorta Falta, Prod. y Corte.
+function tpTopeToggle() { cvTopeVer(!_cvTope); }
 function _tpPasado(f) { return (f.topes || []).reduce((t, x) => t + Math.max(0, x.emp - x.tope), 0); }
 function _tpTopeTexto(x) {
   const mas = x.tope - x.emp;
   return `<span class="tp-tope-l${mas < 0 ? ' pasa' : ''}">${dashEsc(x.quien)}: tope ${dashNum(x.tope)} de ${dashNum(x.pz)} · lleva ${dashNum(x.emp)} · <b>${mas < 0 ? `se pasó ${dashNum(-mas)}` : mas === 0 ? 'llegó al tope' : `puede ${dashNum(mas)} más`}</b></span>`;
 }
-function _tpTopeResumen(filas) {
+function _tpTopeResumen(filas, provIds) {
   const con = filas.filter(f => (f.topes || []).length);
   const pas = con.filter(f => _tpPasado(f) > 0);
   const tot = pas.reduce((t, f) => t + _tpPasado(f), 0);
   return `<div class="tp-tope-res${tot ? ' pasa' : ''}">
           <strong>${tot ? `Ya se pasó del tope: ${dashNum(tot)} prendas` : 'Nadie se ha pasado del tope'}</strong>
           ${pas.map(f => `<span>${dashEsc(f.topes.filter(x => x.emp > x.tope).map(x => x.quien).join(' y '))} · ${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: <b>${dashNum(_tpPasado(f))}</b></span>`).join('')}
-          <small>Tope = las prendas que alcanzan con la tela de cada proveedor. «Lleva» = empacadas.</small>
-        </div>`;
+          <small>Tope = lo que alcanza con la tela entregada a cada proveedor. «Lleva» = empacadas.</small>
+        </div>${_entregaParcialHtml(provIds)}`;
 }
 // La misma tabla, como la hoja de Imelda: prenda · T · Pedido · Emp. · Falta · Prod. · Corte.
 function _tpTablaImelda(lista, emp, libre) {
   const v = n => (n > 0 ? dashNum(n) : '');
   const filas = lista.map(g => {
     const ts = [...g.t.values()].sort((a, b) => dashOrdenTalla(a.talla, b.talla));
-    const conTope = f => _tpTopeVer && (f.topes || []).length > 0;
+    const conTope = f => _cvTope && (f.topes || []).length > 0;
     const alto = ts.length + ts.filter(conTope).length;   // cada talla con tope lleva un renglón más
     return ts.map((f, i) => {
       const k = _tpClave(f), pz = Number(f.piezas) || 0, ent = Number(f.entregadas) || 0;
       const e = emp(f), ya = _tpEntregada(f);
       const falta = ya ? 0 : _tpParaHoja.falta(f);
-      const ok = !ya && libre(f) && falta === 0;
+      const ok = !ya && libre(f) && falta === 0 && !f.corta;
+      const alTope = !ya && falta === 0 && f.corta > 0;
       const resto = `<td class="tp-im-n">${dashNum(pz)}</td><td class="tp-im-n tp-im-e">${ya ? '' : e > 0 ? dashNum(e) : ''}</td>
-        <td class="tp-im-n tp-im-f${ok ? ' ok' : ''}">${ya ? `<small>entreg.</small>` : ok ? '✓' : dashNum(falta)}${!ya && ent > 0 ? `<small>${dashNum(ent)} entreg.</small>` : ''}</td>
+        <td class="tp-im-n tp-im-f${ok ? ' ok' : ''}">${ya ? `<small>entreg.</small>` : ok ? '✓' : alTope ? '<small>al tope</small>' : dashNum(falta)}${!ya && ent > 0 ? `<small>${dashNum(ent)} entreg.</small>` : ''}</td>
         <td class="tp-im-n tp-im-p">${ya || ok ? '' : v(f.prod)}</td><td class="tp-im-n tp-im-c">${ya || ok ? '' : v(f.corte)}</td>`;
       return `<tr class="${i ? '' : 'tp-im-ini'}${_tpAbierta === k ? ' sel' : ''}${ok ? ' ok' : ''}">${i ? '' : `<th scope="rowgroup" rowspan="${alto}">${dashEsc(_tpNombre(g.prenda, g.color))}</th>`}
         <td class="tp-c${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: pedido ${pz}, falta ${falta}"><b>${dashEsc(String(f.talla).replace(/^T/, ''))}</b></button></td>${resto}</tr>${conTope(f) ? `<tr class="tp-tope-fila"><td colspan="6">${f.topes.map(_tpTopeTexto).join('')}</td></tr>` : ''}`;
@@ -7034,11 +7109,13 @@ function _renderTallasProveedor() {
       const emp = esc ? (libre && b ? Math.min(_tpEmp(b), pz) : 0) : _tpEmp(f);
       const rp = reparto.get(p.id + '|' + k);
       const faltaF = Math.max(0, pz - (esc ? (Number(f.entregadas) || 0) + emp : emp));
-      const parte = !rp ? 0 : esc ? (rp.falta > 0 ? faltaF / rp.falta : 0) : 1;
+      const faltaT = rp && _cvTope ? Math.min(faltaF, rp.falta) : faltaF;   // hasta el tope del proveedor
+      const parte = !rp ? 0 : esc ? (rp.falta > 0 ? faltaT / rp.falta : 0) : 1;
       const tp = topes.get(p.id + '|' + k);
       let o = suma.get(k);
-      if (!o) { o = { prenda: f.prenda, color: f.color, talla: f.talla, orden: f.orden, activo: f.activo, piezas: 0, entregadas: 0, impresas: 0, bolsas: 0, emp: 0, prod: 0, corte: 0, libre: true, topes: [] }; suma.set(k, o); }
+      if (!o) { o = { prenda: f.prenda, color: f.color, talla: f.talla, orden: f.orden, activo: f.activo, piezas: 0, entregadas: 0, impresas: 0, bolsas: 0, emp: 0, falta: 0, corta: 0, prod: 0, corte: 0, libre: true, topes: [] }; suma.set(k, o); }
       o.piezas += pz; o.entregadas += Number(f.entregadas) || 0; o.impresas += Number(f.impresas) || 0; o.bolsas += Number(f.bolsas) || 0;
+      o.falta += faltaT; o.corta += faltaF - faltaT;   // corta = lo que el tope deja fuera
       o.emp += emp; o.libre = o.libre && libre; o.activo = o.activo || f.activo;
       o.prod += rp ? Math.round(rp.prod * parte) : 0;
       o.corte += rp ? Math.round(rp.corte * parte) : 0;
@@ -7062,7 +7139,7 @@ function _renderTallasProveedor() {
     g.t.set(f.talla, f);
   }
   const lista = [...grupos.values()].sort((a, b) => (a.orden - b.orden) || String(a.color).localeCompare(String(b.color)));
-  const totP = filas.reduce((s, f) => s + (Number(f.piezas) || 0), 0);
+  const totP = filas.reduce((s, f) => s + (Number(f.piezas) || 0) - f.corta, 0);   // con tope: hasta donde alcanza
   const totE = filas.reduce((s, f) => s + f.emp, 0);
   const pct = totP > 0 ? Math.floor(100 * totE / totP) : 0;
   const todosSel = elegidosP.length === provs.length && provs.length > 1;
@@ -7072,7 +7149,7 @@ function _renderTallasProveedor() {
     const f = g.t.get(t);
     if (!f) return '<td class="tp-v">·</td>';
     const k = _tpClave(f), pz = Number(f.piezas) || 0, e = f.emp;
-    const pasa = _tpTopeVer && _tpPasado(f) > 0 ? ' pasa' : '';
+    const pasa = _cvTope && _tpPasado(f) > 0 ? ' pasa' : '';
     if (_tpEntregada(f)) return `<td class="tp-c ent${_tpAbierta === k ? ' sel' : ''}"><button type="button" onclick="tpToggle('${dashEsc(k)}')" aria-label="${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(t)}: ${pz} entregadas"><b>${dashNum(pz)}</b><small>entreg.</small></button></td>`;
     const lleno = f.libre && e >= pz;
     const pie = lleno ? '<small>✓</small>' : esc && f.entregadas > 0 ? `<small>${dashNum(f.entregadas)} entreg.</small>` : e > 0 ? `<small>${dashNum(e)} emp.</small>` : '';
@@ -7083,7 +7160,7 @@ function _renderTallasProveedor() {
   const abierta = !abiertaF ? null : (uno && esc ? (sumaProv.get(_tpAbierta) || abiertaF) : abiertaF);
   const selEsc = escFiltroHtml('tp', escs);
   _tpParaHoja = { prov: prov.codigo ? nomP(prov) : prov.nombre, filas: todas.filter(f => !_tpEntregada(f)),
-    falta: f => Math.max(0, (Number(f.piezas) || 0) - (esc ? (Number(f.entregadas) || 0) + f.emp : f.emp)) };
+    falta: f => f.falta };
   const totEntEsc = filas.reduce((s, f) => s + (Number(f.entregadas) || 0), 0);
   const total = esc
     ? `<strong>${elegidas.map(e => dashEsc(e.nombre)).join(' + ')}: ${dashNum(totE)} de ${dashNum(totP)} cubiertas con lo empacado</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''}`
@@ -7099,7 +7176,7 @@ function _renderTallasProveedor() {
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
         <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
-        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_tpTopeVer ? ' sel' : ''}" aria-pressed="${_tpTopeVer}" onclick="tpTopeToggle()">Tope de tela: ${_tpTopeVer ? 'sí' : 'no'}</button></div>${_tpTopeVer ? _tpTopeResumen(filas) : ''}` : ''}
+        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="tpTopeToggle()">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div>${_cvTope ? _tpTopeResumen(filas, selIds) : ''}` : ''}
         ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? (elegidas.length > 1 ? 'estas escuelas' : 'esta escuela') : uno ? 'este proveedor' : 'estos proveedores'} ya se entregó.</div>`}
         <div class="tp-scroll">
           ${_tpVista === 'imelda' ? _tpTablaImelda(lista, f => f.emp, f => f.libre) : `<table class="tp-tabla">
@@ -7120,7 +7197,7 @@ function _tpDetalleHtml(f, prov, deEsc) {
   const r = dashboardCache.resumen || {};
   const m = (r.etqPrendas || []).find(x => x.prenda === f.prenda && x.color === f.color);
   const cod = m ? (m.cod_prenda === 'B' ? 'C' : m.cod_prenda) : null;
-  const pf = cod ? (r.plan || []).find(x => x.cod_prenda === cod && x.talla_2026 === f.talla) : null;
+  const pf = cod ? _planVista(r).find(x => x.cod_prenda === cod && x.talla_2026 === f.talla) : null;
   const pz = Number(f.piezas) || 0, e = _tpEmp(f);
   const faltanB = Math.max(0, (Number(f.bolsas) || 0) - (Number(f.impresas) || 0));
   const quien = TP_NOMBRE[prov.codigo] || prov.nombre || '';
@@ -7206,7 +7283,7 @@ function _revisarPintar() {
 }
 function _renderParaRevisar() {
   const r = dashboardCache.resumen || {};
-  const plan = r.plan || [];
+  const plan = _planVista(r);
   const sinEnt = plan.filter(f => (Number(f.sin_entrada) || 0) > 0)
     .sort((a, b) => (Number(b.sin_entrada) || 0) - (Number(a.sin_entrada) || 0));
   const urge = plan.filter(f => (Number(f.falta_iniciar) || 0) > 0)
@@ -16143,21 +16220,48 @@ function planFecha(fecha) {
     ? `${partes[3]}-${meses[Number(partes[2]) - 1]}` : '—';
 }
 
+// v3.123: el plan respeta el mismo tope de tela que Inicio (cvTopeVer).
+let _planUltimo = null;
+function planPintar() { if (_planUltimo && document.getElementById('prod-sub-plan-view')) planDibujar(); }
+async function planTopes() {
+  const temps = await temporadasLista().catch(() => []);
+  const t = (temps || []).find(x => x.estado === 'activa');
+  if (!t) return {};
+  const [etqCuenta, etqTopes, etqPrendas] = await Promise.all([
+    supaFetch('vw_etiqueta_bolsa_cuenta', 'GET', null, `?temporada_id=eq.${t.id}&select=proveedor_id,prenda,color,talla,piezas,impresas,sin_empacar,entregadas&limit=1000`),
+    supaFetch('etiqueta_bolsa_tope', 'GET', null, `?temporada_id=eq.${t.id}&activo=eq.true&select=proveedor_id,prenda,color,talla,tope_prendas&limit=1000`),
+    supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
+  ]);
+  return { etqCuenta, etqTopes, etqPrendas };
+}
+
 async function initPlanProduccion() {
   const cont = document.getElementById('prod-sub-plan-view');
   if (!cont) return;
   cont.innerHTML = '<div class="text-muted">Cargando plan...</div>';
   const actualizar = '<button class="btn btn-ghost" onclick="initPlanProduccion()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg> Actualizar</button>';
   try {
-    const [filas, config] = await Promise.all([
+    const [filas, config, topes] = await Promise.all([
       supaFetch('vw_plan_produccion', 'GET', null, '?order=cod_prenda,talla_2026'),
       supaFetch('plan_produccion_config', 'GET', null, '?clave=eq.tolerancia_largo_cm'),
+      planTopes().catch(() => null),
     ]);
     const valor = config[0]?.valor;
     const tolerancia = Number(valor);
     if (valor == null || valor === '' || !Number.isFinite(tolerancia)) {
       throw new Error('No se encontró la tolerancia de largo del plan.');
     }
+    _planUltimo = { r: { plan: filas, ...(topes || {}) }, tolerancia, sinTopes: !topes };
+    planDibujar();
+  } catch (e) {
+    cont.innerHTML = `<div class="alert alert-error">Error: ${planEsc(e.message)}</div>${actualizar}`;
+  }
+}
+function planDibujar() {
+    const cont = document.getElementById('prod-sub-plan-view');
+    const actualizar = '<button class="btn btn-ghost" onclick="initPlanProduccion()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg> Actualizar</button>';
+    const { r, tolerancia, sinTopes } = _planUltimo;
+    const filas = _planVista(r), sobra = [..._sobreTope(r).values()].reduce((t, x) => t + x, 0);
     const total = planTotales(filas);
     const grupos = new Map();
     for (const fila of filas) {
@@ -16174,13 +16278,12 @@ async function initPlanProduccion() {
         <div>Pedido <strong>${planNum(total.pedido)}</strong> · De bodega <strong>${planNum(total.de_bodega)}</strong></div>
         <div style="font-size:28px;font-weight:700;color:var(--azul);margin-top:8px">Falta hacer ${planNum(total.falta_hacer)}</div>
       </div>
+      ${sinTopes ? '<div class="alert alert-info">No se pudo leer el tope de tela: se muestra el pedido completo.</div>' : ''}
+      ${sobra > 0 ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="cvTopeVer(${!_cvTope})">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div><div class="text-muted" style="font-size:12px;margin-bottom:8px">${_cvTope ? `No se cuentan ${planNum(sobra)} que no alcanzan con la tela entregada.` : `Incluye ${planNum(sobra)} que pasan del tope de tela.`}</div>` : ''}
       <div style="margin-bottom:12px">${actualizar}</div>
       ${codigos.map(codigo => planPrendaHtml(codigo, grupos.get(codigo))).join('')}
       ${filas.length ? '' : '<div class="alert alert-info">Sin prendas que mostrar.</div>'}
       <p class="text-muted" style="font-size:12px">Cortos = pantalones de bodega con largo menor al de la talla 2026 (se acepta hasta ${planNum(tolerancia)} cm menos). Tallas viejas pasadas a 2026 por la cintura.</p>`;
-  } catch (e) {
-    cont.innerHTML = `<div class="alert alert-error">Error: ${planEsc(e.message)}</div>${actualizar}`;
-  }
 }
 
 function planPrendaHtml(codigo, filas) {
@@ -32283,7 +32386,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261222-082538';
+  window.APP_BUILD = 'v20261222-085037';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
