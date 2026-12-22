@@ -34,7 +34,8 @@ function _ekCargarQR() {
 // Igual que disenio.url_qr(id8, 'b'): todo en mayúscula para que el QR salga chico (v3, corrección Q).
 function ekUrlQR(id8) { return 'HTTPS://UNIFORMES.IMELTEX.COM.SV/B/' + String(id8).toUpperCase(); }
 
-function ekDibujar(codigo, id8) {
+// v3.126 (Javier, 23-dic): talla y cantidad salen ya impresas; si no se saben, queda el renglón para escribir.
+function ekDibujar(codigo, id8, talla, cant) {
   const cv = document.createElement('canvas');
   cv.width = 382; cv.height = 156;
   const ctx = cv.getContext('2d');
@@ -72,9 +73,15 @@ function ekDibujar(codigo, id8) {
 
   // Renglones para escribir a mano
   const tr = 19, yb = IY1 - 6, medio = xl + Math.floor((xr - xl) / 2) + 6, cap = caja(tr, 'H').arriba;
-  for (const [x0, x1, rot] of [[xl, medio - 8, 'Talla'], [medio, xr, 'Cant.']]) {
-    ctx.font = F(tr); ctx.fillText(rot, x0, y + 2 + 6 + cap);
+  const yRot = y + 2 + 6 + cap;
+  for (const [x0, x1, rot, val] of [[xl, medio - 8, 'Talla', String(talla || '').replace(/^T/i, '')], [medio, xr, 'Cant.', cant > 0 ? String(cant) : '']]) {
+    ctx.font = F(tr); ctx.fillText(rot, x0, yRot);
     ctx.fillRect(x0, yb, x1 - x0 + 1, 2);
+    if (!val) continue;
+    let tv = Math.min(40, yb - 4 - yRot - 5);
+    while (tv > 14 && (caja(tv, val).x1 - caja(tv, val).x0) > x1 - x0 - 4) tv--;
+    const cvl = caja(tv, val);
+    ctx.font = F(tv); ctx.fillText(val, x0 + Math.round((x1 - x0 - (cvl.x1 - cvl.x0)) / 2) - cvl.x0, yb - 5);
   }
   // Blanco y negro puro (la Brother no imprime grises)
   const img = ctx.getImageData(0, 0, cv.width, cv.height), px = img.data;
@@ -119,17 +126,38 @@ function ekBodegaLibre(cod, talla) {
 }
 
 // ── Pantalla ──────────────────────────────────────────────────────────────
-async function ekAbrir() {
-  etq.verK = true; etq.verEsp = false; etq.sel = null;
-  etqRender(); window.scrollTo(0, 0);
-  if (!ek.cargado) { try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } etqRender(); }
+// v3.126 (Javier, 23-dic): las etiquetas K ya NO van en la pantalla de etiquetas de bolsa.
+// Tienen su propia hoja, que se abre desde la cámara («Imprimir etiquetas K nuevas»).
+function ekAbierta() { const m = document.getElementById('ek-modal'); return !!m && m.style.display !== 'none'; }
+function ekRender() {
+  let m = document.getElementById('ek-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ek-modal'; m.className = 'modal ek-modal'; m.style.display = 'none';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    document.body.appendChild(m);
+  }
+  if (m.style.display === 'none') return;
+  const arriba = m.scrollTop;
+  m.innerHTML = `<div class="ek-hoja etq"><div class="ek-cab"><strong>Etiquetas K de bulto</strong><button type="button" class="ek-x" onclick="ekCerrar()" aria-label="Cerrar">✕</button></div>${ekHtml()}</div>`;
+  m.scrollTop = arriba;
 }
-function ekCerrar() { etq.verK = false; etqRender(); window.scrollTo(0, 0); }
-function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.origen = null; ek.sel = new Set(); etqRender(); }
-function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.origen = null; ek.sel = new Set(); etqRender(); }
-function ekOrigen(o) { ek.origen = o; ek.sel = new Set(); ek.n = 1; ek.cant = ''; ek.nota = ''; etqRender(); }
-function ekTocarBulto(id) { if (ek.sel.has(id)) ek.sel.delete(id); else ek.sel.add(id); etqRender(); }
-function ekCambiarN(d) { ek.n = Math.min(Math.max((ek.n || 1) + d, 1), 100); etqRender(); }
+async function ekAbrir() {
+  ekRender();
+  const m = document.getElementById('ek-modal');
+  m.style.display = 'flex'; m.scrollTop = 0;
+  ekRender();
+  // La impresora y la temporada las lleva la pantalla de etiquetas: se preparan sin mostrarla.
+  if (typeof etq !== 'undefined' && !etq.temporadaId && typeof initEtiquetasBolsa === 'function') { try { await initEtiquetasBolsa(); } catch (_) { /* se avisa al imprimir */ } }
+  if (!ek.cargado) { try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } }
+  ekRender();
+}
+function ekCerrar() { const m = document.getElementById('ek-modal'); if (m) m.style.display = 'none'; }
+function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.origen = null; ek.sel = new Set(); ekRender(); }
+function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.origen = null; ek.sel = new Set(); ekRender(); }
+function ekOrigen(o) { ek.origen = o; ek.sel = new Set(); ek.n = 1; ek.cant = ''; ek.nota = ''; ekRender(); }
+function ekTocarBulto(id) { if (ek.sel.has(id)) ek.sel.delete(id); else ek.sel.add(id); ekRender(); }
+function ekCambiarN(d) { ek.n = Math.min(Math.max((ek.n || 1) + d, 1), 100); ekRender(); }
 
 function ekBultosDe() {
   return ek.bultos.filter(b => b.cod === ek.cod && b.talla === ek.talla)
@@ -137,8 +165,8 @@ function ekBultosDe() {
 }
 
 function ekHtml() {
-  if (!ek.cargado) return `${espqPestanasHtml()}<div class="text-muted" style="padding:20px;text-align:center">Cargando bultos…</div>`;
-  if (ek.tandas === null) return `${espqPestanasHtml()}<div class="etq-nota">Falta preparar la base para las etiquetas K (v3.118). Avise a Javier.</div>`;
+  if (!ek.cargado) return `<div class="text-muted" style="padding:20px;text-align:center">Cargando bultos…</div>`;
+  if (ek.tandas === null) return `<div class="etq-nota">Falta preparar la base para las etiquetas K (v3.118). Avise a Javier.</div>`;
   const p = ek.prendas.find(x => x.cod === ek.cod);
   const chip = (sel, txt, fn) => `<button type="button" class="etq-chip${sel ? ' sel' : ''}" onclick="${fn}">${etqEsc(txt)}</button>`;
   const prendas = ek.prendas.map(x => chip(x.cod === ek.cod, String(x.nombre || x.cod).charAt(0) + String(x.nombre || x.cod).slice(1).toLowerCase(), `ekPrenda('${x.cod}')`)).join('');
@@ -147,9 +175,7 @@ function ekHtml() {
   const origenes = listo ? Object.entries(EK_ORIGEN).map(([k, v]) =>
     `<button type="button" class="ek-org${ek.origen === k ? ' sel' : ''}${k === 'sin_corte' ? ' aviso' : ''}" onclick="ekOrigen('${k}')">${etqEsc(v)}</button>`).join('') : '';
   return `
-    ${espqPestanasHtml()}
-    <div class="etq-top"><strong>Etiquetas de bulto (K)</strong></div>
-    <div class="etq-nota" style="margin-top:0">Se pegan en el bulto. Talla y cantidad se escriben a mano.</div>
+    <div class="etq-nota" style="margin-top:0">Se pegan en el bulto. Salen con la talla y la cantidad ya impresas.</div>
     ${ekRevisarHtml()}
     <div class="ek-paso"><span class="ek-num">1</span> ¿Qué prenda y talla?</div>
     <div class="etq-tipos ek-chips">${prendas}</div>
@@ -247,7 +273,7 @@ async function ekImprimir() {
       : `Van ${n} etiqueta${n === 1 ? '' : 's'} K de ${cant} prendas cada una.${ek.origen === 'sin_corte' ? ' Queda en «Revisar» porque no hay corte anotado.' : ''}`,
     si: 'Sí, imprimir', no: 'Cancelar' });
   if (!ok || !(await etqRolloOk('chico'))) return;
-  ek.ocupado = true; etqRender();
+  ek.ocupado = true; ekRender();
   try {
     await _ekCargarQR();
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
@@ -256,7 +282,7 @@ async function ekImprimir() {
       ...(prod ? { p_bultos: [...ek.sel] } : { p_cantidades: Array(n).fill(cant) }),
       p_de_donde: ek.nota || null,
     });
-    await ekMandar(r.tanda, r.etiquetas, false);
+    await ekMandar(r.tanda, (r.etiquetas || []).map((e, i) => ({ ...e, cantidad: e.cantidad || (prod ? 0 : cant), bulto: e.bulto || (prod ? [...ek.sel][i] : null) })), false, ek.talla);
     if (r.revisar) showToast(`Impresas ${ekCodigosLista(r.etiquetas)}. Quedan en «Revisar»: ${r.motivo}.`, 'warn', 10000);
     ek.sel = new Set(); ek.cant = ''; ek.nota = ''; ek.n = 1;
   } catch (e) {
@@ -264,14 +290,15 @@ async function ekImprimir() {
   } finally {
     ek.ocupado = false;
     try { await ekCargar(); } catch (_) { /* se ve lo de antes */ }
-    etqRender();
+    ekRender();
   }
 }
 function ekCodigosLista(et) { return (et || []).map(e => e.codigo).join(', '); }
 
 // Directo a la Brother (compu del taller) o por la cola (celular / otra compu).
-async function ekMandar(tanda, etiquetas, reintento) {
-  const png = etiquetas.map(e => ekDibujar(e.codigo, e.qr).toDataURL('image/png').split(',')[1]);
+async function ekMandar(tanda, etiquetas, reintento, talla) {
+  const cantDe = e => Number(e.cantidad) || Number(((ek.bultos || []).find(b => b.produccion_bulto_id === e.bulto) || {}).cantidad_original) || 0;
+  const png = etiquetas.map(e => ekDibujar(e.codigo, e.qr, talla, cantDe(e)).toDataURL('image/png').split(',')[1]);
   const nombre = `Etiquetas K ${ekCodigosLista(etiquetas)}`.slice(0, 120);
   if (etqTieneImpresora()) {
     let bien = false, msg = null;
@@ -297,9 +324,9 @@ async function ekReponer(tandaId) {
   if (!(await confirmar(`¿Volver a imprimir ${ekCodigos(t)}? Salen los mismos códigos, no se suma nada.`))) return;
   if (!(await etqRolloOk('chico'))) return;
   ek.ocupado = true;
-  try { await _ekCargarQR(); await ekMandar(t.tanda_id, t.etiquetas || [], true); }
+  try { await _ekCargarQR(); await ekMandar(t.tanda_id, t.etiquetas || [], true, t.talla_2026); }
   catch (e) { showToast('No se imprimió: ' + e.message, 'error', 8000); }
-  finally { ek.ocupado = false; try { await ekCargar(); } catch (_) { /* nada */ } etqRender(); }
+  finally { ek.ocupado = false; try { await ekCargar(); } catch (_) { /* nada */ } ekRender(); }
 }
 async function ekAnular(tandaId) {
   const t = (ek.tandas || []).find(x => x.tanda_id === tandaId);
@@ -309,13 +336,13 @@ async function ekAnular(tandaId) {
   try { await supaFetch('rpc/etiqueta_k_anular', 'POST', { p_tanda: tandaId, p_motivo: motivo || null }); showToast('Tanda anulada', 'success'); }
   catch (e) { showToast('No se anuló: ' + e.message, 'error', 8000); }
   try { await ekCargar(); } catch (_) { /* nada */ }
-  etqRender();
+  ekRender();
 }
 async function ekRevisado(tandaId) {
   try { await supaFetch('rpc/etiqueta_k_revisado', 'POST', { p_tanda: tandaId }); }
   catch (e) { showToast('No se guardó: ' + e.message, 'error', 8000); }
   try { await ekCargar(); } catch (_) { /* nada */ }
-  etqRender();
+  ekRender();
 }
 
 // ── Al escanear: una K sin corte no tiene bulto; se dice qué es ────────────

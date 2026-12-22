@@ -150,13 +150,11 @@ function espqPestanasHtml() {
   const hayEsp = (etq.esp || []).length > 0;
   const pend = hayEsp ? espqPend() : 0, plan = hayEsp ? espqPlanTodo() : new Map();
   const ya = (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === 'ya').length;
-  const nRev = typeof ek !== 'undefined' ? (ek.tandas || []).filter(t => t.revisar && !t.anulada).length : 0;
   const normal = !etq.verEsp && !etq.verK;
-  // v3.126 (Javier, 23-dic): «Bultos (K)» ya no es pestaña de Empaque; se entra desde la cámara. Solo se ve mientras está abierta.
-  return `<div class="espq-tabs${hayEsp && etq.verK ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
-      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="${etq.verK ? 'ekCerrar()' : 'espqCerrar()'}"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
+  // v3.126 (Javier, 23-dic): las etiquetas K ya no van aquí; tienen su hoja, que se abre desde la cámara.
+  return `<div class="espq-tabs" role="group" aria-label="Qué se va a imprimir">
+      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="espqCerrar()"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
       ${hayEsp ? `<button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="etq.verK = false; espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>` : ''}
-      ${etq.verK ? `<button type="button" class="espq-tab k sel" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>` : ''}
     </div>`;
 }
 // Cambiar de empresa sin salir de las especiales.

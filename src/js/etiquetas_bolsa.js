@@ -237,7 +237,7 @@ function etqFaltanVista(f, m) {
   const base = Math.max(etqLim(f) - f.ultimo, 0);
   const e = m && f.proveedor_id === etq.emp ? m.get(etqClave(f)) : null;
   if (!e || Number(f.entregadas) > 0) return base;
-  return Math.max(0, Math.ceil(e.piezas / 2) - f.ultimo);
+  return Math.max(0, e.bolsas - f.ultimo);
 }
 
 // v3.74 · Todos los conteos que quedaron «Revisar», de cualquier prenda y talla.
@@ -318,9 +318,11 @@ function etqRender() {
   const f = etqFila();
   // Que el repintado no saque el cursor del buscador de tallas especiales.
   const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
-  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verK ? ekHtml() : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
   const bus = foco != null && document.getElementById('espq-busca');
   if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
+  // v3.126: la hoja de etiquetas K (aparte) se repinta con el estado de la impresora.
+  if (typeof ekAbierta === 'function' && ekAbierta() && !(document.activeElement && /ek-cant|ek-nota/.test(document.activeElement.className || ''))) ekRender();
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
@@ -702,7 +704,10 @@ function etqListaHtml() {
   const p = etqProv();
   const filas = etq.cuenta.filter(f => f.proveedor_id === etq.emp);
   const activas = filas.filter(f => f.activo), pend = filas.filter(f => !f.activo);
-  const totB = activas.reduce((s, f) => s + f.bolsas, 0), totI = activas.reduce((s, f) => s + f.ultimo, 0);
+  // Con escuelas elegidas la cuenta de arriba es la de ellas, no la del proveedor entero.
+  const mTot = etqEscFilas(), deEsc = f => { const e = mTot && mTot.get(etqClave(f)); return e ? e.bolsas : 0; };
+  const totB = activas.reduce((s, f) => s + (mTot ? deEsc(f) : f.bolsas), 0);
+  const totI = activas.reduce((s, f) => s + (mTot ? Math.max(0, deEsc(f) - etqFaltanVista(f, mTot)) : f.ultimo), 0);
   const ayuda = typeof ayudaHtml === 'function'
     ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí el proveedor y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
     : '';
@@ -741,7 +746,12 @@ function etqListaHtml() {
       ${selector}
     </div>
     <div id="etq-renglones">${etqRenglonesHtml()}</div>
-    ${pendientes}`;
+    ${pendientes}
+    ${typeof dashEs2026 === 'function' && dashEs2026() ? `<div class="etq-bodega"><strong>Bodega</strong>
+      <button type="button" onclick="tareaIr('contar')">Contar</button>
+      <button type="button" onclick="tareaIr('bodega')">Lo que hay</button>
+      <button type="button" onclick="tareaIr('movimientos')">Movimientos</button>
+      <button type="button" onclick="tareaIr('materiales')">Materiales</button></div>` : ''}`;
 }
 
 // Los renglones (se repintan solos al escribir en el buscador).
@@ -862,7 +872,9 @@ function etqTallaHtml(f) {
   const topeHtml = !conTope ? '' : `<div class="etq-tope${f.ultimo >= f.tope_bolsas ? ' lleno' : ''}">
       <strong>Tope: ${etqNum(f.tope_bolsas)} bolsas</strong> (${etqNum(f.tope_prendas)} prendas) · van <strong>${etqNum(f.ultimo)}</strong>${f.ultimo < f.tope_bolsas ? ` · faltan ${etqNum(f.tope_bolsas - f.ultimo)} para el tope` : f.ultimo > f.tope_bolsas ? ` · <strong>${etqNum(f.ultimo - f.tope_bolsas)} por encima del tope</strong>` : ''}</div>`;
   const mE = etqEscFilas(), fe = mE && mE.get(etqClave(f));
-  const escHtml = !fe ? '' : `<div class="etq-nota">Escuelas elegidas: piden <strong>${etqNum(fe.piezas)}</strong> prendas (${etqNum(Math.ceil(fe.piezas / 2))} bolsas)${Number(f.entregadas) > 0 ? '' : etqFaltanVista(f, mE) > 0 ? ` · faltan <strong>${etqNum(etqFaltanVista(f, mE))}</strong> bolsas para cubrirlas` : ' · ✔ ya las cubre lo impreso'}</div>`;
+  // v3.125 (Javier, 22-dic): con escuelas elegidas, SU cuenta va primero y en grande.
+  const nEsc = !fe ? 0 : etqEscuelas().filter(e => _tpEscuelasSel.includes(e.id)).length;
+  const escHtml = !fe ? '' : `<div class="etq-esc-cta"><b>${etqNum(fe.bolsas)} ${fe.bolsas === 1 ? 'bolsa' : 'bolsas'}</b><span>${etqNum(fe.piezas)} prendas · ${nEsc === 1 ? 'la escuela elegida' : `las ${nEsc} escuelas elegidas`}${Number(f.entregadas) > 0 ? '' : etqFaltanVista(f, mE) > 0 ? `<br>Faltan <strong>${etqNum(etqFaltanVista(f, mE))}</strong> bolsas` : '<br>✔ Ya están impresas'}</span></div>`;
   const av = quedan > 0 ? etqAvisoOrden(f, 1) : null;
   const avisoHtml = !av ? '' : `<div class="etq-tope lleno"><strong>${etqEsc(av.titulo)}.</strong> ${etqEsc(av.texto)}
         ${av.fila ? `<br><button type="button" class="btn btn-primary btn-sm" onclick="etqIrALista('${av.fila.proveedor_id}','${etqEsc(etqClave(av.fila))}')">${etqEsc(av.boton)}</button>` : ''}
@@ -892,9 +904,9 @@ function etqTallaHtml(f) {
       <strong>${etqPunto(f.color)}${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}</strong>
       <span class="etq-emp-chico">${etqEsc(ETQ_EMPRESA[(p || {}).codigo] || '')}</span>
     </div>
-    <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}${Number(f.sin_empacar) > 0 ? ` · <strong class="falta">${etqNum(f.sin_empacar)} impresas sin empacar</strong>` : ''}</span>
+    ${escHtml}<div class="etq-linea"><span>${fe ? `Todo ${etqEsc(etqListaDe(f.proveedor_id))}: ` : ''}<strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}${Number(f.sin_empacar) > 0 ? ` · <strong class="falta">${etqNum(f.sin_empacar)} impresas sin empacar</strong>` : ''}</span>
       <span class="etq-barra"><i style="width:${pct}%"></i></span></div>
-    ${escHtml}${topeHtml}
+    ${topeHtml}
     ${etqOrigenHtml(f)}
     ${etq.recien ? etqRecienHtml() : ''}
     ${etqConteosHtml()}

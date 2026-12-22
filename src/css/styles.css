@@ -1537,3 +1537,17 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .ka-ya { padding: 10px 0; }
 .ka-ya strong { display: block; font-size: 18px; color: var(--tinta); }
 .ka-ya small { color: var(--tinta2); font-size: 12px; }
+
+/* v3.125 · Empaque: cuenta de las escuelas elegidas y Bodega adentro */
+.etq-esc-cta { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: #EAF2FB; color: var(--tinta); font-size: 14px; }
+.etq-esc-cta b { font-size: 26px; white-space: nowrap; color: var(--c-tender); }
+.etq-bodega { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); font-size: 14px; }
+.etq-bodega strong { flex-basis: 100%; }
+.etq-bodega button { flex: 1; min-height: 44px; border: 1px solid #C9D3DF; border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; }
+.tareas-grid[style*="--pasos:3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* v3.126: hoja propia de etiquetas K (se abre desde la cámara) */
+.ek-modal { padding: 0; background: #F0F4F8; align-items: flex-start; z-index: 1650; }
+.ek-hoja { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #fff; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+.ek-cab { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 10px 0 6px; z-index: 2; font-size: 18px; }
+.ek-x { border: 0; background: none; font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }

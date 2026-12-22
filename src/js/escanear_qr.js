@@ -164,11 +164,10 @@ function qrAbrirK(codigo) {
   _qrK = null;   // al volver, la lista trae lo recién asignado
   if (typeof kaAbrir === 'function') kaAbrir(codigo);
 }
-// Imprimir etiquetas K nuevas: se entra desde aquí (ya no hay pestaña en Empaque).
+// Imprimir etiquetas K nuevas: se entra desde aquí (tiene su propia hoja; ya no va en Empaque).
 function qrIrAImprimirK() {
   cerrarEscanerQR();
-  if (typeof abrirPestana === 'function') abrirPestana('etiquetas');
-  if (typeof ekAbrir === 'function') setTimeout(ekAbrir, 50);
+  if (typeof ekAbrir === 'function') ekAbrir();
 }
 function qrAbrirBulto(id) {
   cerrarEscanerQR();
