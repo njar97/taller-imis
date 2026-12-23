@@ -13,12 +13,12 @@
 const EK = { X0: 26, X1: 378, Y0: 0, Y1: 142, PAD: 3, MOD: 3, QUIET: 2 };
 const EK_ORIGEN = {
   produccion: 'De un corte',
-  sin_corte: 'De producción, sin corte anotado',
+  sin_corte: 'De producción',
   bodega: 'De bodega o del año pasado',
 };
 let ek = {
   cargado: false, prendas: [], bultos: [], tandas: [], viejas: new Map(),
-  cod: null, talla: null, origen: null, sel: new Set(), n: 1, cant: '', nota: '', ocupado: false, verHist: false,
+  cod: null, talla: null, origen: null, corte: null, sel: new Set(), n: 1, cant: '', nota: '', ocupado: false, verHist: false,
 };
 
 // ── Dibujo ────────────────────────────────────────────────────────────────
@@ -157,8 +157,15 @@ async function ekAbrir() {
 }
 async function ekReintentar() { ek.cargado = false; ekRender(); try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } ek.cargado = true; ekRender(); }
 function ekCerrar() { const m = document.getElementById('ek-modal'); if (m) m.style.display = 'none'; }
-function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.origen = null; ek.sel = new Set(); ekRender(); }
-function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.origen = null; ek.sel = new Set(); ekRender(); }
+function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.corte = null; ekRender(); }
+function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.corte = null; ekRender(); }
+// v3.128 (Javier, 23-dic): de dónde viene es OPCIONAL y por corte en general, no por bulto. Lo que vale es la etiqueta.
+function ekCorte(c) { ek.corte = ek.corte === c ? null : c; ekRender(); }
+function ekCortesDe() {
+  const m = new Map();
+  ek.bultos.filter(b => b.cod === ek.cod && b.talla === ek.talla && b.codigo_corte).forEach(b => { if (!m.has(b.codigo_corte)) m.set(b.codigo_corte, b.fecha_corte); });
+  return [...m.entries()].sort((a, b) => String(b[1]).localeCompare(String(a[1]))).map(([c, f]) => ({ clave: 'corte ' + c + (f ? ' · ' + new Date(String(f).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-SV', { day: 'numeric', month: 'short' }) : ''), }));
+}
 function ekOrigen(o) { ek.origen = o; ek.sel = new Set(); ek.n = 1; ek.cant = ''; ek.nota = ''; ekRender(); }
 function ekTocarBulto(id) { if (ek.sel.has(id)) ek.sel.delete(id); else ek.sel.add(id); ekRender(); }
 function ekCambiarN(d) { ek.n = Math.min(Math.max((ek.n || 1) + d, 1), 100); ekRender(); }
@@ -176,52 +183,38 @@ function ekHtml() {
   const prendas = ek.prendas.map(x => chip(x.cod === ek.cod, String(x.nombre || x.cod).charAt(0) + String(x.nombre || x.cod).slice(1).toLowerCase(), `ekPrenda('${x.cod}')`)).join('');
   const tallas = p ? p.tallas.map(t => chip(t === ek.talla, t, `ekTalla('${t}')`)).join('') : '';
   const listo = p && ek.talla;
-  const origenes = listo ? Object.entries(EK_ORIGEN).map(([k, v]) =>
-    `<button type="button" class="ek-org${ek.origen === k ? ' sel' : ''}${k === 'sin_corte' ? ' aviso' : ''}" onclick="ekOrigen('${k}')">${etqEsc(v)}</button>`).join('') : '';
   return `
     <div class="etq-nota" style="margin-top:0">Se pegan en el bulto. Salen con la talla y la cantidad ya impresas.</div>
     ${ekRevisarHtml()}
     <div class="ek-paso"><span class="ek-num">1</span> ¿Qué prenda y talla?</div>
     <div class="etq-tipos ek-chips">${prendas}</div>
     ${p ? `<div class="etq-tipos ek-chips">${tallas}</div>` : ''}
-    ${listo ? `<div class="ek-paso"><span class="ek-num">2</span> ¿De dónde sale?</div><div class="ek-orgs">${origenes}</div>` : ''}
-    ${listo && ek.origen ? ekDetalleHtml() : ''}
+    ${listo ? ekDetalleHtml() : ''}
     ${ekHistHtml()}`;
 }
 
 function ekDetalleHtml() {
-  if (ek.origen === 'produccion') {
-    const lista = ekBultosDe();
-    if (!lista.length) return `<div class="ek-aviso">No hay bultos cortados de ${etqEsc(ek.talla)} en la app. Si sale de producción, toque «${EK_ORIGEN.sin_corte}»: se imprime y queda para que Javier lo revise.</div>`;
-    const filas = lista.map(b => {
-      const k = ekKDe(b.produccion_bulto_id), fin = b.estado_manual === 'terminado', sel = ek.sel.has(b.produccion_bulto_id);
-      const cod = String(b.codigo_bulto || '').split('-')[0];
-      return `<button type="button" class="ek-bulto${sel ? ' sel' : ''}" ${k ? 'disabled' : ''} onclick="ekTocarBulto('${b.produccion_bulto_id}')">
-        <span class="ek-caja">${sel ? '✔' : ''}</span><strong>${etqEsc(cod)}</strong>
-        <span>corte ${etqEsc(b.codigo_corte || '')} · rollo ${etqEsc(b.numero_rollo)} · ${etqNum(b.cantidad_original)} pzas${fin ? ' · <b>ya terminado</b>' : ''}${k ? ` · ya tiene <b>${etqEsc(k)}</b>` : ''}</span></button>`;
-    }).join('');
-    const n = ek.sel.size;
-    return `<div class="ek-paso"><span class="ek-num">3</span> Toque el bulto o los bultos</div>
-      <div class="ek-bultos">${filas}</div>
-      ${ekBotonHtml(n, n ? `${n} etiqueta${n === 1 ? '' : 's'}, una por bulto` : 'Elija al menos un bulto')}`;
-  }
-  const libre = ek.origen === 'bodega' ? ekBodegaLibre(ek.cod, ek.talla) : null;
+  const bod = ek.corte === 'bodega';
+  const libre = bod ? ekBodegaLibre(ek.cod, ek.talla) : null;
   const cant = parseInt(ek.cant, 10) || 0, total = cant * ek.n;
   const pasa = libre != null && total > libre;
-  return `<div class="ek-paso"><span class="ek-num">3</span> ¿Cuántas etiquetas y cuántas prendas lleva cada bulto?</div>
+  const chip = (c, txt) => `<button type="button" class="etq-chip${ek.corte === c ? ' sel' : ''}" onclick="ekCorte('${c.replace(/'/g, '')}')">${etqEsc(txt)}</button>`;
+  const cortes = ekCortesDe().map(c => chip(c.clave, c.clave)).join('') + chip('bodega', 'Bodega o año pasado');
+  return `<div class="ek-paso"><span class="ek-num">2</span> ¿Cuántas etiquetas y cuántas prendas lleva cada bulto?</div>
     <div class="ek-fila">
       <span class="ek-n"><button type="button" onclick="ekCambiarN(-1)" aria-label="Menos">−</button><b>${ek.n}</b><button type="button" onclick="ekCambiarN(1)" aria-label="Más">+</button></span>
       <span>etiquetas de</span>
       <input type="number" inputmode="numeric" min="1" max="500" class="ek-cant" value="${etqEsc(ek.cant)}" placeholder="0" oninput="ek.cant=this.value;ekPintarAviso()" aria-label="Prendas por bulto">
       <span>prendas</span>
     </div>
-    <input type="text" class="ek-nota" value="${etqEsc(ek.nota)}" placeholder="${ek.origen === 'bodega' ? 'De dónde: bodega, año pasado… (opcional)' : '¿De qué corte cree que es? (opcional)'}" oninput="ek.nota=this.value">
+    <div class="ek-paso" style="font-weight:400;color:#5b6b7b">¿De dónde viene? Si se sabe (no es obligatorio)</div>
+    <div class="etq-tipos ek-chips">${cortes}</div>
+    <input type="text" class="ek-nota" value="${etqEsc(ek.nota)}" placeholder="Nota (opcional)" oninput="ek.nota=this.value">
     <div id="ek-aviso">${ekAvisoHtml(libre, total, pasa)}</div>
     ${ekBotonHtml(cant > 0 ? ek.n : 0, cant > 0 ? `${ek.n} etiqueta${ek.n === 1 ? '' : 's'} · ${etqNum(total)} prendas` : 'Ponga cuántas prendas lleva cada bulto')}`;
 }
 function ekAvisoHtml(libre, total, pasa) {
-  if (ek.origen === 'sin_corte') return `<div class="ek-aviso">⚠ No hay corte anotado. Se imprime, pero queda en «Revisar» con su nombre y la hora.</div>`;
-  if (ek.origen === 'bodega') return pasa
+  if (ek.corte === 'bodega') return pasa
     ? `<div class="ek-aviso">⚠ En bodega quedan <b>${etqNum(libre)}</b> del año pasado sin etiqueta K y está pidiendo <b>${etqNum(total)}</b>. Se imprime, pero queda en «Revisar».</div>`
     : `<div class="ek-info">Del año pasado en bodega quedan <b>${etqNum(libre)}</b> sin etiqueta K. No suma a producción.</div>`;
   return '';
@@ -229,7 +222,7 @@ function ekAvisoHtml(libre, total, pasa) {
 function ekPintarAviso() {
   const el = document.getElementById('ek-aviso');
   if (!el) return;
-  const libre = ek.origen === 'bodega' ? ekBodegaLibre(ek.cod, ek.talla) : null;
+  const libre = ek.corte === 'bodega' ? ekBodegaLibre(ek.cod, ek.talla) : null;
   const total = (parseInt(ek.cant, 10) || 0) * ek.n;
   el.innerHTML = ekAvisoHtml(libre, total, libre != null && total > libre);
   const b = document.getElementById('ek-imprimir');
@@ -266,15 +259,15 @@ function ekHistHtml() {
 
 // ── Imprimir ──────────────────────────────────────────────────────────────
 async function ekImprimir() {
-  if (ek.ocupado || !ek.cod || !ek.talla || !ek.origen) return;
+  if (ek.ocupado || !ek.cod || !ek.talla) return;
   if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
-  const prod = ek.origen === 'produccion';
+  const prod = false, bod = ek.corte === 'bodega';
   const cant = parseInt(ek.cant, 10) || 0;
-  if (prod ? !ek.sel.size : !(cant > 0)) return;
-  const n = prod ? ek.sel.size : ek.n;
-  const ok = await dialogoApp({ tipo: 'confirmar', titulo: `${ekPrendaNombre(ek.cod)} ${ek.talla} · ${EK_ORIGEN[ek.origen]}`,
-    mensaje: prod ? `Van ${n} etiqueta${n === 1 ? '' : 's'} K, una por cada bulto elegido. El bulto queda con ese código.`
-      : `Van ${n} etiqueta${n === 1 ? '' : 's'} K de ${cant} prendas cada una.${ek.origen === 'sin_corte' ? ' Queda en «Revisar» porque no hay corte anotado.' : ''}`,
+  if (!(cant > 0)) return;
+  const n = ek.n;
+  const deDonde = [bod ? null : ek.corte, ek.nota].filter(Boolean).join(' · ') || null;
+  const ok = await dialogoApp({ tipo: 'confirmar', titulo: `${ekPrendaNombre(ek.cod)} ${ek.talla}`,
+    mensaje: `Van ${n} etiqueta${n === 1 ? '' : 's'} K de ${cant} prendas cada una.${ek.corte ? ' Viene de: ' + (bod ? 'bodega o año pasado' : ek.corte) + '.' : ''}`,
     si: 'Sí, imprimir', no: 'Cancelar' });
   if (!ok || !(await etqRolloOk('chico'))) return;
   ek.ocupado = true; ekRender();
@@ -282,13 +275,12 @@ async function ekImprimir() {
     await _ekCargarQR();
     if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
     const r = await supaFetch('rpc/etiqueta_k_imprimir', 'POST', {
-      p_origen: ek.origen, p_cod_prenda: ek.cod, p_talla: ek.talla,
-      ...(prod ? { p_bultos: [...ek.sel] } : { p_cantidades: Array(n).fill(cant) }),
-      p_de_donde: ek.nota || null,
+      p_origen: bod ? 'bodega' : 'sin_corte', p_cod_prenda: ek.cod, p_talla: ek.talla,
+      p_cantidades: Array(n).fill(cant), p_de_donde: deDonde,
     });
     await ekMandar(r.tanda, (r.etiquetas || []).map((e, i) => ({ ...e, cantidad: e.cantidad || (prod ? 0 : cant), bulto: e.bulto || (prod ? [...ek.sel][i] : null) })), false, ek.talla);
     if (r.revisar) showToast(`Impresas ${ekCodigosLista(r.etiquetas)}. Quedan en «Revisar»: ${r.motivo}.`, 'warn', 10000);
-    ek.sel = new Set(); ek.cant = ''; ek.nota = ''; ek.n = 1;
+    ek.cant = ''; ek.nota = ''; ek.n = 1; ek.corte = null;
   } catch (e) {
     showToast('No se imprimió: ' + e.message, 'error', 9000);
   } finally {

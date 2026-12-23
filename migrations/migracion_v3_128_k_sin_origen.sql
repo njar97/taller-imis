@@ -1,0 +1,5 @@
+-- v3.128 (Javier, 23-dic): en las etiquetas K, decir de qué corte viene es opcional.
+-- En etiqueta_k_imprimir se quita el bloque que mandaba a «Revisar» todo lo de origen 'sin_corte':
+--   IF p_origen = 'sin_corte' THEN v_rev := true; v_mot := 'Sale de producción sin registro de corte'; ELSIF p_origen = 'bodega' THEN
+-- queda:  IF p_origen = 'bodega' THEN
+-- (aplicada en la base el 23-dic reemplazando ese bloque sobre la función vigente)
