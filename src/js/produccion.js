@@ -1569,11 +1569,21 @@ async function prodOperacionDetalle(bultoId, opId, pasoId, operariaId = null, se
         produccion_bulto_id: bultoId, operacion_id: opId, operaria_id: operariaId || null,
         fecha: hoyLocal(), cantidad_realizada: _prodPiezasBulto(bultoId), tipo: 'normal',
       };
-      if (segundos > 0) fila.segundos = Math.round(segundos);
-      await supaFetch('produccion_registro_operacion','POST',[fila]);
-      const todas = (prodDetalleDe[pasoId] || []).every(x => x.id === opId || (h[x.id] || []).length);
+      fila.segundos = segundos > 0 ? Math.round(segundos) : null; fila.operaria = null; fila.observaciones = null;
+      // v3.132 (Javier, 23-dic): en las prendas sin llaves (falda, short…), si se marca una operación de más
+      // adelante, las de antes quedan hechas solas, a nombre de «Conteo (estimado)» y sin pago.
+      const _et = _prodUltEtapas[bultoId] || [], _ops = _prodOpsBulto(bultoId, _et);
+      const _libre = !_ops.some(o => (o.requiere || []).length), _i = _ops.findIndex(o => o.id === opId);
+      const _ordenPaso = (_et.find(e => e.operacion_id === pasoId) || {}).orden;
+      const _antesOps = _libre && _i > 0 ? _ops.slice(0, _i).filter(o => !o.esPaso && o.pasoId === pasoId && !o.hecha) : [];
+      const _antesPasos = _libre && _ordenPaso != null ? _et.filter(e => !e.registro_id && e.orden < _ordenPaso) : [];
+      const _auto = id => ({ produccion_bulto_id: bultoId, operacion_id: id, operaria_id: null, operaria: 'Conteo (estimado)',
+        fecha: hoyLocal(), cantidad_realizada: _prodPiezasBulto(bultoId), tipo: 'normal', segundos: null,
+        observaciones: 'Se marcó una operación de más adelante; esta quedó hecha sola, sin nombre ni pago' });
+      await supaFetch('produccion_registro_operacion','POST',[fila, ..._antesOps.map(o => _auto(o.id)), ..._antesPasos.map(e => _auto(e.operacion_id))]);
+      const todas = (prodDetalleDe[pasoId] || []).every(x => x.id === opId || (h[x.id] || []).length || _antesOps.some(o => o.id === x.id));
       if (todas) {
-        const r = await prodGuardarTerminado(bultoId, pasoId, [{ operaria_id: null, cantidad: _prodPiezasBulto(bultoId) }]);
+        const r = await prodGuardarTerminado(bultoId, pasoId, [{ operaria_id: null, cantidad: _prodPiezasBulto(bultoId) }], true, true);
         if (r === 'ok') _prodAvisoDeshacer(bultoId, pasoId);
         return;
       }
@@ -1882,15 +1892,26 @@ async function prodTerminarEtapa(bultoId, operacionId) {
   const rep = _prodRepartir(_prodPiezasBulto(bultoId), ids);
   return prodGuardarTerminado(bultoId, operacionId, ids.map(id => ({ operaria_id: id, cantidad: rep[id] })));
 }
-async function prodGuardarTerminado(bultoId, operacionId, partes, abrir = true) {
+async function prodGuardarTerminado(bultoId, operacionId, partes, abrir = true, sinAntes = false) {
   const llave = bultoId + '|' + operacionId;
   if (_etapaGuardando.has(llave)) return;
   _etapaGuardando.add(llave);
   try {
-    await supaFetch('produccion_registro_operacion','POST', partes.map(x => ({
-      produccion_bulto_id: bultoId, operacion_id: operacionId, operaria_id: x.operaria_id,
-      fecha: hoyLocal(), cantidad_realizada: x.cantidad, tipo: 'normal',
-    })));
+    // v3.132 (Javier, 23-dic): si se termina un paso de más adelante, los de antes quedan hechos solos
+    // (a nombre de «Conteo (estimado)», sin operaria: no generan pago).
+    const _et = _prodUltEtapas[bultoId] || [], _esta = _et.find(e => e.operacion_id === operacionId);
+    const _antes = _esta && !sinAntes ? _et.filter(e => !e.registro_id && e.orden < _esta.orden) : [];
+    const _n = _antes.length ? _prodPiezasBulto(bultoId) : 0;
+    await supaFetch('produccion_registro_operacion','POST', [
+      ..._antes.map(e => ({
+        produccion_bulto_id: bultoId, operacion_id: e.operacion_id, operaria_id: null, operaria: 'Conteo (estimado)',
+        fecha: hoyLocal(), cantidad_realizada: _n, tipo: 'normal',
+        observaciones: 'Se terminó un paso de más adelante; este quedó hecho solo, sin nombre ni pago',
+      })),
+      ...partes.map(x => ({
+        produccion_bulto_id: bultoId, operacion_id: operacionId, operaria_id: x.operaria_id, operaria: null,
+        fecha: hoyLocal(), cantidad_realizada: x.cantidad, tipo: 'normal', observaciones: null,
+      }))]);
     for (const a of ((_etapasHaciendo[bultoId] || {})[operacionId] || [])) {
       try { await _prodSoltarAsignacion(bultoId, a, 'completada'); } catch (_) {}
     }
