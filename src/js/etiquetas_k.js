@@ -187,9 +187,13 @@ function ekHtml() {
     <div class="etq-nota" style="margin-top:0">Se pegan en el bulto. Salen con la talla y la cantidad ya impresas.</div>
     ${ekRevisarHtml()}
     <div class="ek-paso"><span class="ek-num">1</span> ¿Qué prenda y talla?</div>
-    <div class="etq-tipos ek-chips">${prendas}</div>
+    <div class="etq-tipos ek-chips">${prendas}${chip(ek.cod === 'BLANCO', 'En blanco', "ekPrenda('BLANCO')")}</div>
     ${p ? `<div class="etq-tipos ek-chips">${tallas}</div>` : ''}
     ${listo ? ekDetalleHtml() : ''}
+    ${ek.cod === 'BLANCO' ? `<div class="ek-fila">
+      <span class="ek-n"><button type="button" onclick="ekCambiarN(-1)" aria-label="Menos">−</button><b>${ek.n}</b><button type="button" onclick="ekCambiarN(1)" aria-label="Más">+</button></span>
+      <span>etiquetas en blanco</span></div>
+      <button type="button" class="btn btn-primary ek-imp" ${ek.ocupado ? 'disabled' : ''} onclick="ekImprimirBlanco()"><strong>${ek.ocupado ? 'Mandando…' : 'Imprimir'}</strong><small>${ek.n} en blanco</small></button>` : ''}
     ${ekHistHtml()}`;
 }
 
@@ -235,7 +239,7 @@ function ekBotonHtml(n, sub) {
 
 function ekQuien(u) { return etqEsc(String(u || '').split('@')[0]); }
 function ekCuando(f) { return etqEsc(new Date(f).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })); }
-function ekPrendaNombre(cod) { const p = ek.prendas.find(x => x.cod === cod); return p ? String(p.nombre).charAt(0) + String(p.nombre).slice(1).toLowerCase() : cod; }
+function ekPrendaNombre(cod) { if (cod === 'BLANCO') return 'En blanco'; const p = ek.prendas.find(x => x.cod === cod); return p ? String(p.nombre).charAt(0) + String(p.nombre).slice(1).toLowerCase() : cod; }
 function ekCodigos(t) {
   const c = (t.etiquetas || []).map(e => e.codigo);
   return c.length > 3 ? `${c[0]} a ${c[c.length - 1]}` : c.join(', ');
@@ -258,6 +262,28 @@ function ekHistHtml() {
 }
 
 // ── Imprimir ──────────────────────────────────────────────────────────────
+// v3.136 (Javier, 23-dic): etiquetas K en blanco, para llenarlas después al escanearlas.
+async function ekImprimirBlanco() {
+  if (ek.ocupado || ek.cod !== 'BLANCO') return;
+  if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
+  const n = ek.n;
+  const ok = await dialogoApp({ tipo: 'confirmar', titulo: 'Etiquetas en blanco', mensaje: `Van ${n} etiqueta${n === 1 ? '' : 's'} K en blanco.`, si: 'Sí, imprimir', no: 'Cancelar' });
+  if (!ok || !(await etqRolloOk('chico'))) return;
+  ek.ocupado = true; ekRender();
+  try {
+    await _ekCargarQR();
+    if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
+    const r = await supaFetch('rpc/etiqueta_k_imprimir_blanco', 'POST', { p_n: n });
+    await ekMandar(r.tanda, r.etiquetas || [], false, '');
+    ek.n = 1;
+  } catch (e) {
+    showToast('No se imprimió: ' + e.message, 'error', 9000);
+  } finally {
+    ek.ocupado = false;
+    try { await ekCargar(); } catch (_) { /* se ve lo de antes */ }
+    ekRender();
+  }
+}
 async function ekImprimir() {
   if (ek.ocupado || !ek.cod || !ek.talla) return;
   if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
