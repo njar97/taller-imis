@@ -14,7 +14,7 @@ const KA_CAMPOS = [
   { k: 'color', et: 'Color de tela', base: ['Blanca', 'Celeste', 'Azul', 'Beige'] },
   { k: 'talla', et: 'Talla', base: ['T6', 'T8', 'T10', 'T12', 'T14', 'T16', 'T20'] },
   { k: 'cantidad', et: 'Cantidad', base: [] },
-  { k: 'estado', et: 'Estado', base: ['plancha', 'limpia', 'lista para empaque'] },
+  { k: 'estado', et: 'Paso en que va', base: ['Corte', 'Preparación', 'Armado', 'Limpia'] },
 ];
 // v3.129 (Javier, 23-dic): al elegir la prenda solo salen SUS colores y SUS tallas (las del pedido 2026),
 // para no equivocarse. Se puede escribir otra cosa a mano (por ejemplo, prendas del año pasado).
@@ -184,7 +184,10 @@ function _kaPintar() {
   if (!ka.corrigiendo) {
     m.innerHTML = `<div class="modal-content ka-hoja">${cab}
       <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
-      <div class="ka-campo"><label>¿En qué paso va?</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${String(k.estado || '') === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div></div>
+      <div class="ka-campo"><label>¿En qué paso va?</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${_kaPasoDe(k.estado) === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div>
+        ${(() => { const paso = _kaPasoDe(k.estado), ops = paso ? _kaOpsDePaso(k.prenda, k.color, paso) : []; const act = String(k.estado || '').split(' · ')[1] || '';
+          return ops.length ? `<div class="ka-nota" style="margin:6px 0 4px">Operación dentro de ${_kaEsc(paso)} (si se sabe)</div><div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${ops.map((o, j) => `<button type="button" class="tp-chip${act.toLowerCase() === o.toLowerCase() ? ' sel' : ''}" onclick="kaOper(${j})">${_kaEsc(o)}</button>`).join('')}</div>` : ''; })()}
+        ${k.estado && !_kaPasoDe(k.estado) ? `<div class="ka-nota">Anotado antes como «${_kaEsc(k.estado)}».</div>` : ''}</div>
       ${k.cantidad > 1 ? `<div class="ka-campo"><label for="ka-ap-n">Apartar una parte a otra etiqueta en blanco</label>
         <div style="display:flex;gap:8px;align-items:center"><input id="ka-ap-n" type="number" inputmode="numeric" min="1" max="${k.cantidad - 1}" placeholder="Cuántas" style="flex:1;min-width:0">
         <input id="ka-ap-c" type="text" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="Etiqueta (KHB)" style="flex:1;min-width:0">
@@ -199,6 +202,7 @@ function _kaPintar() {
     ? [...new Set([..._kaUltimos().map(x => String(x.cantidad || '')), ...((ka.usados && ka.usados.cantidad) || [])].filter(Boolean))].slice(0, 6)
     : c.k === 'color' && _kaPlan() ? Object.keys(_kaPlan())
     : c.k === 'talla' && _kaPlan() ? _kaTallasPlan()
+    : c.k === 'estado' ? KA_PASOS
     : _kaSugerencias(c)]));
   const campos = KA_CAMPOS.map(c => {
     const sug = ka.sugs[c.k];
@@ -235,17 +239,42 @@ function kaRepetir() {
   const el = document.getElementById('ka-cantidad'); if (el) el.focus();
 }
 // v3.130 (Javier, 23-dic): con la etiqueta ya anotada, cambiar de paso con un toque y apartar una parte.
-const KA_PASOS = ['plancha', 'limpia', 'lista para empaque'];
-async function kaPaso(i) {
-  const k = ka.k, paso = KA_PASOS[i];
-  if (!k || !paso || ka.ocupado || k.estado === paso) return;
+// v3.134 (Javier, 23-dic): los pasos son los que ya se acordaron para todas las prendas
+// (Corte · Preparación · Armado · Limpia) y, dentro de cada uno, las operaciones de esa prenda con su
+// nombre del taller. Nada de palabras nuevas.
+const KA_PASOS = ['Corte', 'Preparación', 'Armado', 'Limpia'];
+function _kaCodPrenda(prenda, color) {
+  const p = String(prenda || '').trim().toLowerCase(), c = String(color || '').trim().toLowerCase();
+  if (p.startsWith('falda c')) return 'FCE';
+  if (p.startsWith('falda')) return c === 'beige' ? 'FB' : 'F';
+  if (p.startsWith('pantal')) return c === 'beige' ? 'PB' : 'P';
+  if (p.startsWith('short')) return 'S';
+  if (p.startsWith('camisa')) return c === 'celeste' ? 'CC' : 'C';
+  return null;
+}
+// Operaciones de la prenda dentro de un paso (las que ya están cargadas en la app). Camisa todavía no las tiene repartidas.
+function _kaOpsDePaso(prenda, color, paso) {
+  const cod = _kaCodPrenda(prenda, color);
+  const pasos = (typeof prodPasosDe !== 'undefined' && cod && prodPasosDe[cod]) || [];
+  const pp = pasos.find(x => String(x.nombre).toLowerCase() === String(paso || '').toLowerCase());
+  return pp && typeof prodDetalleDe !== 'undefined' ? (prodDetalleDe[pp.id] || []).map(x => x.nombre) : [];
+}
+function _kaPasoDe(estado) { const p = String(estado || '').split(' · ')[0].toLowerCase(); return KA_PASOS.find(x => x.toLowerCase() === p) || null; }
+async function kaOper(j) {
+  const k = ka.k, paso = k && _kaPasoDe(k.estado); if (!k || !paso || ka.ocupado) return;
+  const op = _kaOpsDePaso(k.prenda, k.color, paso)[j]; if (!op) return;
+  return _kaPonerEstado(`${paso} · ${op}`);
+}
+async function _kaPonerEstado(estado) {
+  const k = ka.k; if (!k || ka.ocupado || k.estado === estado) return;
   ka.ocupado = true;
   try {
-    await supaFetch('rpc/etiqueta_k_asignar', 'POST', { p_codigo: k.codigo, p_prenda: k.prenda, p_color: k.color || null, p_talla: k.talla, p_cantidad: k.cantidad, p_estado: paso });
-    showToast(`${k.codigo}: pasó a ${paso}`, 'success', 5000);
+    await supaFetch('rpc/etiqueta_k_asignar', 'POST', { p_codigo: k.codigo, p_prenda: k.prenda, p_color: k.color || null, p_talla: k.talla, p_cantidad: k.cantidad, p_estado: estado });
+    showToast(`${k.codigo}: va en ${estado}`, 'success', 5000);
     await kaAbrir(k.codigo);
   } catch (e) { ka.ocupado = false; showToast(String(e.message || e), 'error', 9000); }
 }
+async function kaPaso(i) { const p = KA_PASOS[i]; if (p) return _kaPonerEstado(p); }
 async function kaDividir() {
   const k = ka.k; if (!k || ka.ocupado) return;
   const n = parseInt((document.getElementById('ka-ap-n') || {}).value, 10);
