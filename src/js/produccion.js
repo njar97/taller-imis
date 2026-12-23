@@ -1246,7 +1246,12 @@ function renderEtapasBulto(bultoId, etapas) {
     cont.innerHTML = _prodPanelPasos(bultoId, etapas, sigue, lista);
     return;
   }
-  cont.innerHTML = lista;
+  // v3.131 (Javier, 23-dic): «¿En qué paso va?» — un toque y lo de antes queda hecho, sin pedir operaria.
+  const vaEn = faltan.length > 1 ? `<div style="border:1px solid #cfd8dc;border-radius:8px;padding:8px;margin-bottom:8px;background:#fff">
+      <div style="font-size:13px;font-weight:700;margin-bottom:2px">¿En qué paso va?</div>
+      <div style="font-size:11px;color:#5b6b7b;margin-bottom:6px">Toque el paso. Lo de antes queda como hecho, sin nombre ni pago.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${faltan.slice(1).map(e => `<button type="button" class="tp-chip" style="min-height:40px" onclick="prodVaEn('${bultoId}','${e.operacion_id}')">${e.orden}. ${escapeHtmlProd(String(e.operacion_nombre).split(' (')[0])}</button>`).join('')}</div></div>` : '';
+  cont.innerHTML = vaEn + lista;
   if (sigue) {
     const el = document.getElementById(`pick-${bultoId}-${sigue.operacion_id}`);
     if (el && el.parentElement) el.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1849,6 +1854,26 @@ async function _prodSoltarAsignacion(bultoId, a, estadoFinal) {
 }
 // «Terminado» de un toque: si ya hay gente anotada en proceso se guarda con
 // ellas (piezas repartidas parejo); si no hay nadie, pregunta quién la terminó.
+// Marca como hechas todas las operaciones anteriores a la elegida (o todas, si no se elige ninguna).
+// Van a nombre de «Conteo (estimado)», sin operaria: no generan pago. Se deshacen una por una con ↶.
+async function prodVaEn(bultoId, operacionId) {
+  const etapas = _prodUltEtapas[bultoId] || [];
+  const hasta = operacionId ? etapas.find(e => e.operacion_id === operacionId) : null;
+  const marcar = etapas.filter(e => !e.registro_id && (!hasta || e.orden < hasta.orden));
+  if (!marcar.length) return;
+  const txt = hasta ? `¿El bulto va en «${hasta.orden}. ${hasta.operacion_nombre}»?` : '¿El bulto ya tiene TODO terminado?';
+  if (!(await confirmar(`${txt} Se marcan ${marcar.length} paso${marcar.length === 1 ? '' : 's'} como hecho${marcar.length === 1 ? '' : 's'}, sin nombre ni pago.`))) return;
+  const n = _prodPiezasBulto(bultoId);
+  try {
+    await supaFetch('produccion_registro_operacion', 'POST', marcar.map(e => ({
+      produccion_bulto_id: bultoId, operacion_id: e.operacion_id, operaria: 'Conteo (estimado)',
+      fecha: hoyLocal(), cantidad_realizada: n, tipo: 'normal',
+      observaciones: 'Marcado con «¿En qué paso va?» al escanear; sin nombre ni pago',
+    })));
+    showToast(hasta ? `Va en ${hasta.operacion_nombre}` : 'Todo marcado como terminado', 'success', 5000);
+    await prodRecargarEnSuLugar(bultoId, true);
+  } catch (e) { showToast('No se guardó: ' + (e.message || e), 'error', 8000); }
+}
 async function prodTerminarEtapa(bultoId, operacionId) {
   const ya = ((_etapasHaciendo[bultoId] || {})[operacionId] || []).map(a => a.operaria_id);
   const ids = [...new Set(ya)];
