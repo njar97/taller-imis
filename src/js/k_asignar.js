@@ -90,7 +90,7 @@ async function kaAbrir(codigo) {
   } catch (e) { showToast('No se pudo leer la etiqueta: ' + (e.message || e), 'error', 8000); return; }
   if (!k) { showToast(`No hay ninguna etiqueta ${codigo}.`, 'error', 7000); return; }
   if (k.anulada) { showToast(`La etiqueta ${k.codigo} está anulada. No la use.`, 'warn', 10000); return; }
-  ka.k = k; ka.corrigiendo = !k.prenda; ka.ocupado = false;
+  ka.k = k; ka.corrigiendo = !k.prenda; ka.ocupado = false; ka.mas = false;
   ka.val = k.prenda ? { prenda: k.prenda, color: k.color || '', talla: k.talla || '', cantidad: k.cantidad || '', estado: k.estado || '' } : { prenda: '', color: '', talla: '', cantidad: '', estado: '' };
   _kaPintar();
   _kaUsados().then(() => { if (ka.k && ka.k.codigo === k.codigo && ka.corrigiendo) _kaPintar(); });
@@ -104,7 +104,13 @@ async function kaAbrirBulto(bultoId) {
   if (!b) { showToast('No se encontró ese bulto.', 'error', 6000); return; }
   ka.k = null; kaB = { id: bultoId, b, etapas: null, ocupado: false };
   _kaPintarBulto();
-  try { kaB.etapas = await supaFetch('vw_bulto_etapas', 'GET', null, `?produccion_bulto_id=eq.${bultoId}&order=orden&limit=60`) || []; }
+  try {
+    const [et, reg] = await Promise.all([
+      supaFetch('vw_bulto_etapas', 'GET', null, `?produccion_bulto_id=eq.${bultoId}&order=orden&limit=60`),
+      supaFetch('produccion_registro_operacion', 'GET', null, `?produccion_bulto_id=eq.${bultoId}&tipo=eq.normal&select=operacion_id&limit=500`).catch(() => []),
+    ]);
+    kaB.etapas = et || []; kaB.hechas = new Set((reg || []).map(r => r.operacion_id));
+  }
   catch (e) { kaB.etapas = []; showToast('No se cargaron los pasos: ' + (e.message || e), 'error', 7000); }
   if (kaB && kaB.id === bultoId) _kaPintarBulto();
 }
@@ -121,9 +127,11 @@ function _kaPintarBulto() {
     : `<div class="ka-campo"><label>Va en</label>
       <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${et.map((e, i) => {
         const hecho = !!e.registro_id, aqui = sigue && e.operacion_id === sigue.operacion_id;
-        const corto = String(e.operacion_nombre).split(' (')[0];
-        return `<button type="button" class="tp-chip${aqui ? ' sel' : ''}" style="min-height:42px${hecho ? ';background:#DCFCE7;color:#166534' : ''}" ${hecho || aqui ? 'disabled' : ''} onclick="kaBultoVaEn(${i})">${hecho ? '✓ ' : ''}${_kaEsc(corto)}</button>`;
+        return _kaChip(e.operacion_nombre, hecho, aqui, hecho || aqui ? '' : `kaBultoVaEn(${i})`);
       }).join('')}</div>
+      ${(() => { const ops = sigue && typeof prodDetalleDe !== 'undefined' ? (prodDetalleDe[sigue.operacion_id] || []) : []; const hs = kaB.hechas || new Set();
+        const prim = ops.findIndex(o => !hs.has(o.id));
+        return ops.length ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${ops.map((o, j) => _kaChip(o.nombre, hs.has(o.id), j === prim, hs.has(o.id) || j === prim ? '' : `kaBultoOper(${j})`)).join('')}</div>` : ''; })()}
       ${fin ? '<div class="ka-nota">Ya está en bodega.</div>' : !sigue ? '<div class="ka-nota">Falta pasarlo a bodega.</div>' : ''}</div>`;
   m.innerHTML = `<div class="modal-content ka-hoja">
     <div class="ka-cab"><span class="ka-cod">${_kaEsc(codigo)}</span><span class="ka-sub">Corte ${_kaEsc(b.codigo_corte || '')}</span>
@@ -152,6 +160,26 @@ async function kaBultoVaEn(i) {
     if (kaB && kaB.id === id) await kaAbrirBulto(id);
   } catch (e) { if (kaB) kaB.ocupado = false; showToast('No se guardó: ' + (e.message || e), 'error', 8000); }
 }
+// Va en una operación de más adelante dentro del paso: las de antes (y los pasos de antes) quedan hechas, sin nombre ni pago.
+async function kaBultoOper(j) {
+  if (!kaB || kaB.ocupado || !kaB.etapas) return;
+  const id = kaB.id, sigue = kaB.etapas.find(e => !e.registro_id); if (!sigue) return;
+  const ops = (typeof prodDetalleDe !== 'undefined' && prodDetalleDe[sigue.operacion_id]) || [], hs = kaB.hechas || new Set();
+  const hasta = ops[j]; if (!hasta) return;
+  const marcar = [...kaB.etapas.filter(e => !e.registro_id && e.orden < sigue.orden).map(e => e.operacion_id), ...ops.slice(0, j).filter(o => !hs.has(o.id)).map(o => o.id)];
+  if (!marcar.length) return;
+  if (!(await confirmar(`¿Va en «${hasta.nombre}»? Lo de antes queda hecho.`))) return;
+  kaB.ocupado = true;
+  try {
+    const n = Number(kaB.b.cantidad_final || kaB.b.cantidad_original) || 0;
+    await supaFetch('produccion_registro_operacion', 'POST', marcar.map(op => ({
+      produccion_bulto_id: id, operacion_id: op, operaria: 'Conteo (estimado)', fecha: hoyLocal(), cantidad_realizada: n, tipo: 'normal',
+      observaciones: 'Marcado con «Va en»; sin nombre ni pago' })));
+    showToast(`Va en ${hasta.nombre}`, 'success', 5000);
+    if (typeof prodRecargarEnSuLugar === 'function') { try { await prodRecargarEnSuLugar(id, false); } catch (_) { /* la ficha igual se actualiza */ } }
+    if (kaB && kaB.id === id) await kaAbrirBulto(id);
+  } catch (e) { if (kaB) kaB.ocupado = false; showToast('No se guardó: ' + (e.message || e), 'error', 8000); }
+}
 function kaBultoDetalle() {
   const id = kaB && kaB.id; if (!id) return;
   kaCerrar();
@@ -175,6 +203,10 @@ function _kaModal() {
   m.style.display = 'flex';
   return m;
 }
+// v3.140 (Javier, 23-dic): la MISMA ficha para la etiqueta K y para el código original: mismos botones y colores.
+function _kaChip(txt, hecho, aqui, fn) {
+  return `<button type="button" class="tp-chip${aqui ? ' sel' : ''}" style="min-height:42px${hecho ? ';background:#DCFCE7;color:#166534' : ''}" onclick="${fn}">${hecho ? '✓ ' : ''}${_kaEsc(String(txt).split(' (')[0])}</button>`;
+}
 function _kaPintar() {
   const k = ka.k; if (!k) return;
   const m = _kaModal();
@@ -182,17 +214,22 @@ function _kaPintar() {
   const cab = `<div class="ka-cab"><span class="ka-cod">${_kaEsc(k.codigo)}</span><span class="ka-sub">${k.prenda ? '' : 'Nueva'}</span>
     <button type="button" class="ka-x" onclick="kaCerrar()" aria-label="Cerrar">✕</button></div>`;
   if (!ka.corrigiendo) {
+    const paso = _kaPasoDe(k.estado), ip = KA_PASOS.indexOf(paso);
+    const ops = paso ? _kaOpsDePaso(k.prenda, k.color, paso) : [], act = String(k.estado || '').split(' · ')[1] || '';
+    const io = ops.findIndex(o => o.toLowerCase() === act.toLowerCase());
     m.innerHTML = `<div class="modal-content ka-hoja">${cab}
-      <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
-      <div class="ka-campo"><label>Va en</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${_kaPasoDe(k.estado) === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div>
-        ${(() => { const paso = _kaPasoDe(k.estado), ops = paso ? _kaOpsDePaso(k.prenda, k.color, paso) : []; const act = String(k.estado || '').split(' · ')[1] || '';
-          return ops.length ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${ops.map((o, j) => `<button type="button" class="tp-chip${act.toLowerCase() === o.toLowerCase() ? ' sel' : ''}" onclick="kaOper(${j})">${_kaEsc(o)}</button>`).join('')}</div>` : ''; })()}</div>
-      ${k.cantidad > 1 ? `<div class="ka-campo"><label for="ka-ap-n">Apartar una parte</label>
+      <div class="ka-ya"><strong>${_kaEsc(_kaResumen({ ...k, estado: '' }))}</strong></div>
+      <div class="ka-campo"><label>Va en</label>
+        <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${KA_PASOS.map((p, i) => _kaChip(p, i < ip, i === ip, `kaPaso(${i})`)).join('')}</div>
+        ${ops.length ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${ops.map((o, j) => _kaChip(o, io >= 0 && j < io, j === io, `kaOper(${j})`)).join('')}</div>` : ''}</div>
+      ${ka.mas ? `${k.cantidad > 1 ? `<div class="ka-campo"><label for="ka-ap-n">Apartar una parte</label>
         <div style="display:flex;gap:8px;align-items:center"><input id="ka-ap-n" type="number" inputmode="numeric" min="1" max="${k.cantidad - 1}" placeholder="Cuántas" style="flex:1;min-width:0">
         <input id="ka-ap-c" type="text" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="A la etiqueta" style="flex:1;min-width:0">
         <button type="button" class="btn btn-ghost" onclick="kaDividir()">Apartar</button></div></div>` : ''}
       <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="kaQuitar()">Quitar</button>
-        <button type="button" class="btn btn-primary" onclick="kaCorregir()">Corregir</button></div></div>`;
+        <button type="button" class="btn btn-ghost" onclick="kaCorregir()">Corregir</button></div>` : ''}
+      <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="ka.mas=!ka.mas;_kaPintar()">${ka.mas ? 'Menos opciones' : 'Más opciones'}</button>
+        <button type="button" class="btn btn-primary" onclick="kaCerrar()">Listo</button></div></div>`;
     return;
   }
   const ult = _kaUltimos()[0];
