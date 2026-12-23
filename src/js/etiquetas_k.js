@@ -92,12 +92,15 @@ function ekDibujar(codigo, id8, talla, cant) {
 
 // ── Carga ─────────────────────────────────────────────────────────────────
 async function ekCargar() {
-  const [plan, bultos, tandas, origen] = await Promise.all([
+  // v3.127: si la lista de tandas falla (internet o base ocupada) se intenta otra vez; un tropiezo no deja la hoja trabada.
+  const leerTandas = () => supaFetch('vw_etiqueta_k', 'GET', null, '?order=creado_en.desc&limit=60');
+  let [plan, bultos, tandas, origen] = await Promise.all([
     supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,nombre_prenda,talla_2026&limit=500').catch(() => []),
     supaFetch('vw_produccion_estado', 'GET', null, '?produccion_bulto_id=not.is.null&codigo_corte=neq.SIM-DEMO&anulado=eq.false&select=produccion_bulto_id,codigo_bulto,codigo_corte,fecha_corte,numero_rollo,cod_prenda,talla_key_salida,cantidad_original,estado_manual&limit=3000').catch(() => []),
-    supaFetch('vw_etiqueta_k', 'GET', null, '?order=creado_en.desc&limit=60').catch(() => null),
+    leerTandas().catch(() => null),
     supaFetch('vw_etiqueta_bolsa_origen', 'GET', null, '?select=cod_prenda,talla,viejas_total&limit=1000').catch(() => []),
   ]);
+  for (let i = 0; i < 2 && tandas === null; i++) { await new Promise(r => setTimeout(r, 1200)); tandas = await leerTandas().catch(() => null); }
   if (!prodEquivIdx) {
     try {
       const eq = await supaFetch('talla_equivalencia', 'GET', null, '?select=cod_prenda,talla_vieja,talla_2026,largo_2026_cm');
@@ -109,10 +112,10 @@ async function ekCargar() {
   (plan || []).forEach(p => { const k = c(p.cod_prenda); if (!vistos.has(k)) vistos.set(k, { cod: k, nombre: p.nombre_prenda, tallas: new Set() }); vistos.get(k).tallas.add(p.talla_2026); });
   ek.prendas = [...vistos.values()].map(p => ({ ...p, tallas: [...p.tallas].sort((a, b) => (parseInt(a.slice(1), 10) || 99) - (parseInt(b.slice(1), 10) || 99)) }));
   ek.bultos = (bultos || []).map(b => ({ ...b, cod: c(b.cod_prenda), talla: prodTalla2026(b.cod_prenda, b.talla_key_salida) }));
-  ek.tandas = tandas;   // null = la base todavía no tiene v3.118
+  ek.tandas = tandas;   // null = no se pudo leer
   ek.viejas = new Map();
   (origen || []).forEach(o => { const k = c(o.cod_prenda) + '|' + o.talla; ek.viejas.set(k, (ek.viejas.get(k) || 0) + (Number(o.viejas_total) || 0)); });
-  ek.cargado = true;
+  ek.cargado = tandas !== null || !!ek.prendas.length;
 }
 // Bulto → su K viva (si ya tiene)
 function ekKDe(bultoId) {
@@ -152,6 +155,7 @@ async function ekAbrir() {
   if (!ek.cargado) { try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } }
   ekRender();
 }
+async function ekReintentar() { ek.cargado = false; ekRender(); try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } ek.cargado = true; ekRender(); }
 function ekCerrar() { const m = document.getElementById('ek-modal'); if (m) m.style.display = 'none'; }
 function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.origen = null; ek.sel = new Set(); ekRender(); }
 function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.origen = null; ek.sel = new Set(); ekRender(); }
@@ -166,7 +170,7 @@ function ekBultosDe() {
 
 function ekHtml() {
   if (!ek.cargado) return `<div class="text-muted" style="padding:20px;text-align:center">Cargando bultos…</div>`;
-  if (ek.tandas === null) return `<div class="etq-nota">Falta preparar la base para las etiquetas K (v3.118). Avise a Javier.</div>`;
+  if (ek.tandas === null) return `<div class="etq-nota">No se pudo cargar la lista de etiquetas K. Revise el internet.</div><button type="button" class="btn btn-primary" style="width:100%;min-height:48px" onclick="ekReintentar()">Volver a intentar</button>`;
   const p = ek.prendas.find(x => x.cod === ek.cod);
   const chip = (sel, txt, fn) => `<button type="button" class="etq-chip${sel ? ' sel' : ''}" onclick="${fn}">${etqEsc(txt)}</button>`;
   const prendas = ek.prendas.map(x => chip(x.cod === ek.cod, String(x.nombre || x.cod).charAt(0) + String(x.nombre || x.cod).slice(1).toLowerCase(), `ekPrenda('${x.cod}')`)).join('');
