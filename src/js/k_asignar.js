@@ -14,7 +14,7 @@ const KA_CAMPOS = [
   { k: 'color', et: 'Color de tela', base: ['Blanca', 'Celeste', 'Azul', 'Beige'] },
   { k: 'talla', et: 'Talla', base: ['T6', 'T8', 'T10', 'T12', 'T14', 'T16', 'T20'] },
   { k: 'cantidad', et: 'Cantidad', base: [] },
-  { k: 'estado', et: 'Estado', base: ['limpia', 'plancha'] },
+  { k: 'estado', et: 'Estado', base: ['plancha', 'limpia', 'lista para empaque'] },
 ];
 // v3.129 (Javier, 23-dic): al elegir la prenda solo salen SUS colores y SUS tallas (las del pedido 2026),
 // para no equivocarse. Se puede escribir otra cosa a mano (por ejemplo, prendas del año pasado).
@@ -121,6 +121,11 @@ function _kaPintar() {
   if (!ka.corrigiendo) {
     m.innerHTML = `<div class="modal-content ka-hoja">${cab}
       <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
+      <div class="ka-campo"><label>Pasó a</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${String(k.estado || '') === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div></div>
+      ${k.cantidad > 1 ? `<div class="ka-campo"><label for="ka-ap-n">Apartar una parte a otra etiqueta en blanco</label>
+        <div style="display:flex;gap:8px;align-items:center"><input id="ka-ap-n" type="number" inputmode="numeric" min="1" max="${k.cantidad - 1}" placeholder="Cuántas" style="flex:1;min-width:0">
+        <input id="ka-ap-c" type="text" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="Etiqueta (KHB)" style="flex:1;min-width:0">
+        <button type="button" class="btn btn-ghost" onclick="kaDividir()">Apartar</button></div></div>` : ''}
       <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="kaQuitar()">Quitar</button>
         <button type="button" class="btn btn-primary" onclick="kaCorregir()">Corregir</button></div></div>`;
     return;
@@ -165,6 +170,32 @@ function kaRepetir() {
   Object.assign(ka.val, { prenda: u.prenda || '', color: u.color || '', talla: u.talla || '', estado: u.estado || '' });
   _kaPintar();
   const el = document.getElementById('ka-cantidad'); if (el) el.focus();
+}
+// v3.130 (Javier, 23-dic): con la etiqueta ya anotada, cambiar de paso con un toque y apartar una parte.
+const KA_PASOS = ['plancha', 'limpia', 'lista para empaque'];
+async function kaPaso(i) {
+  const k = ka.k, paso = KA_PASOS[i];
+  if (!k || !paso || ka.ocupado || k.estado === paso) return;
+  ka.ocupado = true;
+  try {
+    await supaFetch('rpc/etiqueta_k_asignar', 'POST', { p_codigo: k.codigo, p_prenda: k.prenda, p_color: k.color || null, p_talla: k.talla, p_cantidad: k.cantidad, p_estado: paso });
+    showToast(`${k.codigo}: pasó a ${paso}`, 'success', 5000);
+    await kaAbrir(k.codigo);
+  } catch (e) { ka.ocupado = false; showToast(String(e.message || e), 'error', 9000); }
+}
+async function kaDividir() {
+  const k = ka.k; if (!k || ka.ocupado) return;
+  const n = parseInt((document.getElementById('ka-ap-n') || {}).value, 10);
+  const cod = String((document.getElementById('ka-ap-c') || {}).value || '').trim().toUpperCase();
+  if (!(n >= 1 && n < k.cantidad)) { showToast(`Se pueden apartar de 1 a ${k.cantidad - 1}`, 'warn'); return; }
+  if (!/^K[A-Z]{2}$/.test(cod)) { showToast('Escriba el código de la etiqueta en blanco (3 letras, empieza con K)', 'warn', 7000); return; }
+  if (!(await confirmar(`¿Apartar ${n} de ${k.codigo} a la etiqueta ${cod}? En ${k.codigo} quedan ${k.cantidad - n}.`))) return;
+  ka.ocupado = true;
+  try {
+    await supaFetch('rpc/etiqueta_k_dividir', 'POST', { p_codigo: k.codigo, p_nueva: cod, p_cantidad: n });
+    showToast(`${cod}: ${n} · ${k.codigo}: quedan ${k.cantidad - n}`, 'success', 8000);
+    await kaAbrir(k.codigo);
+  } catch (e) { ka.ocupado = false; showToast(String(e.message || e), 'error', 9000); }
 }
 function kaCorregir() { ka.corrigiendo = true; _kaPintar(); _kaUsados().then(() => ka.corrigiendo && _kaPintar()); }
 function kaNoCorregir() { ka.corrigiendo = false; _kaPintar(); }
