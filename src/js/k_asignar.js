@@ -304,7 +304,10 @@ async function kaGuardar() {
     _kaRecordar({ codigo: ka.k.codigo, prenda: v.prenda.trim(), color: String(v.color || '').trim(), talla: String(v.talla).trim().toUpperCase(), cantidad: n, estado: String(v.estado || '').trim().toLowerCase() });
     ka.usados = null;
     showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
-    kaCerrar();
+    // v3.139 (Javier, 23-dic): si ese paso tiene operaciones, queda la ficha abierta para decir en cuál va.
+    const _cod = ka.k.codigo, _paso = _kaPasoDe(v.estado);
+    if (_paso && _kaOpsDePaso(v.prenda, v.color, _paso).length) { ka.ocupado = false; ka.corrigiendo = false; await kaAbrir(_cod); }
+    else kaCerrar();
   } catch (e) {
     ka.ocupado = false; _kaPintar();
     const msg = String(e.message || e);
