@@ -1517,3 +1517,37 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .prod-im-b .tp-im-n { font-size: 17px; } .prod-im-va { font-size: 14px; font-weight: 600; color: #1D4ED8; }
 .prod-im-b tr.listo .tp-im-n, .prod-im-b tr.listo b { color: var(--tinta2); font-weight: 400; } .prod-im-b tr.listo .prod-im-va { color: #2E7D4F; }
 .prod-im-b tr.sel > td { background: #EAF2FB; } .prod-im-caja td.prod-im-det { padding: 4px 0 10px; text-align: left; white-space: normal; }
+/* v3.121: etiqueta K nueva · asignar al escanear (hoja compacta, chips de sugerencia) */
+.ka-modal { align-items: flex-end; padding: 0; z-index: 1700; }
+.ka-hoja { max-width: 480px; border-radius: 16px 16px 0 0; padding: 0 14px calc(12px + env(safe-area-inset-bottom)); max-height: 94vh; overflow-y: auto; }
+.ka-cab { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; position: sticky; top: 0; background: #fff; }
+.ka-cod { font-size: 26px; font-weight: 800; letter-spacing: .04em; color: var(--tinta); }
+.ka-sub { flex: 1; font-size: 13px; color: var(--tinta2); }
+.ka-x { border: 0; background: none; font-size: 20px; min-width: 44px; min-height: 44px; cursor: pointer; }
+.ka-rep { display: block; width: 100%; text-align: left; border: 1px dashed #93A3B8; border-radius: 10px; background: #F4F7FB; padding: 9px 10px; font: inherit; font-size: 13px; color: var(--tinta); margin-bottom: 6px; cursor: pointer; }
+.ka-campo { margin-top: 8px; }
+.ka-campo label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta2); margin-bottom: 3px; }
+.ka-campo input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #CBD3DD; border-radius: 10px; font-size: 16px; }
+.ka-sug { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 5px; }
+.ka-sug::-webkit-scrollbar { display: none; }
+.ka-sug .tp-chip { flex: none; padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.ka-nota { font-size: 12px; color: var(--tinta2); margin: 10px 0 4px; }
+.ka-bot { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px; }
+.ka-bot .btn { min-height: 44px; flex: 1; }
+.ka-ya { padding: 10px 0; }
+.ka-ya strong { display: block; font-size: 18px; color: var(--tinta); }
+.ka-ya small { color: var(--tinta2); font-size: 12px; }
+
+/* v3.125 · Empaque: cuenta de las escuelas elegidas y Bodega adentro */
+.etq-esc-cta { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: #EAF2FB; color: var(--tinta); font-size: 14px; }
+.etq-esc-cta b { font-size: 26px; white-space: nowrap; color: var(--c-tender); }
+.etq-bodega { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); font-size: 14px; }
+.etq-bodega strong { flex-basis: 100%; }
+.etq-bodega button { flex: 1; min-height: 44px; border: 1px solid #C9D3DF; border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; }
+.tareas-grid[style*="--pasos:3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* v3.126: hoja propia de etiquetas K (se abre desde la cámara) */
+.ek-modal { padding: 0; background: #F0F4F8; align-items: flex-start; z-index: 1650; }
+.ek-hoja { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #fff; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+.ek-cab { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 10px 0 6px; z-index: 2; font-size: 18px; }
+.ek-x { border: 0; background: none; font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }

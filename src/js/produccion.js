@@ -81,6 +81,8 @@ async function prodAbrirBultoDeEnlace() {
   if (escrito) {
     window._prodHintCodigo = null;
     const hallados = prodBuscarPorCodigo(escrito);
+    // v3.121: K escrita a mano que no es de ningún bulto → asignarle prenda, talla, cantidad y estado.
+    if (!hallados.length && /^K[A-Z]{2}$/.test(escrito) && typeof kaAbrir === 'function') { kaAbrir(escrito); return; }
     if (!hallados.length) { showToast(`No hay ningún bulto con el código ${escrito}.`, 'error', 7000); return; }
     if (hallados.length === 1) { prodAbrirBultoElegido(hallados[0].produccion_bulto_id); return; }
     // Varios bultos con ese código (cortes distintos): se elige cuál.
@@ -109,6 +111,8 @@ async function prodAbrirBultoDeEnlace() {
     const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
     const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
     if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    // v3.121: K nueva (de la compu o de la app sin bulto) → se asigna ahí mismo.
+    if (k && !k.anulada && !k.produccion_bulto_id && typeof kaAbrir === 'function') { kaAbrir(k.codigo); return; }
     if (k) {
       showToast(k.anulada ? `La etiqueta ${k.codigo} está anulada. No la use.`
         : `La etiqueta ${k.codigo} salió sin registro de corte. Póngale el código a su bulto con «⋯ → Cambiar código» o avise a Javier.`, 'warn', 10000);

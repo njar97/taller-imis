@@ -1,0 +1,171 @@
+// ══════════════════════════════════════════════════════════════════════
+// ETIQUETA K NUEVA: ASIGNAR AL ESCANEAR (v3.121, Javier 22-dic)
+// «Que la cámara de QR, cuando escanee un sticker nuevo, ahí pueda asignarle
+// una cantidad de una determinada prenda y el estado que está, escribiendo en
+// una caja o que me sugiera según los últimos que haya elegido.»
+// Sale cuando se escanea (o se escribe) una K que no es de ningún bulto.
+// Cada campo es una caja de texto con chips de sugerencias: lo último que se
+// eligió en este teléfono, lo más usado en la base y lo de siempre.
+// No mueve bodega, no crea bultos, no anota operaciones ni pago.
+// ══════════════════════════════════════════════════════════════════════
+
+const KA_CAMPOS = [
+  { k: 'prenda', et: 'Prenda', base: ['Camisa', 'Pantalón', 'Falda', 'Short', 'Falda c/ elástico'] },
+  { k: 'color', et: 'Color de tela', base: ['Blanca', 'Celeste', 'Azul', 'Beige'] },
+  { k: 'talla', et: 'Talla', base: ['T6', 'T8', 'T10', 'T12', 'T14', 'T16', 'T20'] },
+  { k: 'cantidad', et: 'Cantidad', base: [] },
+  { k: 'estado', et: 'Estado', base: ['limpia', 'plancha'] },
+];
+let ka = { k: null, val: {}, usados: null, ocupado: false, corrigiendo: false };
+
+function _kaEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _kaUltimos() { try { return JSON.parse(localStorage.getItem('k-asig-ult') || '[]') || []; } catch (_) { return []; } }
+function _kaRecordar(v) {
+  const l = [v, ..._kaUltimos().filter(x => x.codigo !== v.codigo)].slice(0, 12);
+  try { localStorage.setItem('k-asig-ult', JSON.stringify(l)); } catch (_) { /* sin almacenamiento */ }
+}
+// Lo más usado en la base (últimas 300 asignaciones). Si la base todavía no lo tiene, nada.
+async function _kaUsados() {
+  if (ka.usados) return ka.usados;
+  try {
+    const r = await supaFetch('etiqueta_k', 'GET', null, '?asignado_en=not.is.null&prenda=not.is.null&select=prenda,color,talla,cantidad,estado&order=asignado_en.desc&limit=300');
+    const cuenta = {};
+    for (const f of r || []) for (const c of KA_CAMPOS) {
+      const v = f[c.k]; if (v == null || v === '') continue;
+      (cuenta[c.k] = cuenta[c.k] || new Map()).set(String(v), ((cuenta[c.k] || new Map()).get(String(v)) || 0) + 1);
+    }
+    ka.usados = Object.fromEntries(Object.entries(cuenta).map(([k, m]) => [k, [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0])]));
+  } catch (_) { ka.usados = {}; }
+  return ka.usados;
+}
+// Sugerencias de un campo: últimos de este teléfono → más usados → los de siempre. Sin repetir.
+function _kaSugerencias(campo) {
+  const ult = _kaUltimos().map(x => x[campo.k]).filter(v => v != null && v !== '').map(String);
+  const usados = (ka.usados && ka.usados[campo.k]) || [];
+  const vistos = new Set(), out = [];
+  for (const v of [...ult, ...usados, ...campo.base]) {
+    const n = v.toLowerCase();
+    if (vistos.has(n)) continue;
+    vistos.add(n); out.push(v);
+    if (out.length >= (campo.k === 'talla' ? 7 : 6)) break;
+  }
+  return out;
+}
+function _kaResumen(v) {
+  const p = [v.prenda, v.color ? String(v.color).toLowerCase() : ''].filter(Boolean).join(' ');
+  return `${p} ${v.talla || ''}${v.cantidad ? ' · ' + v.cantidad : ''}${v.estado ? ' · ' + v.estado : ''}`.trim();
+}
+
+// Abre la hoja para la K (desde el QR o el código escrito).
+async function kaAbrir(codigo) {
+  let k = null;
+  try {
+    const r = await supaFetch('etiqueta_k', 'GET', null, `?codigo=eq.${encodeURIComponent(String(codigo).toUpperCase())}&select=*&limit=1`);
+    k = (r && r[0]) || null;
+  } catch (e) { showToast('No se pudo leer la etiqueta: ' + (e.message || e), 'error', 8000); return; }
+  if (!k) { showToast(`No hay ninguna etiqueta ${codigo}.`, 'error', 7000); return; }
+  if (k.anulada) { showToast(`La etiqueta ${k.codigo} está anulada. No la use.`, 'warn', 10000); return; }
+  ka.k = k; ka.corrigiendo = !k.prenda; ka.ocupado = false;
+  ka.val = k.prenda ? { prenda: k.prenda, color: k.color || '', talla: k.talla || '', cantidad: k.cantidad || '', estado: k.estado || '' } : { prenda: '', color: '', talla: '', cantidad: '', estado: '' };
+  _kaPintar();
+  _kaUsados().then(() => { if (ka.k && ka.k.codigo === k.codigo && ka.corrigiendo) _kaPintar(); });
+}
+function kaCerrar() {
+  const m = document.getElementById('ka-modal');
+  if (m) m.style.display = 'none';
+  ka.k = null;
+}
+function _kaModal() {
+  let m = document.getElementById('ka-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ka-modal'; m.className = 'modal ka-modal';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    m.addEventListener('click', e => { if (e.target === m) kaCerrar(); });
+    document.body.appendChild(m);
+  }
+  m.style.display = 'flex';
+  return m;
+}
+function _kaPintar() {
+  const k = ka.k; if (!k) return;
+  const m = _kaModal();
+  const cuando = k.asignado_en ? new Date(k.asignado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  const cab = `<div class="ka-cab"><span class="ka-cod">${_kaEsc(k.codigo)}</span><span class="ka-sub">${k.prenda ? 'Etiqueta ya asignada' : 'Etiqueta nueva · sin asignar'}</span>
+    <button type="button" class="ka-x" onclick="kaCerrar()" aria-label="Cerrar">✕</button></div>`;
+  if (!ka.corrigiendo) {
+    m.innerHTML = `<div class="modal-content ka-hoja">${cab}
+      <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
+      <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="kaQuitar()">Quitar</button>
+        <button type="button" class="btn btn-primary" onclick="kaCorregir()">Corregir</button></div></div>`;
+    return;
+  }
+  const ult = _kaUltimos()[0];
+  const repetir = ult && !k.prenda ? `<button type="button" class="ka-rep" onclick="kaRepetir()">↻ Igual que ${_kaEsc(ult.codigo)}: <b>${_kaEsc(_kaResumen({ ...ult, cantidad: null }))}</b></button>` : '';
+  ka.sugs = Object.fromEntries(KA_CAMPOS.map(c => [c.k, c.k === 'cantidad'
+    ? [...new Set([..._kaUltimos().map(x => String(x.cantidad || '')), ...((ka.usados && ka.usados.cantidad) || [])].filter(Boolean))].slice(0, 6)
+    : _kaSugerencias(c)]));
+  const campos = KA_CAMPOS.map(c => {
+    const sug = ka.sugs[c.k];
+    const v = String(ka.val[c.k] ?? '');
+    return `<div class="ka-campo"><label for="ka-${c.k}">${c.et}${c.k === 'color' || c.k === 'estado' ? '' : ' *'}</label>
+      <input id="ka-${c.k}" ${c.k === 'cantidad' ? 'type="number" inputmode="numeric" min="1" max="500"' : 'type="text" autocomplete="off"'} value="${_kaEsc(v)}" oninput="kaEscribe('${c.k}', this.value)">
+      ${sug.length ? `<div class="ka-sug">${sug.map((s, i) => `<button type="button" class="tp-chip${v.toLowerCase() === s.toLowerCase() ? ' sel' : ''}" onclick="kaElegir('${c.k}', ${i})">${_kaEsc(s)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  m.innerHTML = `<div class="modal-content ka-hoja">${cab}${repetir}
+    <form onsubmit="kaGuardar(); return false;">${campos}
+      <div class="ka-nota">No mueve bodega ni anota pago: solo dice qué lleva la etiqueta.</div>
+      <div class="ka-bot">${k.prenda ? '<button type="button" class="btn btn-ghost" onclick="kaNoCorregir()">Cancelar</button>' : ''}
+        <button type="submit" class="btn btn-primary"${ka.ocupado ? ' disabled' : ''}>${ka.ocupado ? 'Guardando…' : 'Guardar'}</button></div>
+    </form></div>`;
+}
+function kaEscribe(campo, v) { ka.val[campo] = v; }
+function kaElegir(campo, i) {
+  const v = (ka.sugs && ka.sugs[campo] || [])[i];
+  if (v == null) return;
+  ka.val[campo] = v;
+  _kaPintar();
+  // Lo que falta, al frente: el primer campo vacío obligatorio.
+  const falta = ['prenda', 'talla', 'cantidad'].find(c => !String(ka.val[c] || '').trim());
+  if (falta) { const el = document.getElementById('ka-' + falta); if (el && falta === 'cantidad') el.focus(); }
+}
+function kaRepetir() {
+  const u = _kaUltimos()[0]; if (!u) return;
+  Object.assign(ka.val, { prenda: u.prenda || '', color: u.color || '', talla: u.talla || '', estado: u.estado || '' });
+  _kaPintar();
+  const el = document.getElementById('ka-cantidad'); if (el) el.focus();
+}
+function kaCorregir() { ka.corrigiendo = true; _kaPintar(); _kaUsados().then(() => ka.corrigiendo && _kaPintar()); }
+function kaNoCorregir() { ka.corrigiendo = false; _kaPintar(); }
+async function kaGuardar() {
+  if (ka.ocupado || !ka.k) return;
+  const v = ka.val, n = parseInt(v.cantidad, 10);
+  if (!String(v.prenda || '').trim()) { showToast('Falta la prenda', 'warn'); return; }
+  if (!String(v.talla || '').trim()) { showToast('Falta la talla', 'warn'); return; }
+  if (!(n >= 1 && n <= 500)) { showToast('La cantidad va de 1 a 500', 'warn'); return; }
+  ka.ocupado = true; _kaPintar();
+  try {
+    await supaFetch('rpc/etiqueta_k_asignar', 'POST', {
+      p_codigo: ka.k.codigo, p_prenda: v.prenda, p_color: v.color || null, p_talla: v.talla,
+      p_cantidad: n, p_estado: v.estado || null,
+    });
+    _kaRecordar({ codigo: ka.k.codigo, prenda: v.prenda.trim(), color: String(v.color || '').trim(), talla: String(v.talla).trim().toUpperCase(), cantidad: n, estado: String(v.estado || '').trim().toLowerCase() });
+    ka.usados = null;
+    showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
+    kaCerrar();
+  } catch (e) {
+    ka.ocupado = false; _kaPintar();
+    const msg = String(e.message || e);
+    showToast(/etiqueta_k_asignar|PGRST202|404/.test(msg) ? 'Falta poner al día la base (v3.121). Avise a Javier.' : msg, 'error', 9000);
+  }
+}
+async function kaQuitar() {
+  if (!ka.k) return;
+  const motivo = prompt(`¿Por qué se quita lo de ${ka.k.codigo}? (queda anotado)`);
+  if (motivo === null) return;
+  try {
+    await supaFetch('rpc/etiqueta_k_quitar_asignacion', 'POST', { p_codigo: ka.k.codigo, p_motivo: motivo || null });
+    showToast(`${ka.k.codigo} quedó sin asignar`, 'success');
+    kaAbrir(ka.k.codigo);
+  } catch (e) { showToast(String(e.message || e), 'error', 9000); }
+}

@@ -16,8 +16,8 @@ async function initBodega() {
   if (bodegaCache.vistaActual === 'vs_demanda' && typeof tiOcultar2026 === 'function' && tiOcultar2026()) {
     bodegaCache.vistaActual = 'stock';
   }
-  renderBodegaTabs();
-  await cargarBodegaStock();
+  // v3.125: desde Empaque se puede entrar directo a Movimientos o Materiales.
+  await cambiarVistaBodega(bodegaCache.vistaActual || 'stock');
 }
 
 function renderBodegaTabs() {

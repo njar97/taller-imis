@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-22 09:19 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-23 08:41 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1540,6 +1540,40 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .prod-im-b .tp-im-n { font-size: 17px; } .prod-im-va { font-size: 14px; font-weight: 600; color: #1D4ED8; }
 .prod-im-b tr.listo .tp-im-n, .prod-im-b tr.listo b { color: var(--tinta2); font-weight: 400; } .prod-im-b tr.listo .prod-im-va { color: #2E7D4F; }
 .prod-im-b tr.sel > td { background: #EAF2FB; } .prod-im-caja td.prod-im-det { padding: 4px 0 10px; text-align: left; white-space: normal; }
+/* v3.121: etiqueta K nueva · asignar al escanear (hoja compacta, chips de sugerencia) */
+.ka-modal { align-items: flex-end; padding: 0; z-index: 1700; }
+.ka-hoja { max-width: 480px; border-radius: 16px 16px 0 0; padding: 0 14px calc(12px + env(safe-area-inset-bottom)); max-height: 94vh; overflow-y: auto; }
+.ka-cab { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; position: sticky; top: 0; background: #fff; }
+.ka-cod { font-size: 26px; font-weight: 800; letter-spacing: .04em; color: var(--tinta); }
+.ka-sub { flex: 1; font-size: 13px; color: var(--tinta2); }
+.ka-x { border: 0; background: none; font-size: 20px; min-width: 44px; min-height: 44px; cursor: pointer; }
+.ka-rep { display: block; width: 100%; text-align: left; border: 1px dashed #93A3B8; border-radius: 10px; background: #F4F7FB; padding: 9px 10px; font: inherit; font-size: 13px; color: var(--tinta); margin-bottom: 6px; cursor: pointer; }
+.ka-campo { margin-top: 8px; }
+.ka-campo label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta2); margin-bottom: 3px; }
+.ka-campo input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #CBD3DD; border-radius: 10px; font-size: 16px; }
+.ka-sug { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 5px; }
+.ka-sug::-webkit-scrollbar { display: none; }
+.ka-sug .tp-chip { flex: none; padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.ka-nota { font-size: 12px; color: var(--tinta2); margin: 10px 0 4px; }
+.ka-bot { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px; }
+.ka-bot .btn { min-height: 44px; flex: 1; }
+.ka-ya { padding: 10px 0; }
+.ka-ya strong { display: block; font-size: 18px; color: var(--tinta); }
+.ka-ya small { color: var(--tinta2); font-size: 12px; }
+
+/* v3.125 · Empaque: cuenta de las escuelas elegidas y Bodega adentro */
+.etq-esc-cta { display: flex; align-items: center; gap: 14px; margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: #EAF2FB; color: var(--tinta); font-size: 14px; }
+.etq-esc-cta b { font-size: 26px; white-space: nowrap; color: var(--c-tender); }
+.etq-bodega { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linea); font-size: 14px; }
+.etq-bodega strong { flex-basis: 100%; }
+.etq-bodega button { flex: 1; min-height: 44px; border: 1px solid #C9D3DF; border-radius: 10px; background: #fff; color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; }
+.tareas-grid[style*="--pasos:3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* v3.126: hoja propia de etiquetas K (se abre desde la cámara) */
+.ek-modal { padding: 0; background: #F0F4F8; align-items: flex-start; z-index: 1650; }
+.ek-hoja { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #fff; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+.ek-cab { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 10px 0 6px; z-index: 2; font-size: 18px; }
+.ek-x { border: 0; background: none; font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
 
 </style>
 </head>
@@ -1627,7 +1661,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
     <div class="nav-tab active" onclick="switchTab('inicio',this)"><span class="nav-tab-ico">🏠</span><span class="nav-tab-lbl">Inicio</span></div>
     <div class="nav-tab" id="tab-corte" onclick="switchTab('corte',this)"><span class="nav-tab-ico">✂️</span><span class="nav-tab-lbl">Corte</span></div>
     <div class="nav-tab" id="tab-produccion" onclick="switchTab('produccion',this)"><span class="nav-tab-ico">🏭</span><span class="nav-tab-lbl">Producción</span></div>
-    <div class="nav-tab" onclick="switchTab('bodega',this)"><span class="nav-tab-ico">📦</span><span class="nav-tab-lbl">Bodega</span></div>
+    <div class="nav-tab oculto-2026" onclick="switchTab('bodega',this)"><span class="nav-tab-ico">📦</span><span class="nav-tab-lbl">Bodega</span></div>
     <div class="nav-tab" onclick="switchTab('empaque',this)"><span class="nav-tab-ico">🧺</span><span class="nav-tab-lbl">Empaque</span></div>
     <div class="nav-tab" onclick="switchTab('registro',this)"><span class="nav-tab-ico">📋</span><span class="nav-tab-lbl">Registro</span></div>
     <div class="nav-tab" onclick="switchTab('estadistica',this)"><span class="nav-tab-ico">📊</span><span class="nav-tab-lbl">Estadística</span></div>
@@ -1659,7 +1693,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
     <div class="menumas-lista">
       <button type="button" class="menumas-btn" onclick="abrirPestana('corte')"><span class="tj-ico tj-azul"><svg class="ico" aria-hidden="true"><use href="#i-tijera"/></svg></span><span><strong>Corte</strong><small class="solo-asistencia">Trazos, tendidos, bultos y hojas de corte</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('produccion')"><span class="tj-ico tj-ambar"><svg class="ico" aria-hidden="true"><use href="#i-hilo"/></svg></span><span><strong>Producción</strong><small class="solo-asistencia">Bultos, plan por talla y operarias</small></span></button>
-      <button type="button" class="menumas-btn" onclick="abrirPestana('bodega')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-bodega"/></svg></span><span><strong>Bodega</strong><small class="solo-asistencia">Lo que hay en el estante, entradas y conteo</small></span></button>
+      <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('bodega')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-bodega"/></svg></span><span><strong>Bodega</strong><small class="solo-asistencia">Lo que hay en el estante, entradas y conteo</small></span></button>
       <!-- 2026 (v3.70): empacar = etiquetas de bolsa; las escuelas solo en Contratos.
            Lo de antes (.oculto-2026) vuelve con Ajustes → «Mostrar lo de temporadas anteriores». -->
       <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa y hojas de caja</small></span></button>
@@ -1672,7 +1706,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 22-dic · 9:19 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 8:41 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -3901,10 +3935,11 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
   <video id="qr-video" playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover;background:#000"></video>
   <div id="qr-msg" style="width:100%;padding:14px 14px 8px;text-align:center;color:#fff;font-size:16px;font-weight:600"></div>
   <div id="qr-opciones" style="width:100%;padding:0 14px 4px;box-sizing:border-box;max-height:38vh;overflow-y:auto"></div>
-  <form onsubmit="qrAbrirPorCodigo(); return false;" style="width:100%;padding:4px 14px calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px;box-sizing:border-box">
-    <input id="qr-codigo" type="text" oninput="qrSugerir()" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="O escriba el código" aria-label="Código del bulto" style="flex:1;min-width:0;padding:14px 12px;border:0;border-radius:12px;font-size:17px;text-transform:uppercase">
+  <form onsubmit="qrAbrirPorCodigo(); return false;" style="width:100%;padding:4px 14px 8px;display:flex;gap:8px;box-sizing:border-box">
+    <input id="qr-codigo" type="text" oninput="qrSugerir()" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="O escriba el código (3BA, KGG)" aria-label="Código del bulto o de la etiqueta" style="flex:1;min-width:0;padding:14px 12px;border:0;border-radius:12px;font-size:17px;text-transform:uppercase">
     <button type="submit" style="flex:none;padding:14px 18px;border:0;border-radius:12px;background:#16A34A;color:#fff;font-size:17px;font-weight:700;cursor:pointer">Abrir</button>
   </form>
+  <button type="button" onclick="qrIrAImprimirK()" style="width:100%;padding:6px 14px calc(14px + env(safe-area-inset-bottom));border:0;background:none;color:#fff;font-size:14px;text-decoration:underline;cursor:pointer">Imprimir etiquetas K nuevas</button>
 </div>
 
 <script>
@@ -5286,8 +5321,7 @@ const TAREAS_INICIO = [
 const TAREAS_2026 = [
   { id: 'corte',     n: 1, ico: 'tijera',   tit: 'Cortar',  sub: 'El corte que sigue' },
   { id: 'bulto',     n: 2, ico: 'hilo',     tit: 'Coser',   sub: 'Los bultos en costura' },
-  { id: 'bodega',    n: 3, ico: 'bodega',   tit: 'Bodega',  sub: 'Dar entrada' },
-  { id: 'etiquetas', n: 4, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
+  { id: 'etiquetas', n: 3, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
 ];
 // true = temporada por cantidades (2026) con lo de antes escondido (core.js)
 function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
@@ -5309,7 +5343,7 @@ function tareasInicioHtml() {
   return `
     <section class="card tareas-card" id="dash-tareas" data-modo="${dashEs2026() ? '2026' : 'antes'}" aria-label="Pasos del trabajo">
       ${ayuda}
-      <div class="tareas-grid">
+      <div class="tareas-grid" style="--pasos:${tareasDeHoy().length}">
         ${tareasDeHoy().map(t => `
         <button type="button" class="tarea-btn paso-${t.n}" data-tarea="${t.id}" onclick="tareaIr('${t.id}')">
           <span class="paso-n" aria-hidden="true">${t.n}</span>
@@ -5366,7 +5400,7 @@ async function cargarHoySigue() {
 // entra a la pantalla completa.
 function tareaIr(id) {
   _tareaIr(id);
-  if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id)) document.body.classList.add('modo-paso');
+  if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id) || ['bodega', 'contar', 'movimientos', 'materiales'].includes(id)) document.body.classList.add('modo-paso');
 }
 function _tareaIr(id) {
   const ir = typeof abrirPestana === 'function' ? abrirPestana : (t) => switchTab(t);
@@ -5386,10 +5420,14 @@ function _tareaIr(id) {
       if (typeof abrirEntradaManual === 'function') abrirEntradaManual();
       return;
     case 'contar':       // Bodega → 🔢 conteo
+      if (typeof bodegaCache !== 'undefined') bodegaCache.vistaActual = 'stock';
       ir('bodega');
       if (typeof abrirConteoModal === 'function') abrirConteoModal();
       return;
-    case 'bodega':       // 2026: Bodega (lo que hay, dar entrada, contar)
+    case 'bodega':       // v3.125: se entra desde Empaque (lo que hay y movimientos)
+    case 'movimientos':
+    case 'materiales':
+      if (typeof bodegaCache !== 'undefined') bodegaCache.vistaActual = id === 'bodega' ? 'stock' : id;
       ir('bodega');
       return;
     case 'etiquetas':    // 2026: empacar = imprimir la etiqueta de bolsa
@@ -5785,7 +5823,7 @@ function renderDashboard() {
   const cont = document.getElementById('dashboard-sub-contenido');
   if (!cont) return;
   dashboardCache.cv2026 = false;
-  // Los pasos cambian con la temporada (2026: Cortar · Coser · Bodega · Empacar)
+  // Los pasos cambian con la temporada (2026: Cortar · Coser · Empacar)
   const tareasEl = document.getElementById('dash-tareas');
   if (tareasEl && tareasEl.dataset.modo !== (dashEs2026() ? '2026' : 'antes')) tareasEl.outerHTML = tareasInicioHtml();
   cargarHoySigue();
@@ -6672,8 +6710,8 @@ function _entregaParcial() {
   const nom = new Map((r.escuelas || []).map(e => [e.id, dashEscuelaCorta(e)]));
   return [...out.values()].filter(o => o.pide > 0).map(o => ({ ...o, nombre: nom.get(o.id) || 'Escuela', hasta: Math.max(0, o.pide - o.no) }));
 }
-function _entregaParcialHtml(provIds) {
-  const l = _entregaParcial().filter(o => !provIds || provIds.includes(o.prov));
+function _entregaParcialHtml(provIds, escIds) {
+  const l = _entregaParcial().filter(o => (!provIds || provIds.includes(o.prov)) && (!escIds || escIds.includes(o.id)));
   return !l.length ? '' : `<div class="cv-parcial"><strong>Reciben parcial, hasta donde alcanza la tela</strong>${l.map(o => `<span>${dashEsc(o.nombre)}<b>${dashNum(o.hasta)} de ${dashNum(o.pide)}</b></span>`).join('')}</div>`;
 }
 // El plan que se enseña: con el tope puesto o el pedido completo.
@@ -6808,7 +6846,6 @@ function _pasosSubtitulos2026() {
   const r = dashboardCache.resumen || {};
   const imp = (r.etqCuenta || []).reduce((s, f) => s + (Number(f.impresas) || 0), 0);
   if (imp > 0) tareaSubtitulo('etiquetas', `${dashNum(imp)} ${imp === 1 ? 'bolsa impresa' : 'bolsas impresas'}`);
-  tareaSubtitulo('bodega', 'Dar entrada');   // como en la maqueta aprobada: siempre a la vista
 }
 
 // ─── Tallas por proveedor («lo que más buscan Imelda y Nelson», 4-dic) ─
@@ -6967,9 +7004,12 @@ function _tpFilasEscuela(provId, escIds, d) {
       out.set(k, o);
     }
     o.piezas += Number(p.cantidad_solicitada) || 0;
+    o.porEsc = o.porEsc || {};
+    o.porEsc[p.escuela_id] = (o.porEsc[p.escuela_id] || 0) + (Number(p.cantidad_solicitada) || 0);
     o.entregadas += Number(p.cantidad_entregada) || 0;
   }
-  return [...out.values()].filter(f => f.piezas > 0);
+  // Bolsas de cada escuela por aparte (de 2; el impar lleva la suya), sin pasar de las del proveedor.
+  return [...out.values()].filter(f => f.piezas > 0).map(({ porEsc, ...f }) => ({ ...f, bolsas: Math.min(Object.values(porEsc || {}).reduce((t, n) => t + Math.ceil(n / 2), 0), Number((base.get(_tpClave(f)) || {}).bolsas) || Infinity) }));
 }
 // Escuelas que tienen pedido con ese proveedor.
 function _tpEscuelas(provId, d) {
@@ -7043,7 +7083,7 @@ function _tpTopeTexto(x) {
   const mas = x.tope - x.emp;
   return `<span class="tp-tope-l${mas < 0 ? ' pasa' : ''}">${dashEsc(x.quien)}: tope ${dashNum(x.tope)} de ${dashNum(x.pz)} · lleva ${dashNum(x.emp)} · <b>${mas < 0 ? `se pasó ${dashNum(-mas)}` : mas === 0 ? 'llegó al tope' : `puede ${dashNum(mas)} más`}</b></span>`;
 }
-function _tpTopeResumen(filas, provIds) {
+function _tpTopeResumen(filas, provIds, escIds) {
   const con = filas.filter(f => (f.topes || []).length);
   const pas = con.filter(f => _tpPasado(f) > 0);
   const tot = pas.reduce((t, f) => t + _tpPasado(f), 0);
@@ -7051,7 +7091,7 @@ function _tpTopeResumen(filas, provIds) {
           <strong>${tot ? `Ya se pasó del tope: ${dashNum(tot)} prendas` : 'Nadie se ha pasado del tope'}</strong>
           ${pas.map(f => `<span>${dashEsc(f.topes.filter(x => x.emp > x.tope).map(x => x.quien).join(' y '))} · ${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: <b>${dashNum(_tpPasado(f))}</b></span>`).join('')}
           <small>Tope = lo que alcanza con la tela entregada a cada proveedor. «Lleva» = empacadas.</small>
-        </div>${_entregaParcialHtml(provIds)}`;
+        </div>${_entregaParcialHtml(provIds, escIds)}`;
 }
 // La misma tabla, como la hoja de Imelda: prenda · T · Pedido · Emp. · Falta · Prod. · Corte.
 function _tpTablaImelda(lista, emp, libre) {
@@ -7197,7 +7237,7 @@ function _renderTallasProveedor() {
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
         <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
-        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="tpTopeToggle()">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div>${_cvTope ? _tpTopeResumen(filas, selIds) : ''}` : ''}
+        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="tpTopeToggle()">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div>${_cvTope ? _tpTopeResumen(filas, selIds, esc && esc.ids) : ''}` : ''}
         ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? (elegidas.length > 1 ? 'estas escuelas' : 'esta escuela') : uno ? 'este proveedor' : 'estos proveedores'} ya se entregó.</div>`}
         <div class="tp-scroll">
           ${_tpVista === 'imelda' ? _tpTablaImelda(lista, f => f.emp, f => f.libre) : `<table class="tp-tabla">
@@ -7250,7 +7290,7 @@ function _tpDetalleHtml(f, prov, deEsc) {
   return `
         <div class="tp-det">
           <div class="tp-det-cab"><strong>${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}</strong><button type="button" class="tj-accion" onclick="tpCerrar()">Cerrar</button></div>
-          ${deEsc ? `<div class="tp-det-prov">${dashEsc(deEsc.nombre)}: pedido <strong>${dashNum(deEsc.f.piezas)}</strong>${deEsc.f.entregadas ? ` · entregadas <strong>${dashNum(deEsc.f.entregadas)}</strong>` : ''}</div>` : ''}
+          ${deEsc ? `<div class="tp-det-prov">${dashEsc(deEsc.nombre)}: <strong>${dashNum(deEsc.f.piezas)}</strong> prendas = <strong>${dashNum(deEsc.f.bolsas)} ${deEsc.f.bolsas === 1 ? 'bolsa' : 'bolsas'}</strong>${deEsc.f.libre && deEsc.f.emp > 0 ? (deEsc.f.emp >= deEsc.f.piezas ? ' · ✓ ya están empacadas' : ` · ${dashNum(deEsc.f.emp)} prendas empacadas`) : ''}${deEsc.f.entregadas ? ` · entregadas <strong>${dashNum(deEsc.f.entregadas)}</strong>` : ''}</div>` : ''}
           <div class="tp-det-prov">${dashEsc(quien)}${deEsc ? ' (todas sus escuelas)' : ''}: pedido <strong>${dashNum(pz)}</strong> · empacadas <strong>${dashNum(e)}</strong>${estado}</div>
           ${taller}
           ${f.activo && prov.id ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
@@ -13872,6 +13912,8 @@ async function prodAbrirBultoDeEnlace() {
   if (escrito) {
     window._prodHintCodigo = null;
     const hallados = prodBuscarPorCodigo(escrito);
+    // v3.121: K escrita a mano que no es de ningún bulto → asignarle prenda, talla, cantidad y estado.
+    if (!hallados.length && /^K[A-Z]{2}$/.test(escrito) && typeof kaAbrir === 'function') { kaAbrir(escrito); return; }
     if (!hallados.length) { showToast(`No hay ningún bulto con el código ${escrito}.`, 'error', 7000); return; }
     if (hallados.length === 1) { prodAbrirBultoElegido(hallados[0].produccion_bulto_id); return; }
     // Varios bultos con ese código (cortes distintos): se elige cuál.
@@ -13900,6 +13942,8 @@ async function prodAbrirBultoDeEnlace() {
     const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
     const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
     if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    // v3.121: K nueva (de la compu o de la app sin bulto) → se asigna ahí mismo.
+    if (k && !k.anulada && !k.produccion_bulto_id && typeof kaAbrir === 'function') { kaAbrir(k.codigo); return; }
     if (k) {
       showToast(k.anulada ? `La etiqueta ${k.codigo} está anulada. No la use.`
         : `La etiqueta ${k.codigo} salió sin registro de corte. Póngale el código a su bulto con «⋯ → Cambiar código» o avise a Javier.`, 'warn', 10000);
@@ -19548,8 +19592,8 @@ async function initBodega() {
   if (bodegaCache.vistaActual === 'vs_demanda' && typeof tiOcultar2026 === 'function' && tiOcultar2026()) {
     bodegaCache.vistaActual = 'stock';
   }
-  renderBodegaTabs();
-  await cargarBodegaStock();
+  // v3.125: desde Empaque se puede entrar directo a Movimientos o Materiales.
+  await cambiarVistaBodega(bodegaCache.vistaActual || 'stock');
 }
 
 function renderBodegaTabs() {
@@ -29211,13 +29255,40 @@ async function qrSugerir() {
   const lista = todos.filter(x => cod(x).startsWith(t))
     .sort((a, b) => (a.estado_manual === 'terminado') - (b.estado_manual === 'terminado') || cod(a).length - cod(b).length || cod(a).localeCompare(cod(b)));
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  if (!lista.length) { ops.innerHTML = `<div style="padding:10px;color:#ffb4a9;font-size:15px;text-align:center">Ningún bulto empieza con ${esc(t)}.</div>`; return; }
-  ops.innerHTML = lista.slice(0, 12).map(x => {
+  // v3.126: también las etiquetas K que todavía no son de ningún bulto (se les pone talla y cantidad aquí mismo).
+  const ks = (await _qrKCargar()).filter(k => String(k.codigo).startsWith(t) && !lista.some(x => cod(x) === k.codigo)).slice(0, 8);
+  if (String(campo.value || '').toUpperCase().replace(/[^0-9A-Z]/g, '') !== t) return;
+  const ksHtml = ks.map(k => {
+    const que = k.prenda ? `${esc(k.prenda)} ${esc(String(k.color || '').toLowerCase())} ${esc(k.talla || '')} · ${Number(k.cantidad) || 0}${k.estado ? ' · ' + esc(k.estado) : ''}` : 'Etiqueta nueva · ponerle talla y cantidad';
+    return `<button type="button" onclick="qrAbrirK('${esc(k.codigo)}')" style="display:flex;width:100%;align-items:center;gap:10px;margin-top:6px;padding:12px;border:0;border-radius:12px;background:${k.prenda ? '#fff' : '#FEF3C7'};font-size:16px;text-align:left;cursor:pointer"><strong style="flex:none;font-size:18px">${esc(k.codigo)}</strong><span style="flex:1;min-width:0;color:#374151">${que}</span></button>`;
+  }).join('');
+  if (!lista.length && !ks.length) { ops.innerHTML = `<div style="padding:10px;color:#ffb4a9;font-size:15px;text-align:center">Ningún bulto ni etiqueta empieza con ${esc(t)}.</div>`; return; }
+  ops.innerHTML = ksHtml + lista.slice(0, 12).map(x => {
     const nombre = (typeof CATALOGO !== 'undefined' && CATALOGO[x.cod_prenda] && CATALOGO[x.cod_prenda].nombre) || x.cod_prenda || '';
     const talla = (typeof prodTalla2026 === 'function' && prodTalla2026(x.cod_prenda, x.talla_key_salida)) || '';
     const fin = x.estado_manual === 'terminado';
     return `<button type="button" onclick="qrAbrirBulto('${x.produccion_bulto_id}')" style="display:flex;width:100%;align-items:center;gap:10px;margin-top:6px;padding:12px;border:0;border-radius:12px;background:${fin ? '#D1D5DB' : '#fff'};font-size:16px;text-align:left;cursor:pointer"><strong style="flex:none;font-size:18px">${esc(cod(x))}</strong><span style="flex:1;min-width:0;color:#374151">${esc(nombre)} ${esc(talla)} · ${Number(x.cantidad_original) || 0}${fin ? ' · ya terminado' : ''}</span></button>`;
   }).join('') + (lista.length > 12 ? `<div style="padding:8px;color:#fff;font-size:13px;text-align:center">y ${lista.length - 12} más: siga escribiendo</div>` : '');
+}
+// Etiquetas K sin bulto (de la compu o de la app sin corte), para escribirlas a mano.
+let _qrK = null, _qrKT = 0;
+async function _qrKCargar() {
+  if (_qrK && Date.now() - _qrKT < 30000) return _qrK;
+  try {
+    _qrK = (await supaFetch('etiqueta_k', 'GET', null, '?produccion_bulto_id=is.null&anulada=eq.false&select=*&order=codigo.asc&limit=3000')) || [];
+    _qrKT = Date.now();
+  } catch (_) { _qrK = _qrK || []; }
+  return _qrK;
+}
+function qrAbrirK(codigo) {
+  cerrarEscanerQR();
+  _qrK = null;   // al volver, la lista trae lo recién asignado
+  if (typeof kaAbrir === 'function') kaAbrir(codigo);
+}
+// Imprimir etiquetas K nuevas: se entra desde aquí (tiene su propia hoja; ya no va en Empaque).
+function qrIrAImprimirK() {
+  cerrarEscanerQR();
+  if (typeof ekAbrir === 'function') ekAbrir();
 }
 function qrAbrirBulto(id) {
   cerrarEscanerQR();
@@ -29492,7 +29563,7 @@ function etqFaltanVista(f, m) {
   const base = Math.max(etqLim(f) - f.ultimo, 0);
   const e = m && f.proveedor_id === etq.emp ? m.get(etqClave(f)) : null;
   if (!e || Number(f.entregadas) > 0) return base;
-  return Math.max(0, Math.ceil(e.piezas / 2) - f.ultimo);
+  return Math.max(0, e.bolsas - f.ultimo);
 }
 
 // v3.74 · Todos los conteos que quedaron «Revisar», de cualquier prenda y talla.
@@ -29573,9 +29644,11 @@ function etqRender() {
   const f = etqFila();
   // Que el repintado no saque el cursor del buscador de tallas especiales.
   const foco = document.activeElement && document.activeElement.id === 'espq-busca' ? document.activeElement.selectionStart : null;
-  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verK ? ekHtml() : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
+  cont.innerHTML = `<div class="card etq" style="padding:14px">${f ? etqTallaHtml(f) : etq.verEsp ? espqHtml() : etqListaHtml()}</div>`;
   const bus = foco != null && document.getElementById('espq-busca');
   if (bus) { bus.focus(); bus.setSelectionRange(foco, foco); }
+  // v3.126: la hoja de etiquetas K (aparte) se repinta con el estado de la impresora.
+  if (typeof ekAbierta === 'function' && ekAbierta() && !(document.activeElement && /ek-cant|ek-nota/.test(document.activeElement.className || ''))) ekRender();
   const prev = document.getElementById('etq-vista');
   if (prev && f) {
     const cv = etqDibujar(etqDatos(f, Math.min(f.ultimo + 1, f.bolsas)));
@@ -29957,7 +30030,10 @@ function etqListaHtml() {
   const p = etqProv();
   const filas = etq.cuenta.filter(f => f.proveedor_id === etq.emp);
   const activas = filas.filter(f => f.activo), pend = filas.filter(f => !f.activo);
-  const totB = activas.reduce((s, f) => s + f.bolsas, 0), totI = activas.reduce((s, f) => s + f.ultimo, 0);
+  // Con escuelas elegidas la cuenta de arriba es la de ellas, no la del proveedor entero.
+  const mTot = etqEscFilas(), deEsc = f => { const e = mTot && mTot.get(etqClave(f)); return e ? e.bolsas : 0; };
+  const totB = activas.reduce((s, f) => s + (mTot ? deEsc(f) : f.bolsas), 0);
+  const totI = activas.reduce((s, f) => s + (mTot ? Math.max(0, deEsc(f) - etqFaltanVista(f, mTot)) : f.ultimo), 0);
   const ayuda = typeof ayudaHtml === 'function'
     ? ayudaHtml('etiquetas', 'Cada bolsa lleva una etiqueta con su número. Elegí el proveedor y buscá la prenda: escribí por ejemplo «pantalón 16» o tocá Camisa, Pantalón, Falda o Short. Después tocá la talla: ahí se imprimen las que faltan y se repone la que se dañó o se perdió. El número al lado de la talla es cuántas faltan. Se imprime desde la computadora del taller, que es la que tiene la impresora de etiquetas; en el celular solo se ve la cuenta.')
     : '';
@@ -29996,7 +30072,12 @@ function etqListaHtml() {
       ${selector}
     </div>
     <div id="etq-renglones">${etqRenglonesHtml()}</div>
-    ${pendientes}`;
+    ${pendientes}
+    ${typeof dashEs2026 === 'function' && dashEs2026() ? `<div class="etq-bodega"><strong>Bodega</strong>
+      <button type="button" onclick="tareaIr('contar')">Contar</button>
+      <button type="button" onclick="tareaIr('bodega')">Lo que hay</button>
+      <button type="button" onclick="tareaIr('movimientos')">Movimientos</button>
+      <button type="button" onclick="tareaIr('materiales')">Materiales</button></div>` : ''}`;
 }
 
 // Los renglones (se repintan solos al escribir en el buscador).
@@ -30117,7 +30198,9 @@ function etqTallaHtml(f) {
   const topeHtml = !conTope ? '' : `<div class="etq-tope${f.ultimo >= f.tope_bolsas ? ' lleno' : ''}">
       <strong>Tope: ${etqNum(f.tope_bolsas)} bolsas</strong> (${etqNum(f.tope_prendas)} prendas) · van <strong>${etqNum(f.ultimo)}</strong>${f.ultimo < f.tope_bolsas ? ` · faltan ${etqNum(f.tope_bolsas - f.ultimo)} para el tope` : f.ultimo > f.tope_bolsas ? ` · <strong>${etqNum(f.ultimo - f.tope_bolsas)} por encima del tope</strong>` : ''}</div>`;
   const mE = etqEscFilas(), fe = mE && mE.get(etqClave(f));
-  const escHtml = !fe ? '' : `<div class="etq-nota">Escuelas elegidas: piden <strong>${etqNum(fe.piezas)}</strong> prendas (${etqNum(Math.ceil(fe.piezas / 2))} bolsas)${Number(f.entregadas) > 0 ? '' : etqFaltanVista(f, mE) > 0 ? ` · faltan <strong>${etqNum(etqFaltanVista(f, mE))}</strong> bolsas para cubrirlas` : ' · ✔ ya las cubre lo impreso'}</div>`;
+  // v3.125 (Javier, 22-dic): con escuelas elegidas, SU cuenta va primero y en grande.
+  const nEsc = !fe ? 0 : etqEscuelas().filter(e => _tpEscuelasSel.includes(e.id)).length;
+  const escHtml = !fe ? '' : `<div class="etq-esc-cta"><b>${etqNum(fe.bolsas)} ${fe.bolsas === 1 ? 'bolsa' : 'bolsas'}</b><span>${etqNum(fe.piezas)} prendas · ${nEsc === 1 ? 'la escuela elegida' : `las ${nEsc} escuelas elegidas`}${Number(f.entregadas) > 0 ? '' : etqFaltanVista(f, mE) > 0 ? `<br>Faltan <strong>${etqNum(etqFaltanVista(f, mE))}</strong> bolsas` : '<br>✔ Ya están impresas'}</span></div>`;
   const av = quedan > 0 ? etqAvisoOrden(f, 1) : null;
   const avisoHtml = !av ? '' : `<div class="etq-tope lleno"><strong>${etqEsc(av.titulo)}.</strong> ${etqEsc(av.texto)}
         ${av.fila ? `<br><button type="button" class="btn btn-primary btn-sm" onclick="etqIrALista('${av.fila.proveedor_id}','${etqEsc(etqClave(av.fila))}')">${etqEsc(av.boton)}</button>` : ''}
@@ -30147,9 +30230,9 @@ function etqTallaHtml(f) {
       <strong>${etqPunto(f.color)}${etqEsc(f.prenda)} ${etqEsc(f.color)} ${etqEsc(f.talla)}</strong>
       <span class="etq-emp-chico">${etqEsc(ETQ_EMPRESA[(p || {}).codigo] || '')}</span>
     </div>
-    <div class="etq-linea"><span><strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}${Number(f.sin_empacar) > 0 ? ` · <strong class="falta">${etqNum(f.sin_empacar)} impresas sin empacar</strong>` : ''}</span>
+    ${escHtml}<div class="etq-linea"><span>${fe ? `Todo ${etqEsc(etqListaDe(f.proveedor_id))}: ` : ''}<strong>${etqNum(f.ultimo)}</strong> de ${etqNum(f.bolsas)} bolsas · ${conTope && faltan <= 0 && f.ultimo < f.bolsas ? `tope <strong class="falta">${etqNum(f.tope_bolsas)}</strong>` : `faltan <strong class="falta">${etqNum(faltan)}</strong>`}${impar ? ` · la ${etqCtl(f.bolsas)} lleva 1` : ''}${Number(f.sin_empacar) > 0 ? ` · <strong class="falta">${etqNum(f.sin_empacar)} impresas sin empacar</strong>` : ''}</span>
       <span class="etq-barra"><i style="width:${pct}%"></i></span></div>
-    ${escHtml}${topeHtml}
+    ${topeHtml}
     ${etqOrigenHtml(f)}
     ${etq.recien ? etqRecienHtml() : ''}
     ${etqConteosHtml()}
@@ -31408,12 +31491,11 @@ function espqPestanasHtml() {
   const hayEsp = (etq.esp || []).length > 0;
   const pend = hayEsp ? espqPend() : 0, plan = hayEsp ? espqPlanTodo() : new Map();
   const ya = (etq.esp || []).filter(r => !r.etiqueta_impresa_en && (plan.get(r.id) || {}).estado === 'ya').length;
-  const nRev = typeof ek !== 'undefined' ? (ek.tandas || []).filter(t => t.revisar && !t.anulada).length : 0;
   const normal = !etq.verEsp && !etq.verK;
-  return `<div class="espq-tabs${hayEsp ? ' tres' : ''}" role="group" aria-label="Qué se va a imprimir">
-      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="${etq.verK ? 'ekCerrar()' : 'espqCerrar()'}"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
+  // v3.126 (Javier, 23-dic): las etiquetas K ya no van aquí; tienen su hoja, que se abre desde la cámara.
+  return `<div class="espq-tabs" role="group" aria-label="Qué se va a imprimir">
+      <button type="button" class="espq-tab${normal ? ' sel' : ''}" aria-pressed="${normal}" onclick="espqCerrar()"><strong>Bolsas normales</strong><small>2 prendas por bolsa</small></button>
       ${hayEsp ? `<button type="button" class="espq-tab esp${etq.verEsp ? ' sel' : ''}" aria-pressed="${!!etq.verEsp}" onclick="etq.verK = false; espqAbrir()"><strong>Tallas especiales</strong><small>${pend ? `faltan ${etqNum(pend)} alumnos · ${etqNum(ya)} ${ya === 1 ? 'listo' : 'listos'}` : '✔ ya salieron todas'}</small></button>` : ''}
-      <button type="button" class="espq-tab k${etq.verK ? ' sel' : ''}" aria-pressed="${!!etq.verK}" onclick="ekAbrir()"><strong>Bultos (K)</strong><small>${nRev ? `⚠ ${nRev} por revisar` : 'marcar bultos'}</small></button>
     </div>`;
 }
 // Cambiar de empresa sin salir de las especiales.
@@ -32280,6 +32362,535 @@ function espqCajaAbrir() {
   document.body.appendChild(ov);
 }
 
+// +++++++++++++++++++ etiquetas_k.js +++++++++++++++++++
+// ══════════════════════════════════════════════════════════════════════
+// ETIQUETAS K DE BULTO (v3.118) — Brother TD-4210D, rollo chico 51 × 26 mm
+// Código de 3 letras (K + 2) + QR del bulto + renglones para escribir talla y
+// cantidad a mano. El dibujo copia el de lote_conteo_21nov.py (382 × 156 px,
+// 203 dpi, zona segura 26–378 × 0–142).
+// Antes de imprimir se pregunta DE DÓNDE SALE (Javier, 21-dic):
+//   · de un corte     → se elige el bulto; el QR abre ese bulto
+//   · sin corte       → se imprime, pero queda en «Revisar»
+//   · bodega / 2025   → se lleva la cuenta para que no salga dos veces
+// La base reparte los códigos (rpc/etiqueta_k_imprimir): nunca se repiten.
+// ══════════════════════════════════════════════════════════════════════
+
+const EK = { X0: 26, X1: 378, Y0: 0, Y1: 142, PAD: 3, MOD: 3, QUIET: 2 };
+const EK_ORIGEN = {
+  produccion: 'De un corte',
+  sin_corte: 'De producción, sin corte anotado',
+  bodega: 'De bodega o del año pasado',
+};
+let ek = {
+  cargado: false, prendas: [], bultos: [], tandas: [], viejas: new Map(),
+  cod: null, talla: null, origen: null, sel: new Set(), n: 1, cant: '', nota: '', ocupado: false, verHist: false,
+};
+
+// ── Dibujo ────────────────────────────────────────────────────────────────
+function _ekCargarQR() {
+  if (window.qrcode) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+    s.onload = () => ok(); s.onerror = () => mal(new Error('No se pudo preparar el QR. Revise el internet.'));
+    document.head.appendChild(s);
+  });
+}
+// Igual que disenio.url_qr(id8, 'b'): todo en mayúscula para que el QR salga chico (v3, corrección Q).
+function ekUrlQR(id8) { return 'HTTPS://UNIFORMES.IMELTEX.COM.SV/B/' + String(id8).toUpperCase(); }
+
+// v3.126 (Javier, 23-dic): talla y cantidad salen ya impresas; si no se saben, queda el renglón para escribir.
+function ekDibujar(codigo, id8, talla, cant) {
+  const cv = document.createElement('canvas');
+  cv.width = 382; cv.height = 156;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#000';
+  const F = t => `bold ${t}px Arial, "Liberation Sans", Helvetica, sans-serif`;
+  const caja = (t, s) => { ctx.font = F(t); const m = ctx.measureText(s); return { x0: -m.actualBoundingBoxLeft, x1: m.actualBoundingBoxRight, arriba: m.actualBoundingBoxAscent, abajo: m.actualBoundingBoxDescent }; };
+  const IX1 = EK.X1 - EK.PAD, IY0 = EK.Y0 + EK.PAD, IY1 = EK.Y1 - EK.PAD, IX0 = EK.X0 + EK.PAD;
+
+  // QR arriba a la derecha
+  const qr = window.qrcode(3, 'Q');
+  qr.addData(ekUrlQR(id8), 'Alphanumeric');
+  qr.make();
+  const n = qr.getModuleCount(), lado = n * EK.MOD, quiet = EK.QUIET * EK.MOD;
+  const qx = EK.X1 - quiet - lado, qy = EK.Y0 + quiet + 1;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(qx + c * EK.MOD, qy + r * EK.MOD, EK.MOD, EK.MOD);
+
+  // «Escanee para / anotar su trabajo» bajo el QR
+  const I1 = 'Escanee para', I2 = 'anotar su trabajo', t = 16;
+  const c1 = caja(t, I1), c2 = caja(t, I2);
+  const yb2 = IY1 - c2.abajo, yb1 = yb2 - (c1.abajo + 4 + c2.arriba);
+  ctx.font = F(t); ctx.textBaseline = 'alphabetic';
+  ctx.fillText(I1, IX1 - c1.x1, yb1); ctx.fillText(I2, IX1 - c2.x1, yb2);
+  const colX0 = Math.min(IX1 - Math.max(c1.x1 - c1.x0, c2.x1 - c2.x0), qx - quiet);
+  const xd = colX0 - 7, xl = IX0, xr = xd - 5;
+
+  // Código grande
+  let G = 60;
+  while (G > 20 && (caja(G, codigo).x1 - caja(G, codigo).x0) > xr - xl) G--;
+  const ck = caja(G, codigo), base = IY0 + 2 + ck.arriba;
+  ctx.font = F(G); ctx.fillText(codigo, xl - ck.x0, base);
+  const y = Math.round(base + ck.abajo + 7);
+  ctx.fillRect(xl, y, xd + 2 - xl, 2);           // raya bajo el código
+  ctx.fillRect(xd, y, 2, IY1 - y);               // raya vertical
+
+  // Renglones para escribir a mano
+  const tr = 19, yb = IY1 - 6, medio = xl + Math.floor((xr - xl) / 2) + 6, cap = caja(tr, 'H').arriba;
+  const yRot = y + 2 + 6 + cap;
+  for (const [x0, x1, rot, val] of [[xl, medio - 8, 'Talla', String(talla || '').replace(/^T/i, '')], [medio, xr, 'Cant.', cant > 0 ? String(cant) : '']]) {
+    ctx.font = F(tr); ctx.fillText(rot, x0, yRot);
+    ctx.fillRect(x0, yb, x1 - x0 + 1, 2);
+    if (!val) continue;
+    let tv = Math.min(40, yb - 4 - yRot - 5);
+    while (tv > 14 && (caja(tv, val).x1 - caja(tv, val).x0) > x1 - x0 - 4) tv--;
+    const cvl = caja(tv, val);
+    ctx.font = F(tv); ctx.fillText(val, x0 + Math.round((x1 - x0 - (cvl.x1 - cvl.x0)) / 2) - cvl.x0, yb - 5);
+  }
+  // Blanco y negro puro (la Brother no imprime grises)
+  const img = ctx.getImageData(0, 0, cv.width, cv.height), px = img.data;
+  for (let i = 0; i < px.length; i += 4) { const v = px[i] < 128 ? 0 : 255; px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+// ── Carga ─────────────────────────────────────────────────────────────────
+async function ekCargar() {
+  const [plan, bultos, tandas, origen] = await Promise.all([
+    supaFetch('vw_plan_produccion', 'GET', null, '?select=cod_prenda,nombre_prenda,talla_2026&limit=500').catch(() => []),
+    supaFetch('vw_produccion_estado', 'GET', null, '?produccion_bulto_id=not.is.null&codigo_corte=neq.SIM-DEMO&anulado=eq.false&select=produccion_bulto_id,codigo_bulto,codigo_corte,fecha_corte,numero_rollo,cod_prenda,talla_key_salida,cantidad_original,estado_manual&limit=3000').catch(() => []),
+    supaFetch('vw_etiqueta_k', 'GET', null, '?order=creado_en.desc&limit=60').catch(() => null),
+    supaFetch('vw_etiqueta_bolsa_origen', 'GET', null, '?select=cod_prenda,talla,viejas_total&limit=1000').catch(() => []),
+  ]);
+  if (!prodEquivIdx) {
+    try {
+      const eq = await supaFetch('talla_equivalencia', 'GET', null, '?select=cod_prenda,talla_vieja,talla_2026,largo_2026_cm');
+      prodEquivIdx = new Map((eq || []).map(e => [e.cod_prenda + '|' + e.talla_vieja, e]));
+    } catch (_) { prodEquivIdx = new Map(); }
+  }
+  const c = x => (x === 'B' ? 'C' : x);
+  const vistos = new Map();
+  (plan || []).forEach(p => { const k = c(p.cod_prenda); if (!vistos.has(k)) vistos.set(k, { cod: k, nombre: p.nombre_prenda, tallas: new Set() }); vistos.get(k).tallas.add(p.talla_2026); });
+  ek.prendas = [...vistos.values()].map(p => ({ ...p, tallas: [...p.tallas].sort((a, b) => (parseInt(a.slice(1), 10) || 99) - (parseInt(b.slice(1), 10) || 99)) }));
+  ek.bultos = (bultos || []).map(b => ({ ...b, cod: c(b.cod_prenda), talla: prodTalla2026(b.cod_prenda, b.talla_key_salida) }));
+  ek.tandas = tandas;   // null = la base todavía no tiene v3.118
+  ek.viejas = new Map();
+  (origen || []).forEach(o => { const k = c(o.cod_prenda) + '|' + o.talla; ek.viejas.set(k, (ek.viejas.get(k) || 0) + (Number(o.viejas_total) || 0)); });
+  ek.cargado = true;
+}
+// Bulto → su K viva (si ya tiene)
+function ekKDe(bultoId) {
+  for (const t of ek.tandas || []) if (!t.anulada) for (const e of t.etiquetas || []) if (e.bulto === bultoId) return e.codigo;
+  return null;
+}
+function ekBodegaLibre(cod, talla) {
+  const usadas = (ek.tandas || []).filter(t => t.origen === 'bodega' && !t.anulada && t.cod_prenda === cod && t.talla_2026 === talla)
+    .reduce((s, t) => s + (Number(t.piezas) || 0), 0);
+  return Math.max((ek.viejas.get(cod + '|' + talla) || 0) - usadas, 0);
+}
+
+// ── Pantalla ──────────────────────────────────────────────────────────────
+// v3.126 (Javier, 23-dic): las etiquetas K ya NO van en la pantalla de etiquetas de bolsa.
+// Tienen su propia hoja, que se abre desde la cámara («Imprimir etiquetas K nuevas»).
+function ekAbierta() { const m = document.getElementById('ek-modal'); return !!m && m.style.display !== 'none'; }
+function ekRender() {
+  let m = document.getElementById('ek-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ek-modal'; m.className = 'modal ek-modal'; m.style.display = 'none';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    document.body.appendChild(m);
+  }
+  if (m.style.display === 'none') return;
+  const arriba = m.scrollTop;
+  m.innerHTML = `<div class="ek-hoja etq"><div class="ek-cab"><strong>Etiquetas K de bulto</strong><button type="button" class="ek-x" onclick="ekCerrar()" aria-label="Cerrar">✕</button></div>${ekHtml()}</div>`;
+  m.scrollTop = arriba;
+}
+async function ekAbrir() {
+  ekRender();
+  const m = document.getElementById('ek-modal');
+  m.style.display = 'flex'; m.scrollTop = 0;
+  ekRender();
+  // La impresora y la temporada las lleva la pantalla de etiquetas: se preparan sin mostrarla.
+  if (typeof etq !== 'undefined' && !etq.temporadaId && typeof initEtiquetasBolsa === 'function') { try { await initEtiquetasBolsa(); } catch (_) { /* se avisa al imprimir */ } }
+  if (!ek.cargado) { try { await ekCargar(); } catch (e) { showToast('No se cargó: ' + e.message, 'error'); } }
+  ekRender();
+}
+function ekCerrar() { const m = document.getElementById('ek-modal'); if (m) m.style.display = 'none'; }
+function ekPrenda(cod) { ek.cod = ek.cod === cod ? null : cod; ek.talla = null; ek.origen = null; ek.sel = new Set(); ekRender(); }
+function ekTalla(t) { ek.talla = ek.talla === t ? null : t; ek.origen = null; ek.sel = new Set(); ekRender(); }
+function ekOrigen(o) { ek.origen = o; ek.sel = new Set(); ek.n = 1; ek.cant = ''; ek.nota = ''; ekRender(); }
+function ekTocarBulto(id) { if (ek.sel.has(id)) ek.sel.delete(id); else ek.sel.add(id); ekRender(); }
+function ekCambiarN(d) { ek.n = Math.min(Math.max((ek.n || 1) + d, 1), 100); ekRender(); }
+
+function ekBultosDe() {
+  return ek.bultos.filter(b => b.cod === ek.cod && b.talla === ek.talla)
+    .sort((a, b) => (a.estado_manual === 'terminado') - (b.estado_manual === 'terminado') || String(b.fecha_corte).localeCompare(String(a.fecha_corte)) || (a.numero_rollo - b.numero_rollo));
+}
+
+function ekHtml() {
+  if (!ek.cargado) return `<div class="text-muted" style="padding:20px;text-align:center">Cargando bultos…</div>`;
+  if (ek.tandas === null) return `<div class="etq-nota">Falta preparar la base para las etiquetas K (v3.118). Avise a Javier.</div>`;
+  const p = ek.prendas.find(x => x.cod === ek.cod);
+  const chip = (sel, txt, fn) => `<button type="button" class="etq-chip${sel ? ' sel' : ''}" onclick="${fn}">${etqEsc(txt)}</button>`;
+  const prendas = ek.prendas.map(x => chip(x.cod === ek.cod, String(x.nombre || x.cod).charAt(0) + String(x.nombre || x.cod).slice(1).toLowerCase(), `ekPrenda('${x.cod}')`)).join('');
+  const tallas = p ? p.tallas.map(t => chip(t === ek.talla, t, `ekTalla('${t}')`)).join('') : '';
+  const listo = p && ek.talla;
+  const origenes = listo ? Object.entries(EK_ORIGEN).map(([k, v]) =>
+    `<button type="button" class="ek-org${ek.origen === k ? ' sel' : ''}${k === 'sin_corte' ? ' aviso' : ''}" onclick="ekOrigen('${k}')">${etqEsc(v)}</button>`).join('') : '';
+  return `
+    <div class="etq-nota" style="margin-top:0">Se pegan en el bulto. Salen con la talla y la cantidad ya impresas.</div>
+    ${ekRevisarHtml()}
+    <div class="ek-paso"><span class="ek-num">1</span> ¿Qué prenda y talla?</div>
+    <div class="etq-tipos ek-chips">${prendas}</div>
+    ${p ? `<div class="etq-tipos ek-chips">${tallas}</div>` : ''}
+    ${listo ? `<div class="ek-paso"><span class="ek-num">2</span> ¿De dónde sale?</div><div class="ek-orgs">${origenes}</div>` : ''}
+    ${listo && ek.origen ? ekDetalleHtml() : ''}
+    ${ekHistHtml()}`;
+}
+
+function ekDetalleHtml() {
+  if (ek.origen === 'produccion') {
+    const lista = ekBultosDe();
+    if (!lista.length) return `<div class="ek-aviso">No hay bultos cortados de ${etqEsc(ek.talla)} en la app. Si sale de producción, toque «${EK_ORIGEN.sin_corte}»: se imprime y queda para que Javier lo revise.</div>`;
+    const filas = lista.map(b => {
+      const k = ekKDe(b.produccion_bulto_id), fin = b.estado_manual === 'terminado', sel = ek.sel.has(b.produccion_bulto_id);
+      const cod = String(b.codigo_bulto || '').split('-')[0];
+      return `<button type="button" class="ek-bulto${sel ? ' sel' : ''}" ${k ? 'disabled' : ''} onclick="ekTocarBulto('${b.produccion_bulto_id}')">
+        <span class="ek-caja">${sel ? '✔' : ''}</span><strong>${etqEsc(cod)}</strong>
+        <span>corte ${etqEsc(b.codigo_corte || '')} · rollo ${etqEsc(b.numero_rollo)} · ${etqNum(b.cantidad_original)} pzas${fin ? ' · <b>ya terminado</b>' : ''}${k ? ` · ya tiene <b>${etqEsc(k)}</b>` : ''}</span></button>`;
+    }).join('');
+    const n = ek.sel.size;
+    return `<div class="ek-paso"><span class="ek-num">3</span> Toque el bulto o los bultos</div>
+      <div class="ek-bultos">${filas}</div>
+      ${ekBotonHtml(n, n ? `${n} etiqueta${n === 1 ? '' : 's'}, una por bulto` : 'Elija al menos un bulto')}`;
+  }
+  const libre = ek.origen === 'bodega' ? ekBodegaLibre(ek.cod, ek.talla) : null;
+  const cant = parseInt(ek.cant, 10) || 0, total = cant * ek.n;
+  const pasa = libre != null && total > libre;
+  return `<div class="ek-paso"><span class="ek-num">3</span> ¿Cuántas etiquetas y cuántas prendas lleva cada bulto?</div>
+    <div class="ek-fila">
+      <span class="ek-n"><button type="button" onclick="ekCambiarN(-1)" aria-label="Menos">−</button><b>${ek.n}</b><button type="button" onclick="ekCambiarN(1)" aria-label="Más">+</button></span>
+      <span>etiquetas de</span>
+      <input type="number" inputmode="numeric" min="1" max="500" class="ek-cant" value="${etqEsc(ek.cant)}" placeholder="0" oninput="ek.cant=this.value;ekPintarAviso()" aria-label="Prendas por bulto">
+      <span>prendas</span>
+    </div>
+    <input type="text" class="ek-nota" value="${etqEsc(ek.nota)}" placeholder="${ek.origen === 'bodega' ? 'De dónde: bodega, año pasado… (opcional)' : '¿De qué corte cree que es? (opcional)'}" oninput="ek.nota=this.value">
+    <div id="ek-aviso">${ekAvisoHtml(libre, total, pasa)}</div>
+    ${ekBotonHtml(cant > 0 ? ek.n : 0, cant > 0 ? `${ek.n} etiqueta${ek.n === 1 ? '' : 's'} · ${etqNum(total)} prendas` : 'Ponga cuántas prendas lleva cada bulto')}`;
+}
+function ekAvisoHtml(libre, total, pasa) {
+  if (ek.origen === 'sin_corte') return `<div class="ek-aviso">⚠ No hay corte anotado. Se imprime, pero queda en «Revisar» con su nombre y la hora.</div>`;
+  if (ek.origen === 'bodega') return pasa
+    ? `<div class="ek-aviso">⚠ En bodega quedan <b>${etqNum(libre)}</b> del año pasado sin etiqueta K y está pidiendo <b>${etqNum(total)}</b>. Se imprime, pero queda en «Revisar».</div>`
+    : `<div class="ek-info">Del año pasado en bodega quedan <b>${etqNum(libre)}</b> sin etiqueta K. No suma a producción.</div>`;
+  return '';
+}
+function ekPintarAviso() {
+  const el = document.getElementById('ek-aviso');
+  if (!el) return;
+  const libre = ek.origen === 'bodega' ? ekBodegaLibre(ek.cod, ek.talla) : null;
+  const total = (parseInt(ek.cant, 10) || 0) * ek.n;
+  el.innerHTML = ekAvisoHtml(libre, total, libre != null && total > libre);
+  const b = document.getElementById('ek-imprimir');
+  if (b) { b.disabled = !(total > 0) || ek.ocupado; b.querySelector('small').textContent = total > 0 ? `${ek.n} etiqueta${ek.n === 1 ? '' : 's'} · ${etqNum(total)} prendas` : 'Ponga cuántas prendas lleva cada bulto'; }
+}
+function ekBotonHtml(n, sub) {
+  return `<button type="button" id="ek-imprimir" class="btn btn-primary ek-imp" ${!n || ek.ocupado ? 'disabled' : ''} onclick="ekImprimir()">
+    <strong>${ek.ocupado ? 'Mandando…' : 'Imprimir'}</strong><small>${etqEsc(sub)}</small></button>`;
+}
+
+function ekQuien(u) { return etqEsc(String(u || '').split('@')[0]); }
+function ekCuando(f) { return etqEsc(new Date(f).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })); }
+function ekPrendaNombre(cod) { const p = ek.prendas.find(x => x.cod === cod); return p ? String(p.nombre).charAt(0) + String(p.nombre).slice(1).toLowerCase() : cod; }
+function ekCodigos(t) {
+  const c = (t.etiquetas || []).map(e => e.codigo);
+  return c.length > 3 ? `${c[0]} a ${c[c.length - 1]}` : c.join(', ');
+}
+function ekRevisarHtml() {
+  const lista = (ek.tandas || []).filter(t => t.revisar && !t.anulada);
+  if (!lista.length) return '';
+  const admin = (typeof auditCache !== 'undefined' && auditCache.rolDelUser) === 'admin';
+  return `<div class="etq-ct-rev"><strong>⚠ Revisar · ${lista.length} ${lista.length === 1 ? 'tanda' : 'tandas'} de etiquetas K</strong>${lista.map(t => `
+    <div class="etq-ct-fila"><span><b>${etqEsc(ekCodigos(t))}</b> · ${etqEsc(ekPrendaNombre(t.cod_prenda))} ${etqEsc(t.talla_2026)} · ${ekQuien(t.usuario)} · ${ekCuando(t.creado_en)} · ${etqEsc(t.motivo || '')}${t.de_donde ? ` · dijo: «${etqEsc(t.de_donde)}»` : ''}</span>
+      <span class="etq-ct-acc">${admin ? `<button type="button" class="btn btn-ghost btn-sm" onclick="ekRevisado('${t.tanda_id}')">Ya lo revisé</button>` : ''}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="ekAnular('${t.tanda_id}')">Anular</button></span></div>`).join('')}</div>`;
+}
+function ekHistHtml() {
+  const lista = (ek.tandas || []).slice(0, 15);
+  if (!lista.length) return '';
+  return `<details class="ek-hist" ${ek.verHist ? 'open' : ''} ontoggle="ek.verHist=this.open"><summary>Últimas tandas</summary>${lista.map(t => `
+    <div class="ek-h${t.anulada ? ' anulada' : ''}"><span><b>${etqEsc(ekCodigos(t))}</b> · ${etqEsc(ekPrendaNombre(t.cod_prenda))} ${etqEsc(t.talla_2026)} · ${etqEsc(EK_ORIGEN[t.origen] || t.origen)} · ${ekQuien(t.usuario)} · ${ekCuando(t.creado_en)}${t.anulada ? ' · anulada' : t.impresa_en ? ' · salió' : ' · en espera'}</span>
+      ${t.anulada ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="ekReponer('${t.tanda_id}')">Volver a imprimir</button>`}</div>`).join('')}</details>`;
+}
+
+// ── Imprimir ──────────────────────────────────────────────────────────────
+async function ekImprimir() {
+  if (ek.ocupado || !ek.cod || !ek.talla || !ek.origen) return;
+  if (!etqPuedeMandar()) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
+  const prod = ek.origen === 'produccion';
+  const cant = parseInt(ek.cant, 10) || 0;
+  if (prod ? !ek.sel.size : !(cant > 0)) return;
+  const n = prod ? ek.sel.size : ek.n;
+  const ok = await dialogoApp({ tipo: 'confirmar', titulo: `${ekPrendaNombre(ek.cod)} ${ek.talla} · ${EK_ORIGEN[ek.origen]}`,
+    mensaje: prod ? `Van ${n} etiqueta${n === 1 ? '' : 's'} K, una por cada bulto elegido. El bulto queda con ese código.`
+      : `Van ${n} etiqueta${n === 1 ? '' : 's'} K de ${cant} prendas cada una.${ek.origen === 'sin_corte' ? ' Queda en «Revisar» porque no hay corte anotado.' : ''}`,
+    si: 'Sí, imprimir', no: 'Cancelar' });
+  if (!ok || !(await etqRolloOk('chico'))) return;
+  ek.ocupado = true; ekRender();
+  try {
+    await _ekCargarQR();
+    if (!(await etqRevisarAhora())) { showToast(etqMotivoNoLista() + '. No se mandó nada.', 'error', 8000); return; }
+    const r = await supaFetch('rpc/etiqueta_k_imprimir', 'POST', {
+      p_origen: ek.origen, p_cod_prenda: ek.cod, p_talla: ek.talla,
+      ...(prod ? { p_bultos: [...ek.sel] } : { p_cantidades: Array(n).fill(cant) }),
+      p_de_donde: ek.nota || null,
+    });
+    await ekMandar(r.tanda, (r.etiquetas || []).map((e, i) => ({ ...e, cantidad: e.cantidad || (prod ? 0 : cant), bulto: e.bulto || (prod ? [...ek.sel][i] : null) })), false, ek.talla);
+    if (r.revisar) showToast(`Impresas ${ekCodigosLista(r.etiquetas)}. Quedan en «Revisar»: ${r.motivo}.`, 'warn', 10000);
+    ek.sel = new Set(); ek.cant = ''; ek.nota = ''; ek.n = 1;
+  } catch (e) {
+    showToast('No se imprimió: ' + e.message, 'error', 9000);
+  } finally {
+    ek.ocupado = false;
+    try { await ekCargar(); } catch (_) { /* se ve lo de antes */ }
+    ekRender();
+  }
+}
+function ekCodigosLista(et) { return (et || []).map(e => e.codigo).join(', '); }
+
+// Directo a la Brother (compu del taller) o por la cola (celular / otra compu).
+async function ekMandar(tanda, etiquetas, reintento, talla) {
+  const cantDe = e => Number(e.cantidad) || Number(((ek.bultos || []).find(b => b.produccion_bulto_id === e.bulto) || {}).cantidad_original) || 0;
+  const png = etiquetas.map(e => ekDibujar(e.codigo, e.qr, talla, cantDe(e)).toDataURL('image/png').split(',')[1]);
+  const nombre = `Etiquetas K ${ekCodigosLista(etiquetas)}`.slice(0, 120);
+  if (etqTieneImpresora()) {
+    let bien = false, msg = null;
+    try {
+      const res = await fetch(ETQ_AYUDANTE_IMPRIMIR, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, png }), ...ETQ_MODOS[etqImp.modo || 0] });
+      const j = await res.json().catch(() => ({}));
+      bien = res.ok && j.ok; msg = j.mensaje || null;
+    } catch (e) { msg = e.message; }
+    if (!reintento || bien) await supaFetch('rpc/etiqueta_k_salio', 'POST', { p_tanda: tanda, p_ok: bien, p_mensaje: msg }).catch(() => {});
+    if (!bien) throw new Error((msg || 'La impresora no contestó') + '. Los códigos quedan apartados y en «Revisar»');
+    showToast(`Salieron ${ekCodigosLista(etiquetas)}`, 'success', 6000);
+    etqRevisarImpresora();
+    return;
+  }
+  await supaFetch('etiqueta_trabajo', 'POST', { k_tanda_id: tanda, primero: 1, reintento: !!reintento, nombre, png });
+  etqTimbrar('trabajo nuevo', true);
+  showToast(`Mandadas al taller: ${ekCodigosLista(etiquetas)}`, 'success', 6000);
+}
+async function ekReponer(tandaId) {
+  const t = (ek.tandas || []).find(x => x.tanda_id === tandaId);
+  if (!t || ek.ocupado) return;
+  if (!(await confirmar(`¿Volver a imprimir ${ekCodigos(t)}? Salen los mismos códigos, no se suma nada.`))) return;
+  if (!(await etqRolloOk('chico'))) return;
+  ek.ocupado = true;
+  try { await _ekCargarQR(); await ekMandar(t.tanda_id, t.etiquetas || [], true, t.talla_2026); }
+  catch (e) { showToast('No se imprimió: ' + e.message, 'error', 8000); }
+  finally { ek.ocupado = false; try { await ekCargar(); } catch (_) { /* nada */ } ekRender(); }
+}
+async function ekAnular(tandaId) {
+  const t = (ek.tandas || []).find(x => x.tanda_id === tandaId);
+  if (!t) return;
+  const motivo = await pedirTexto(`¿Por qué se anula ${ekCodigos(t)}? Las etiquetas impresas se botan. Los códigos no se vuelven a usar.`, '');
+  if (motivo === null) return;
+  try { await supaFetch('rpc/etiqueta_k_anular', 'POST', { p_tanda: tandaId, p_motivo: motivo || null }); showToast('Tanda anulada', 'success'); }
+  catch (e) { showToast('No se anuló: ' + e.message, 'error', 8000); }
+  try { await ekCargar(); } catch (_) { /* nada */ }
+  ekRender();
+}
+async function ekRevisado(tandaId) {
+  try { await supaFetch('rpc/etiqueta_k_revisado', 'POST', { p_tanda: tandaId }); }
+  catch (e) { showToast('No se guardó: ' + e.message, 'error', 8000); }
+  try { await ekCargar(); } catch (_) { /* nada */ }
+  ekRender();
+}
+
+// ── Al escanear: una K sin corte no tiene bulto; se dice qué es ────────────
+async function ekBuscarPorQR(id8) {
+  try {
+    const r = await supaFetch('etiqueta_k', 'GET', null, `?qr_id8=eq.${encodeURIComponent(String(id8).toLowerCase())}&select=codigo,produccion_bulto_id,anulada,tanda_id&limit=1`);
+    return (r && r[0]) || null;
+  } catch (_) { return null; }
+}
+
+// +++++++++++++++++++ k_asignar.js +++++++++++++++++++
+// ══════════════════════════════════════════════════════════════════════
+// ETIQUETA K NUEVA: ASIGNAR AL ESCANEAR (v3.121, Javier 22-dic)
+// «Que la cámara de QR, cuando escanee un sticker nuevo, ahí pueda asignarle
+// una cantidad de una determinada prenda y el estado que está, escribiendo en
+// una caja o que me sugiera según los últimos que haya elegido.»
+// Sale cuando se escanea (o se escribe) una K que no es de ningún bulto.
+// Cada campo es una caja de texto con chips de sugerencias: lo último que se
+// eligió en este teléfono, lo más usado en la base y lo de siempre.
+// No mueve bodega, no crea bultos, no anota operaciones ni pago.
+// ══════════════════════════════════════════════════════════════════════
+
+const KA_CAMPOS = [
+  { k: 'prenda', et: 'Prenda', base: ['Camisa', 'Pantalón', 'Falda', 'Short', 'Falda c/ elástico'] },
+  { k: 'color', et: 'Color de tela', base: ['Blanca', 'Celeste', 'Azul', 'Beige'] },
+  { k: 'talla', et: 'Talla', base: ['T6', 'T8', 'T10', 'T12', 'T14', 'T16', 'T20'] },
+  { k: 'cantidad', et: 'Cantidad', base: [] },
+  { k: 'estado', et: 'Estado', base: ['limpia', 'plancha'] },
+];
+let ka = { k: null, val: {}, usados: null, ocupado: false, corrigiendo: false };
+
+function _kaEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _kaUltimos() { try { return JSON.parse(localStorage.getItem('k-asig-ult') || '[]') || []; } catch (_) { return []; } }
+function _kaRecordar(v) {
+  const l = [v, ..._kaUltimos().filter(x => x.codigo !== v.codigo)].slice(0, 12);
+  try { localStorage.setItem('k-asig-ult', JSON.stringify(l)); } catch (_) { /* sin almacenamiento */ }
+}
+// Lo más usado en la base (últimas 300 asignaciones). Si la base todavía no lo tiene, nada.
+async function _kaUsados() {
+  if (ka.usados) return ka.usados;
+  try {
+    const r = await supaFetch('etiqueta_k', 'GET', null, '?asignado_en=not.is.null&prenda=not.is.null&select=prenda,color,talla,cantidad,estado&order=asignado_en.desc&limit=300');
+    const cuenta = {};
+    for (const f of r || []) for (const c of KA_CAMPOS) {
+      const v = f[c.k]; if (v == null || v === '') continue;
+      (cuenta[c.k] = cuenta[c.k] || new Map()).set(String(v), ((cuenta[c.k] || new Map()).get(String(v)) || 0) + 1);
+    }
+    ka.usados = Object.fromEntries(Object.entries(cuenta).map(([k, m]) => [k, [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0])]));
+  } catch (_) { ka.usados = {}; }
+  return ka.usados;
+}
+// Sugerencias de un campo: últimos de este teléfono → más usados → los de siempre. Sin repetir.
+function _kaSugerencias(campo) {
+  const ult = _kaUltimos().map(x => x[campo.k]).filter(v => v != null && v !== '').map(String);
+  const usados = (ka.usados && ka.usados[campo.k]) || [];
+  const vistos = new Set(), out = [];
+  for (const v of [...ult, ...usados, ...campo.base]) {
+    const n = v.toLowerCase();
+    if (vistos.has(n)) continue;
+    vistos.add(n); out.push(v);
+    if (out.length >= (campo.k === 'talla' ? 7 : 6)) break;
+  }
+  return out;
+}
+function _kaResumen(v) {
+  const p = [v.prenda, v.color ? String(v.color).toLowerCase() : ''].filter(Boolean).join(' ');
+  return `${p} ${v.talla || ''}${v.cantidad ? ' · ' + v.cantidad : ''}${v.estado ? ' · ' + v.estado : ''}`.trim();
+}
+
+// Abre la hoja para la K (desde el QR o el código escrito).
+async function kaAbrir(codigo) {
+  let k = null;
+  try {
+    const r = await supaFetch('etiqueta_k', 'GET', null, `?codigo=eq.${encodeURIComponent(String(codigo).toUpperCase())}&select=*&limit=1`);
+    k = (r && r[0]) || null;
+  } catch (e) { showToast('No se pudo leer la etiqueta: ' + (e.message || e), 'error', 8000); return; }
+  if (!k) { showToast(`No hay ninguna etiqueta ${codigo}.`, 'error', 7000); return; }
+  if (k.anulada) { showToast(`La etiqueta ${k.codigo} está anulada. No la use.`, 'warn', 10000); return; }
+  ka.k = k; ka.corrigiendo = !k.prenda; ka.ocupado = false;
+  ka.val = k.prenda ? { prenda: k.prenda, color: k.color || '', talla: k.talla || '', cantidad: k.cantidad || '', estado: k.estado || '' } : { prenda: '', color: '', talla: '', cantidad: '', estado: '' };
+  _kaPintar();
+  _kaUsados().then(() => { if (ka.k && ka.k.codigo === k.codigo && ka.corrigiendo) _kaPintar(); });
+}
+function kaCerrar() {
+  const m = document.getElementById('ka-modal');
+  if (m) m.style.display = 'none';
+  ka.k = null;
+}
+function _kaModal() {
+  let m = document.getElementById('ka-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'ka-modal'; m.className = 'modal ka-modal';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    m.addEventListener('click', e => { if (e.target === m) kaCerrar(); });
+    document.body.appendChild(m);
+  }
+  m.style.display = 'flex';
+  return m;
+}
+function _kaPintar() {
+  const k = ka.k; if (!k) return;
+  const m = _kaModal();
+  const cuando = k.asignado_en ? new Date(k.asignado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  const cab = `<div class="ka-cab"><span class="ka-cod">${_kaEsc(k.codigo)}</span><span class="ka-sub">${k.prenda ? 'Etiqueta ya asignada' : 'Etiqueta nueva · sin asignar'}</span>
+    <button type="button" class="ka-x" onclick="kaCerrar()" aria-label="Cerrar">✕</button></div>`;
+  if (!ka.corrigiendo) {
+    m.innerHTML = `<div class="modal-content ka-hoja">${cab}
+      <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
+      <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="kaQuitar()">Quitar</button>
+        <button type="button" class="btn btn-primary" onclick="kaCorregir()">Corregir</button></div></div>`;
+    return;
+  }
+  const ult = _kaUltimos()[0];
+  const repetir = ult && !k.prenda ? `<button type="button" class="ka-rep" onclick="kaRepetir()">↻ Igual que ${_kaEsc(ult.codigo)}: <b>${_kaEsc(_kaResumen({ ...ult, cantidad: null }))}</b></button>` : '';
+  ka.sugs = Object.fromEntries(KA_CAMPOS.map(c => [c.k, c.k === 'cantidad'
+    ? [...new Set([..._kaUltimos().map(x => String(x.cantidad || '')), ...((ka.usados && ka.usados.cantidad) || [])].filter(Boolean))].slice(0, 6)
+    : _kaSugerencias(c)]));
+  const campos = KA_CAMPOS.map(c => {
+    const sug = ka.sugs[c.k];
+    const v = String(ka.val[c.k] ?? '');
+    return `<div class="ka-campo"><label for="ka-${c.k}">${c.et}${c.k === 'color' || c.k === 'estado' ? '' : ' *'}</label>
+      <input id="ka-${c.k}" ${c.k === 'cantidad' ? 'type="number" inputmode="numeric" min="1" max="500"' : 'type="text" autocomplete="off"'} value="${_kaEsc(v)}" oninput="kaEscribe('${c.k}', this.value)">
+      ${sug.length ? `<div class="ka-sug">${sug.map((s, i) => `<button type="button" class="tp-chip${v.toLowerCase() === s.toLowerCase() ? ' sel' : ''}" onclick="kaElegir('${c.k}', ${i})">${_kaEsc(s)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+  m.innerHTML = `<div class="modal-content ka-hoja">${cab}${repetir}
+    <form onsubmit="kaGuardar(); return false;">${campos}
+      <div class="ka-nota">No mueve bodega ni anota pago: solo dice qué lleva la etiqueta.</div>
+      <div class="ka-bot">${k.prenda ? '<button type="button" class="btn btn-ghost" onclick="kaNoCorregir()">Cancelar</button>' : ''}
+        <button type="submit" class="btn btn-primary"${ka.ocupado ? ' disabled' : ''}>${ka.ocupado ? 'Guardando…' : 'Guardar'}</button></div>
+    </form></div>`;
+}
+function kaEscribe(campo, v) { ka.val[campo] = v; }
+function kaElegir(campo, i) {
+  const v = (ka.sugs && ka.sugs[campo] || [])[i];
+  if (v == null) return;
+  ka.val[campo] = v;
+  _kaPintar();
+  // Lo que falta, al frente: el primer campo vacío obligatorio.
+  const falta = ['prenda', 'talla', 'cantidad'].find(c => !String(ka.val[c] || '').trim());
+  if (falta) { const el = document.getElementById('ka-' + falta); if (el && falta === 'cantidad') el.focus(); }
+}
+function kaRepetir() {
+  const u = _kaUltimos()[0]; if (!u) return;
+  Object.assign(ka.val, { prenda: u.prenda || '', color: u.color || '', talla: u.talla || '', estado: u.estado || '' });
+  _kaPintar();
+  const el = document.getElementById('ka-cantidad'); if (el) el.focus();
+}
+function kaCorregir() { ka.corrigiendo = true; _kaPintar(); _kaUsados().then(() => ka.corrigiendo && _kaPintar()); }
+function kaNoCorregir() { ka.corrigiendo = false; _kaPintar(); }
+async function kaGuardar() {
+  if (ka.ocupado || !ka.k) return;
+  const v = ka.val, n = parseInt(v.cantidad, 10);
+  if (!String(v.prenda || '').trim()) { showToast('Falta la prenda', 'warn'); return; }
+  if (!String(v.talla || '').trim()) { showToast('Falta la talla', 'warn'); return; }
+  if (!(n >= 1 && n <= 500)) { showToast('La cantidad va de 1 a 500', 'warn'); return; }
+  ka.ocupado = true; _kaPintar();
+  try {
+    await supaFetch('rpc/etiqueta_k_asignar', 'POST', {
+      p_codigo: ka.k.codigo, p_prenda: v.prenda, p_color: v.color || null, p_talla: v.talla,
+      p_cantidad: n, p_estado: v.estado || null,
+    });
+    _kaRecordar({ codigo: ka.k.codigo, prenda: v.prenda.trim(), color: String(v.color || '').trim(), talla: String(v.talla).trim().toUpperCase(), cantidad: n, estado: String(v.estado || '').trim().toLowerCase() });
+    ka.usados = null;
+    showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
+    kaCerrar();
+  } catch (e) {
+    ka.ocupado = false; _kaPintar();
+    const msg = String(e.message || e);
+    showToast(/etiqueta_k_asignar|PGRST202|404/.test(msg) ? 'Falta poner al día la base (v3.121). Avise a Javier.' : msg, 'error', 9000);
+  }
+}
+async function kaQuitar() {
+  if (!ka.k) return;
+  const motivo = prompt(`¿Por qué se quita lo de ${ka.k.codigo}? (queda anotado)`);
+  if (motivo === null) return;
+  try {
+    await supaFetch('rpc/etiqueta_k_quitar_asignacion', 'POST', { p_codigo: ka.k.codigo, p_motivo: motivo || null });
+    showToast(`${ka.k.codigo} quedó sin asignar`, 'success');
+    kaAbrir(ka.k.codigo);
+  } catch (e) { showToast(String(e.message || e), 'error', 9000); }
+}
+
 // +++++++++++++++++++ documentos.js +++++++++++++++++++
 // ══════════════════════════════════════════════════════════════════════
 // DOCUMENTOS ESCANEADOS POR ESCUELA (v3.97)
@@ -32510,7 +33121,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261222-091943';
+  window.APP_BUILD = 'v20261223-084145';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

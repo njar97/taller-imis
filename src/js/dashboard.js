@@ -70,8 +70,7 @@ const TAREAS_INICIO = [
 const TAREAS_2026 = [
   { id: 'corte',     n: 1, ico: 'tijera',   tit: 'Cortar',  sub: 'El corte que sigue' },
   { id: 'bulto',     n: 2, ico: 'hilo',     tit: 'Coser',   sub: 'Los bultos en costura' },
-  { id: 'bodega',    n: 3, ico: 'bodega',   tit: 'Bodega',  sub: 'Dar entrada' },
-  { id: 'etiquetas', n: 4, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
+  { id: 'etiquetas', n: 3, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
 ];
 // true = temporada por cantidades (2026) con lo de antes escondido (core.js)
 function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
@@ -93,7 +92,7 @@ function tareasInicioHtml() {
   return `
     <section class="card tareas-card" id="dash-tareas" data-modo="${dashEs2026() ? '2026' : 'antes'}" aria-label="Pasos del trabajo">
       ${ayuda}
-      <div class="tareas-grid">
+      <div class="tareas-grid" style="--pasos:${tareasDeHoy().length}">
         ${tareasDeHoy().map(t => `
         <button type="button" class="tarea-btn paso-${t.n}" data-tarea="${t.id}" onclick="tareaIr('${t.id}')">
           <span class="paso-n" aria-hidden="true">${t.n}</span>
@@ -150,7 +149,7 @@ async function cargarHoySigue() {
 // entra a la pantalla completa.
 function tareaIr(id) {
   _tareaIr(id);
-  if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id)) document.body.classList.add('modo-paso');
+  if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id) || ['bodega', 'contar', 'movimientos', 'materiales'].includes(id)) document.body.classList.add('modo-paso');
 }
 function _tareaIr(id) {
   const ir = typeof abrirPestana === 'function' ? abrirPestana : (t) => switchTab(t);
@@ -170,10 +169,14 @@ function _tareaIr(id) {
       if (typeof abrirEntradaManual === 'function') abrirEntradaManual();
       return;
     case 'contar':       // Bodega → 🔢 conteo
+      if (typeof bodegaCache !== 'undefined') bodegaCache.vistaActual = 'stock';
       ir('bodega');
       if (typeof abrirConteoModal === 'function') abrirConteoModal();
       return;
-    case 'bodega':       // 2026: Bodega (lo que hay, dar entrada, contar)
+    case 'bodega':       // v3.125: se entra desde Empaque (lo que hay y movimientos)
+    case 'movimientos':
+    case 'materiales':
+      if (typeof bodegaCache !== 'undefined') bodegaCache.vistaActual = id === 'bodega' ? 'stock' : id;
       ir('bodega');
       return;
     case 'etiquetas':    // 2026: empacar = imprimir la etiqueta de bolsa
@@ -569,7 +572,7 @@ function renderDashboard() {
   const cont = document.getElementById('dashboard-sub-contenido');
   if (!cont) return;
   dashboardCache.cv2026 = false;
-  // Los pasos cambian con la temporada (2026: Cortar · Coser · Bodega · Empacar)
+  // Los pasos cambian con la temporada (2026: Cortar · Coser · Empacar)
   const tareasEl = document.getElementById('dash-tareas');
   if (tareasEl && tareasEl.dataset.modo !== (dashEs2026() ? '2026' : 'antes')) tareasEl.outerHTML = tareasInicioHtml();
   cargarHoySigue();
@@ -1456,8 +1459,8 @@ function _entregaParcial() {
   const nom = new Map((r.escuelas || []).map(e => [e.id, dashEscuelaCorta(e)]));
   return [...out.values()].filter(o => o.pide > 0).map(o => ({ ...o, nombre: nom.get(o.id) || 'Escuela', hasta: Math.max(0, o.pide - o.no) }));
 }
-function _entregaParcialHtml(provIds) {
-  const l = _entregaParcial().filter(o => !provIds || provIds.includes(o.prov));
+function _entregaParcialHtml(provIds, escIds) {
+  const l = _entregaParcial().filter(o => (!provIds || provIds.includes(o.prov)) && (!escIds || escIds.includes(o.id)));
   return !l.length ? '' : `<div class="cv-parcial"><strong>Reciben parcial, hasta donde alcanza la tela</strong>${l.map(o => `<span>${dashEsc(o.nombre)}<b>${dashNum(o.hasta)} de ${dashNum(o.pide)}</b></span>`).join('')}</div>`;
 }
 // El plan que se enseña: con el tope puesto o el pedido completo.
@@ -1592,7 +1595,6 @@ function _pasosSubtitulos2026() {
   const r = dashboardCache.resumen || {};
   const imp = (r.etqCuenta || []).reduce((s, f) => s + (Number(f.impresas) || 0), 0);
   if (imp > 0) tareaSubtitulo('etiquetas', `${dashNum(imp)} ${imp === 1 ? 'bolsa impresa' : 'bolsas impresas'}`);
-  tareaSubtitulo('bodega', 'Dar entrada');   // como en la maqueta aprobada: siempre a la vista
 }
 
 // ─── Tallas por proveedor («lo que más buscan Imelda y Nelson», 4-dic) ─
@@ -1751,9 +1753,12 @@ function _tpFilasEscuela(provId, escIds, d) {
       out.set(k, o);
     }
     o.piezas += Number(p.cantidad_solicitada) || 0;
+    o.porEsc = o.porEsc || {};
+    o.porEsc[p.escuela_id] = (o.porEsc[p.escuela_id] || 0) + (Number(p.cantidad_solicitada) || 0);
     o.entregadas += Number(p.cantidad_entregada) || 0;
   }
-  return [...out.values()].filter(f => f.piezas > 0);
+  // Bolsas de cada escuela por aparte (de 2; el impar lleva la suya), sin pasar de las del proveedor.
+  return [...out.values()].filter(f => f.piezas > 0).map(({ porEsc, ...f }) => ({ ...f, bolsas: Math.min(Object.values(porEsc || {}).reduce((t, n) => t + Math.ceil(n / 2), 0), Number((base.get(_tpClave(f)) || {}).bolsas) || Infinity) }));
 }
 // Escuelas que tienen pedido con ese proveedor.
 function _tpEscuelas(provId, d) {
@@ -1827,7 +1832,7 @@ function _tpTopeTexto(x) {
   const mas = x.tope - x.emp;
   return `<span class="tp-tope-l${mas < 0 ? ' pasa' : ''}">${dashEsc(x.quien)}: tope ${dashNum(x.tope)} de ${dashNum(x.pz)} · lleva ${dashNum(x.emp)} · <b>${mas < 0 ? `se pasó ${dashNum(-mas)}` : mas === 0 ? 'llegó al tope' : `puede ${dashNum(mas)} más`}</b></span>`;
 }
-function _tpTopeResumen(filas, provIds) {
+function _tpTopeResumen(filas, provIds, escIds) {
   const con = filas.filter(f => (f.topes || []).length);
   const pas = con.filter(f => _tpPasado(f) > 0);
   const tot = pas.reduce((t, f) => t + _tpPasado(f), 0);
@@ -1835,7 +1840,7 @@ function _tpTopeResumen(filas, provIds) {
           <strong>${tot ? `Ya se pasó del tope: ${dashNum(tot)} prendas` : 'Nadie se ha pasado del tope'}</strong>
           ${pas.map(f => `<span>${dashEsc(f.topes.filter(x => x.emp > x.tope).map(x => x.quien).join(' y '))} · ${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}: <b>${dashNum(_tpPasado(f))}</b></span>`).join('')}
           <small>Tope = lo que alcanza con la tela entregada a cada proveedor. «Lleva» = empacadas.</small>
-        </div>${_entregaParcialHtml(provIds)}`;
+        </div>${_entregaParcialHtml(provIds, escIds)}`;
 }
 // La misma tabla, como la hoja de Imelda: prenda · T · Pedido · Emp. · Falta · Prod. · Corte.
 function _tpTablaImelda(lista, emp, libre) {
@@ -1981,7 +1986,7 @@ function _renderTallasProveedor() {
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
         <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
-        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="tpTopeToggle()">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div>${_cvTope ? _tpTopeResumen(filas, selIds) : ''}` : ''}
+        ${hayTope ? `<div class="tp-chips"><button type="button" class="tp-chip tp-tope-btn${_cvTope ? ' sel' : ''}" aria-pressed="${_cvTope}" onclick="tpTopeToggle()">Tope de tela: ${_cvTope ? 'sí' : 'no'}</button></div>${_cvTope ? _tpTopeResumen(filas, selIds, esc && esc.ids) : ''}` : ''}
         ${filas.length ? '' : `<div class="tp-nota">Todo lo de ${esc ? (elegidas.length > 1 ? 'estas escuelas' : 'esta escuela') : uno ? 'este proveedor' : 'estos proveedores'} ya se entregó.</div>`}
         <div class="tp-scroll">
           ${_tpVista === 'imelda' ? _tpTablaImelda(lista, f => f.emp, f => f.libre) : `<table class="tp-tabla">
@@ -2034,7 +2039,7 @@ function _tpDetalleHtml(f, prov, deEsc) {
   return `
         <div class="tp-det">
           <div class="tp-det-cab"><strong>${dashEsc(_tpNombre(f.prenda, f.color))} ${dashEsc(f.talla)}</strong><button type="button" class="tj-accion" onclick="tpCerrar()">Cerrar</button></div>
-          ${deEsc ? `<div class="tp-det-prov">${dashEsc(deEsc.nombre)}: pedido <strong>${dashNum(deEsc.f.piezas)}</strong>${deEsc.f.entregadas ? ` · entregadas <strong>${dashNum(deEsc.f.entregadas)}</strong>` : ''}</div>` : ''}
+          ${deEsc ? `<div class="tp-det-prov">${dashEsc(deEsc.nombre)}: <strong>${dashNum(deEsc.f.piezas)}</strong> prendas = <strong>${dashNum(deEsc.f.bolsas)} ${deEsc.f.bolsas === 1 ? 'bolsa' : 'bolsas'}</strong>${deEsc.f.libre && deEsc.f.emp > 0 ? (deEsc.f.emp >= deEsc.f.piezas ? ' · ✓ ya están empacadas' : ` · ${dashNum(deEsc.f.emp)} prendas empacadas`) : ''}${deEsc.f.entregadas ? ` · entregadas <strong>${dashNum(deEsc.f.entregadas)}</strong>` : ''}</div>` : ''}
           <div class="tp-det-prov">${dashEsc(quien)}${deEsc ? ' (todas sus escuelas)' : ''}: pedido <strong>${dashNum(pz)}</strong> · empacadas <strong>${dashNum(e)}</strong>${estado}</div>
           ${taller}
           ${f.activo && prov.id ? `<button type="button" class="btn btn-ghost tp-ir-etq" onclick="tpIrEtiquetas('${prov.id}','${dashEsc(_tpClave(f))}')">${ico('etiqueta')} Etiquetas de esta talla</button>` : ''}
