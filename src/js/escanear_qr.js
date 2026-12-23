@@ -165,7 +165,8 @@ function qrAbrirK(codigo) {
   if (typeof kaAbrir === 'function') kaAbrir(codigo);
 }
 // Imprimir etiquetas K nuevas: se entra desde aquí (tiene su propia hoja; ya no va en Empaque).
-function qrIrAImprimirK() {
+function qrIrAImprimirK(blanco) {
+  if (typeof ek !== 'undefined') { ek.cod = blanco ? 'BLANCO' : (ek.cod === 'BLANCO' ? null : ek.cod); if (blanco) { ek.talla = null; ek.corte = null; } }
   cerrarEscanerQR();
   if (typeof ekAbrir === 'function') ekAbrir();
 }
