@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-23 11:16 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-23 11:31 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1706,7 +1706,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 11:16 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 11:31 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -33140,7 +33140,10 @@ async function kaGuardar() {
     _kaRecordar({ codigo: ka.k.codigo, prenda: v.prenda.trim(), color: String(v.color || '').trim(), talla: String(v.talla).trim().toUpperCase(), cantidad: n, estado: String(v.estado || '').trim().toLowerCase() });
     ka.usados = null;
     showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
-    kaCerrar();
+    // v3.139 (Javier, 23-dic): si ese paso tiene operaciones, queda la ficha abierta para decir en cuál va.
+    const _cod = ka.k.codigo, _paso = _kaPasoDe(v.estado);
+    if (_paso && _kaOpsDePaso(v.prenda, v.color, _paso).length) { ka.ocupado = false; ka.corrigiendo = false; await kaAbrir(_cod); }
+    else kaCerrar();
   } catch (e) {
     ka.ocupado = false; _kaPintar();
     const msg = String(e.message || e);
@@ -33388,7 +33391,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261223-111609';
+  window.APP_BUILD = 'v20261223-113146';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
