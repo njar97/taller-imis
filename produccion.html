@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-23 10:32 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-23 11:09 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1706,7 +1706,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 10:32 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 11:09 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -3939,7 +3939,10 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
     <input id="qr-codigo" type="text" oninput="qrSugerir()" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="O escriba el código (3BA, KGG)" aria-label="Código del bulto o de la etiqueta" style="flex:1;min-width:0;padding:14px 12px;border:0;border-radius:12px;font-size:17px;text-transform:uppercase">
     <button type="submit" style="flex:none;padding:14px 18px;border:0;border-radius:12px;background:#16A34A;color:#fff;font-size:17px;font-weight:700;cursor:pointer">Abrir</button>
   </form>
-  <button type="button" onclick="qrIrAImprimirK()" style="width:100%;padding:6px 14px calc(14px + env(safe-area-inset-bottom));border:0;background:none;color:#fff;font-size:14px;text-decoration:underline;cursor:pointer">Imprimir etiquetas K nuevas</button>
+  <div style="display:flex;gap:8px;padding:6px 12px calc(14px + env(safe-area-inset-bottom))">
+    <button type="button" onclick="qrIrAImprimirK()" style="flex:1;min-height:46px;border:1px solid #fff;border-radius:10px;background:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Imprimir etiquetas K</button>
+    <button type="button" onclick="qrIrAImprimirK(true)" style="flex:1;min-height:46px;border:1px solid #fff;border-radius:10px;background:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Etiquetas en blanco</button>
+  </div>
 </div>
 
 <script>
@@ -29334,7 +29337,8 @@ function qrAbrirK(codigo) {
   if (typeof kaAbrir === 'function') kaAbrir(codigo);
 }
 // Imprimir etiquetas K nuevas: se entra desde aquí (tiene su propia hoja; ya no va en Empaque).
-function qrIrAImprimirK() {
+function qrIrAImprimirK(blanco) {
+  if (typeof ek !== 'undefined') { ek.cod = blanco ? 'BLANCO' : (ek.cod === 'BLANCO' ? null : ek.cod); if (blanco) { ek.talla = null; ek.corte = null; } }
   cerrarEscanerQR();
   if (typeof ekAbrir === 'function') ekAbrir();
 }
@@ -33343,7 +33347,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261223-103220';
+  window.APP_BUILD = 'v20261223-110945';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
