@@ -98,8 +98,7 @@
     <input id="qr-codigo" type="text" oninput="qrSugerir()" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="O escriba el código (3BA, KGG)" aria-label="Código del bulto o de la etiqueta" style="flex:1;min-width:0;padding:14px 12px;border:0;border-radius:12px;font-size:17px;text-transform:uppercase">
     <button type="submit" style="flex:none;padding:14px 18px;border:0;border-radius:12px;background:#16A34A;color:#fff;font-size:17px;font-weight:700;cursor:pointer">Abrir</button>
   </form>
-  <div style="display:flex;gap:8px;padding:6px 12px calc(14px + env(safe-area-inset-bottom))">
-    <button type="button" onclick="qrIrAImprimirK()" style="flex:1;min-height:46px;border:1px solid #fff;border-radius:10px;background:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Imprimir etiquetas K</button>
-    <button type="button" onclick="qrIrAImprimirK(true)" style="flex:1;min-height:46px;border:1px solid #fff;border-radius:10px;background:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Etiquetas en blanco</button>
+  <div style="padding:6px 12px calc(14px + env(safe-area-inset-bottom))">
+    <button type="button" onclick="qrIrAImprimirK()" style="width:100%;min-height:46px;border:1px solid #fff;border-radius:10px;background:none;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Etiquetas K</button>
   </div>
 </div>

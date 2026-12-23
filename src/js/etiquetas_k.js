@@ -194,7 +194,7 @@ function ekHtml() {
       <span class="ek-n"><button type="button" onclick="ekCambiarN(-1)" aria-label="Menos">−</button><b>${ek.n}</b><button type="button" onclick="ekCambiarN(1)" aria-label="Más">+</button></span>
       <span>etiquetas en blanco</span></div>
       <button type="button" class="btn btn-primary ek-imp" ${ek.ocupado ? 'disabled' : ''} onclick="ekImprimirBlanco()"><strong>${ek.ocupado ? 'Mandando…' : 'Imprimir'}</strong><small>${ek.n} en blanco</small></button>` : ''}
-    ${ekHistHtml()}`;
+    ${ekAdminHtml()}`;
 }
 
 function ekDetalleHtml() {
@@ -252,6 +252,49 @@ function ekRevisarHtml() {
     <div class="etq-ct-fila"><span><b>${etqEsc(ekCodigos(t))}</b> · ${etqEsc(ekPrendaNombre(t.cod_prenda))} ${etqEsc(t.talla_2026)} · ${ekQuien(t.usuario)} · ${ekCuando(t.creado_en)} · ${etqEsc(t.motivo || '')}${t.de_donde ? ` · dijo: «${etqEsc(t.de_donde)}»` : ''}</span>
       <span class="etq-ct-acc">${admin ? `<button type="button" class="btn btn-ghost btn-sm" onclick="ekRevisado('${t.tanda_id}')">Ya lo revisé</button>` : ''}
       <button type="button" class="btn btn-ghost btn-sm" onclick="ekAnular('${t.tanda_id}')">Anular</button></span></div>`).join('')}</div>`;
+}
+// v3.138 (Javier, 23-dic): administrar etiquetas ya impresas, una por una (volver a sacar con el mismo código o anular).
+function ekAdminHtml() {
+  const lista = ek.impresas || [];
+  return `<details class="ek-hist" ${ek.verAdmin ? 'open' : ''} ontoggle="ek.verAdmin=this.open;if(this.open&&!ek.impresas)ekAdminCargar()"><summary>Etiquetas impresas</summary>
+    <input type="text" class="ek-nota" style="text-transform:uppercase" maxlength="3" value="${etqEsc(ek.buscaK || '')}" placeholder="Buscar código (KHB)" oninput="ekAdminBuscar(this.value)">
+    <div id="ek-admin">${ekAdminFilas(lista)}</div></details>`;
+}
+function ekAdminFilas(lista) {
+  if (!ek.impresas) return '<div class="text-muted" style="padding:8px 0">Cargando…</div>';
+  if (!lista.length) return '<div class="text-muted" style="padding:8px 0">No hay.</div>';
+  return lista.map(k => {
+    const que = k.anulada ? 'anulada' : k.prenda ? [k.prenda, k.talla, k.cantidad].filter(Boolean).join(' · ') : 'en blanco';
+    const libre = !k.prenda && !k.produccion_bulto_id;
+    return `<div class="ek-h${k.anulada ? ' anulada' : ''}"><span><b>${etqEsc(k.codigo)}</b> · ${etqEsc(que)}</span>
+      ${k.anulada ? '' : `<span><button type="button" class="btn btn-ghost btn-sm" onclick="ekUna('${k.codigo}','reimprimir')">Volver a sacar</button>${libre ? ` <button type="button" class="btn btn-ghost btn-sm" onclick="ekUna('${k.codigo}','anular')">Anular</button>` : ''}</span>`}</div>`;
+  }).join('');
+}
+async function ekAdminCargar(codigo) {
+  const filtro = codigo ? `&codigo=like.${encodeURIComponent(codigo)}*` : '';
+  try { ek.impresas = await supaFetch('etiqueta_k', 'GET', null, `?select=codigo,prenda,talla,cantidad,anulada,produccion_bulto_id&order=codigo.desc&limit=30${filtro}`) || []; }
+  catch (e) { ek.impresas = []; showToast('No se cargó: ' + e.message, 'error', 7000); }
+  const el = document.getElementById('ek-admin');
+  if (el) el.innerHTML = ekAdminFilas(ek.impresas);
+}
+let _ekBuscaT = null;
+function ekAdminBuscar(v) {
+  ek.buscaK = String(v || '').toUpperCase().replace(/[^A-Z]/g, '');
+  clearTimeout(_ekBuscaT); _ekBuscaT = setTimeout(() => ekAdminCargar(ek.buscaK), 350);
+}
+async function ekUna(codigo, accion) {
+  if (ek.ocupado) return;
+  const sacar = accion === 'reimprimir';
+  if (!(await confirmar(sacar ? `¿Volver a sacar ${codigo}? Sale con el mismo código.` : `¿Anular ${codigo}? Ese código ya no se usa.`))) return;
+  if (sacar && (!etqPuedeMandar() || !(await etqRolloOk('chico')))) { if (!etqPuedeMandar()) showToast(etqMotivoNoLista() + '. No se mandó nada.', 'warn', 8000); return; }
+  ek.ocupado = true;
+  try {
+    if (sacar) await _ekCargarQR();
+    const r = await supaFetch('rpc/etiqueta_k_una', 'POST', { p_codigo: codigo, p_accion: accion });
+    if (sacar) await ekMandar(r.tanda, [{ codigo: r.codigo, qr: r.qr, cantidad: r.cantidad }], true, r.talla || '');
+    else showToast(`${codigo} anulada`, 'success', 5000);
+  } catch (e) { showToast((sacar ? 'No se imprimió: ' : 'No se anuló: ') + e.message, 'error', 9000); }
+  finally { ek.ocupado = false; await ekAdminCargar(ek.buscaK); }
 }
 function ekHistHtml() {
   const lista = (ek.tandas || []).slice(0, 15);
