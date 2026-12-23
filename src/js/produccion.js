@@ -1251,8 +1251,7 @@ function renderEtapasBulto(bultoId, etapas) {
   }
   // v3.131 (Javier, 23-dic): «¿En qué paso va?» — un toque y lo de antes queda hecho, sin pedir operaria.
   const vaEn = faltan.length > 1 ? `<div style="border:1px solid #cfd8dc;border-radius:8px;padding:8px;margin-bottom:8px;background:#fff">
-      <div style="font-size:13px;font-weight:700;margin-bottom:2px">¿En qué paso va?</div>
-      <div style="font-size:11px;color:#5b6b7b;margin-bottom:6px">Toque el paso. Lo de antes queda como hecho, sin nombre ni pago.</div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">Va en</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">${faltan.slice(1).map(e => `<button type="button" class="tp-chip" style="min-height:40px" onclick="prodVaEn('${bultoId}','${e.operacion_id}')">${e.orden}. ${escapeHtmlProd(String(e.operacion_nombre).split(' (')[0])}</button>`).join('')}</div></div>` : '';
   cont.innerHTML = vaEn + lista;
   if (sigue) {
@@ -1874,8 +1873,8 @@ async function prodVaEn(bultoId, operacionId) {
   const hasta = operacionId ? etapas.find(e => e.operacion_id === operacionId) : null;
   const marcar = etapas.filter(e => !e.registro_id && (!hasta || e.orden < hasta.orden));
   if (!marcar.length) return;
-  const txt = hasta ? `¿El bulto va en «${hasta.orden}. ${hasta.operacion_nombre}»?` : '¿El bulto ya tiene TODO terminado?';
-  if (!(await confirmar(`${txt} Se marcan ${marcar.length} paso${marcar.length === 1 ? '' : 's'} como hecho${marcar.length === 1 ? '' : 's'}, sin nombre ni pago.`))) return;
+  const txt = hasta ? `¿Va en «${hasta.operacion_nombre}»?` : '¿Ya está todo terminado?';
+  if (!(await confirmar(`${txt} Lo de antes queda hecho.`))) return;
   const n = _prodPiezasBulto(bultoId);
   try {
     await supaFetch('produccion_registro_operacion', 'POST', marcar.map(e => ({
