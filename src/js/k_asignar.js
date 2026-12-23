@@ -16,6 +16,31 @@ const KA_CAMPOS = [
   { k: 'cantidad', et: 'Cantidad', base: [] },
   { k: 'estado', et: 'Estado', base: ['limpia', 'plancha'] },
 ];
+// v3.129 (Javier, 23-dic): al elegir la prenda solo salen SUS colores y SUS tallas (las del pedido 2026),
+// para no equivocarse. Se puede escribir otra cosa a mano (por ejemplo, prendas del año pasado).
+const KA_PLAN = {
+  'camisa': { Blanca: ['T8', 'T10', 'T12', 'T14', 'T16', 'T20'], Celeste: ['T6', 'T8', 'T10'] },
+  'pantalón': { Azul: ['T8', 'T10', 'T12', 'T14', 'T16'], Beige: ['T14', 'T16', 'T20'] },
+  'falda': { Azul: ['T8', 'T10', 'T12', 'T14', 'T16'], Beige: ['T14', 'T16', 'T20'] },
+  'short': { Azul: ['T6', 'T8', 'T10'] },
+  'falda c/ elástico': { Azul: ['T6', 'T8', 'T10'] },
+};
+function _kaPlan() { const p = String(ka.val.prenda || '').trim().toLowerCase(); return KA_PLAN[p] || KA_PLAN[p.replace('pantalon', 'pantalón').replace('elastico', 'elástico')] || null; }
+function _kaTallasPlan() {
+  const plan = _kaPlan(); if (!plan) return null;
+  const col = Object.keys(plan).find(c => c.toLowerCase() === String(ka.val.color || '').trim().toLowerCase());
+  const t = col ? plan[col] : [...new Set(Object.values(plan).flat())];
+  return [...t].sort((a, b) => parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10));
+}
+// Tras elegir prenda o color: pone el color si solo hay uno y borra lo que ya no cuadra.
+function _kaCuadrar() {
+  const plan = _kaPlan(); if (!plan) return;
+  const cols = Object.keys(plan), c = String(ka.val.color || '').trim().toLowerCase();
+  if (cols.length === 1) ka.val.color = cols[0];
+  else if (c && !cols.some(x => x.toLowerCase() === c)) ka.val.color = '';
+  const t = String(ka.val.talla || '').trim().toUpperCase().replace(/^(\d)/, 'T$1');
+  if (t && !_kaTallasPlan().includes(t)) ka.val.talla = '';
+}
 let ka = { k: null, val: {}, usados: null, ocupado: false, corrigiendo: false };
 
 function _kaEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -104,13 +129,16 @@ function _kaPintar() {
   const repetir = ult && !k.prenda ? `<button type="button" class="ka-rep" onclick="kaRepetir()">↻ Igual que ${_kaEsc(ult.codigo)}: <b>${_kaEsc(_kaResumen({ ...ult, cantidad: null }))}</b></button>` : '';
   ka.sugs = Object.fromEntries(KA_CAMPOS.map(c => [c.k, c.k === 'cantidad'
     ? [...new Set([..._kaUltimos().map(x => String(x.cantidad || '')), ...((ka.usados && ka.usados.cantidad) || [])].filter(Boolean))].slice(0, 6)
+    : c.k === 'color' && _kaPlan() ? Object.keys(_kaPlan())
+    : c.k === 'talla' && _kaPlan() ? _kaTallasPlan()
     : _kaSugerencias(c)]));
   const campos = KA_CAMPOS.map(c => {
     const sug = ka.sugs[c.k];
     const v = String(ka.val[c.k] ?? '');
+    const vt = c.k === 'talla' ? v.toUpperCase().replace(/^(\d)/, 'T$1') : v;
     return `<div class="ka-campo"><label for="ka-${c.k}">${c.et}${c.k === 'color' || c.k === 'estado' ? '' : ' *'}</label>
-      <input id="ka-${c.k}" ${c.k === 'cantidad' ? 'type="number" inputmode="numeric" min="1" max="500"' : 'type="text" autocomplete="off"'} value="${_kaEsc(v)}" oninput="kaEscribe('${c.k}', this.value)">
-      ${sug.length ? `<div class="ka-sug">${sug.map((s, i) => `<button type="button" class="tp-chip${v.toLowerCase() === s.toLowerCase() ? ' sel' : ''}" onclick="kaElegir('${c.k}', ${i})">${_kaEsc(s)}</button>`).join('')}</div>` : ''}</div>`;
+      <input id="ka-${c.k}" ${c.k === 'cantidad' ? 'type="number" inputmode="numeric" min="1" max="500"' : 'type="text" autocomplete="off"'} value="${_kaEsc(v)}" oninput="kaEscribe('${c.k}', this.value)" onchange="kaSalio('${c.k}')">
+      ${sug.length ? `<div class="ka-sug">${sug.map((s, i) => `<button type="button" class="tp-chip${vt.toLowerCase() === s.toLowerCase() ? ' sel' : ''}" onclick="kaElegir('${c.k}', ${i})">${_kaEsc(s)}</button>`).join('')}</div>` : ''}</div>`;
   }).join('');
   m.innerHTML = `<div class="modal-content ka-hoja">${cab}${repetir}
     <form onsubmit="kaGuardar(); return false;">${campos}
@@ -120,10 +148,13 @@ function _kaPintar() {
     </form></div>`;
 }
 function kaEscribe(campo, v) { ka.val[campo] = v; }
+// Al salir de la caja de prenda o color escritos a mano, también se ajustan las opciones.
+function kaSalio(campo) { if ((campo === 'prenda' || campo === 'color') && _kaPlan()) { _kaCuadrar(); _kaPintar(); } }
 function kaElegir(campo, i) {
   const v = (ka.sugs && ka.sugs[campo] || [])[i];
   if (v == null) return;
   ka.val[campo] = v;
+  if (campo === 'prenda' || campo === 'color') _kaCuadrar();
   _kaPintar();
   // Lo que falta, al frente: el primer campo vacío obligatorio.
   const falta = ['prenda', 'talla', 'cantidad'].find(c => !String(ka.val[c] || '').trim());
