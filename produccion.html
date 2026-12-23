@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-23 09:57 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-23 10:03 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1706,7 +1706,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 9:57 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 23-dic · 10:03 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -13915,7 +13915,7 @@ async function prodAbrirBultoDeEnlace() {
     // v3.121: K escrita a mano que no es de ningún bulto → asignarle prenda, talla, cantidad y estado.
     if (!hallados.length && /^K[A-Z]{2}$/.test(escrito) && typeof kaAbrir === 'function') { kaAbrir(escrito); return; }
     if (!hallados.length) { showToast(`No hay ningún bulto con el código ${escrito}.`, 'error', 7000); return; }
-    if (hallados.length === 1) { prodAbrirBultoElegido(hallados[0].produccion_bulto_id); return; }
+    if (hallados.length === 1) { prodFichaBulto(hallados[0].produccion_bulto_id); return; }
     // Varios bultos con ese código (cortes distintos): se elige cuál.
     const modal = document.getElementById('qr-modal'), ops = document.getElementById('qr-opciones');
     if (modal && ops) {
@@ -13925,7 +13925,7 @@ async function prodAbrirBultoDeEnlace() {
       ops.innerHTML = hallados.slice(0, 8).map(x => {
         const nombre = (x.cod_prenda && CATALOGO[x.cod_prenda]?.nombre) || x.cod_prenda || '';
         const t26 = prodTalla2026(x.cod_prenda, x.talla_key_salida) || '';
-        return `<button type="button" onclick="prodAbrirBultoElegido('${x.produccion_bulto_id}')" style="display:block;width:100%;margin-top:6px;padding:14px 12px;border:0;border-radius:12px;background:#fff;font-size:16px;text-align:left;cursor:pointer"><strong>${_prodEsc(String(x.codigo_bulto || '').split('-')[0])}</strong> · ${_prodEsc(nombre)} ${_prodEsc(t26)} · ${Number(x.cantidad_original) || 0} · corte ${_prodEsc(x.codigo_corte || '')}</button>`;
+        return `<button type="button" onclick="prodFichaBulto('${x.produccion_bulto_id}')" style="display:block;width:100%;margin-top:6px;padding:14px 12px;border:0;border-radius:12px;background:#fff;font-size:16px;text-align:left;cursor:pointer"><strong>${_prodEsc(String(x.codigo_bulto || '').split('-')[0])}</strong> · ${_prodEsc(nombre)} ${_prodEsc(t26)} · ${Number(x.cantidad_original) || 0} · corte ${_prodEsc(x.codigo_corte || '')}</button>`;
       }).join('');
     }
     return;
@@ -13941,7 +13941,7 @@ async function prodAbrirBultoDeEnlace() {
     // v3.118: etiqueta K impresa desde la app. Si ya la pusieron en un bulto, se abre ese.
     const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
     const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
-    if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    if (kb) { prodFichaBulto(kb.produccion_bulto_id); return; }
     // v3.121: K nueva (de la compu o de la app sin bulto) → se asigna ahí mismo.
     if (k && !k.anulada && !k.produccion_bulto_id && typeof kaAbrir === 'function') { kaAbrir(k.codigo); return; }
     if (k) {
@@ -13952,11 +13952,14 @@ async function prodAbrirBultoDeEnlace() {
     showToast('No se encontró el bulto de esa etiqueta.', 'error', 7000);
     return;
   }
-  // Se ve SOLO ese bulto (no la lista entera) hasta tocar «Ver todos».
-  prodSoloTalla = null;
-  prodSoloBulto = b.produccion_bulto_id;
-  renderProduccion();
-  window.scrollTo(0, 0);
+  // v3.133: la misma ficha para todo (escaneado, escrito o desde Producción).
+  prodFichaBulto(b.produccion_bulto_id);
+}
+// v3.133 (Javier, 23-dic): UNA sola ficha del bulto, venga de donde venga.
+function prodFichaBulto(bultoId) {
+  if (typeof cerrarEscanerQR === 'function') cerrarEscanerQR();
+  if (typeof kaAbrirBulto === 'function') return kaAbrirBulto(bultoId);
+  return prodAbrirBultoElegido(bultoId);
 }
 function prodQuitarSoloBulto() {
   prodSoloBulto = null; cortesExpandidos = new Set();
@@ -14668,7 +14671,7 @@ function renderProdBulto(b) {
     terminarEnMas = `<button class="prod-btn-accion" onclick="toggleEtapasBulto('${b.produccion_bulto_id}')">▾ Quién lo hizo · deshacer</button>`;
     terminarTodo = true;
   } else if (conEtapas) {
-    acciones = `<button class="prod-btn-accion" style="background:#1565c0;color:#fff;border-color:#1565c0" onclick="toggleEtapasBulto('${b.produccion_bulto_id}')">▶ Avance ${b.etapas_hechas || 0}/${b.total_etapas}</button>`;
+    acciones = `<button class="prod-btn-accion" style="background:#1565c0;color:#fff;border-color:#1565c0" onclick="prodFichaBulto('${b.produccion_bulto_id}')">▶ Avance ${b.etapas_hechas || 0}/${b.total_etapas}</button>`;
     terminarTodo = true;
   } else {
     // Con Fase 2 activa, el "terminar" es atajo con confirmación
@@ -32858,7 +32861,70 @@ async function kaAbrir(codigo) {
   _kaPintar();
   _kaUsados().then(() => { if (ka.k && ka.k.codigo === k.codigo && ka.corrigiendo) _kaPintar(); });
 }
+// ── v3.133 (Javier, 23-dic): la MISMA ficha para un bulto del corte ─────────────────
+// Arriba qué es; en medio «¿En qué paso va?» (un toque y lo anterior queda hecho, sin nombre ni pago);
+// abajo, la lista de siempre para anotar quién lo hizo o pasarlo a bodega.
+let kaB = null;
+async function kaAbrirBulto(bultoId) {
+  const b = (typeof produccionData !== 'undefined' ? produccionData : []).find(x => x.produccion_bulto_id === bultoId);
+  if (!b) { showToast('No se encontró ese bulto.', 'error', 6000); return; }
+  ka.k = null; kaB = { id: bultoId, b, etapas: null, ocupado: false };
+  _kaPintarBulto();
+  try { kaB.etapas = await supaFetch('vw_bulto_etapas', 'GET', null, `?produccion_bulto_id=eq.${bultoId}&order=orden&limit=60`) || []; }
+  catch (e) { kaB.etapas = []; showToast('No se cargaron los pasos: ' + (e.message || e), 'error', 7000); }
+  if (kaB && kaB.id === bultoId) _kaPintarBulto();
+}
+function _kaPintarBulto() {
+  if (!kaB) return;
+  const m = _kaModal(), b = kaB.b, et = kaB.etapas;
+  const codigo = String(b.codigo_bulto || '').split('-')[0];
+  const nombre = (b.cod_prenda && typeof CATALOGO !== 'undefined' && CATALOGO[b.cod_prenda] && CATALOGO[b.cod_prenda].nombre) || b.cod_prenda || '';
+  const talla = typeof prodTalla2026 === 'function' ? (prodTalla2026(b.cod_prenda, b.talla_key_salida) || '') : '';
+  const cant = Number(b.cantidad_final || b.cantidad_original) || 0;
+  const sigue = et && et.find(e => !e.registro_id);
+  const fin = b.estado_manual === 'terminado';
+  const pasos = !et ? '<div class="ka-nota">Cargando pasos…</div>' : !et.length ? '<div class="ka-nota">Este bulto no tiene pasos.</div>'
+    : `<div class="ka-campo"><label>¿En qué paso va?</label>
+      <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${et.map((e, i) => {
+        const hecho = !!e.registro_id, aqui = sigue && e.operacion_id === sigue.operacion_id;
+        const corto = String(e.operacion_nombre).split(' (')[0];
+        return `<button type="button" class="tp-chip${aqui ? ' sel' : ''}" style="min-height:42px${hecho ? ';background:#DCFCE7;color:#166534' : ''}" ${hecho || aqui ? 'disabled' : ''} onclick="kaBultoVaEn(${i})">${hecho ? '✓ ' : ''}${_kaEsc(corto)}</button>`;
+      }).join('')}</div>
+      <div class="ka-nota">${fin ? 'Ya entró a bodega.' : sigue ? `Va en <b>${_kaEsc(sigue.operacion_nombre)}</b>. Toque otro paso si ya va más adelante: lo anterior queda hecho, sin nombre ni pago.` : 'Todos los pasos están hechos. Falta pasarlo a bodega.'}</div></div>`;
+  m.innerHTML = `<div class="modal-content ka-hoja">
+    <div class="ka-cab"><span class="ka-cod">${_kaEsc(codigo)}</span><span class="ka-sub">Bulto del corte ${_kaEsc(b.codigo_corte || '')}</span>
+      <button type="button" class="ka-x" onclick="kaCerrar()" aria-label="Cerrar">✕</button></div>
+    <div class="ka-ya"><strong>${_kaEsc(nombre)} ${_kaEsc(talla)} · ${cant}</strong></div>
+    ${pasos}
+    <div class="ka-bot"><button type="button" class="btn btn-ghost" onclick="kaBultoDetalle()">Anotar quién lo hizo · bodega</button>
+      <button type="button" class="btn btn-primary" onclick="kaCerrar()">Listo</button></div></div>`;
+}
+async function kaBultoVaEn(i) {
+  if (!kaB || kaB.ocupado || !kaB.etapas) return;
+  const hasta = kaB.etapas[i], id = kaB.id;
+  const marcar = kaB.etapas.filter(e => !e.registro_id && e.orden < hasta.orden);
+  if (!hasta || !marcar.length) return;
+  if (!(await confirmar(`¿El bulto va en «${hasta.operacion_nombre}»? Se marcan ${marcar.length} paso${marcar.length === 1 ? '' : 's'} de antes como hecho${marcar.length === 1 ? '' : 's'}, sin nombre ni pago.`))) return;
+  kaB.ocupado = true;
+  try {
+    const n = Number(kaB.b.cantidad_final || kaB.b.cantidad_original) || 0;
+    await supaFetch('produccion_registro_operacion', 'POST', marcar.map(e => ({
+      produccion_bulto_id: id, operacion_id: e.operacion_id, operaria: 'Conteo (estimado)',
+      fecha: hoyLocal(), cantidad_realizada: n, tipo: 'normal',
+      observaciones: 'Marcado con «¿En qué paso va?»; sin nombre ni pago',
+    })));
+    showToast(`Va en ${hasta.operacion_nombre}`, 'success', 5000);
+    if (typeof prodRecargarEnSuLugar === 'function') { try { await prodRecargarEnSuLugar(id, false); } catch (_) { /* la ficha igual se actualiza */ } }
+    if (kaB && kaB.id === id) await kaAbrirBulto(id);
+  } catch (e) { if (kaB) kaB.ocupado = false; showToast('No se guardó: ' + (e.message || e), 'error', 8000); }
+}
+function kaBultoDetalle() {
+  const id = kaB && kaB.id; if (!id) return;
+  kaCerrar();
+  prodAbrirBultoElegido(id);
+}
 function kaCerrar() {
+  kaB = null;
   const m = document.getElementById('ka-modal');
   if (m) m.style.display = 'none';
   ka.k = null;
@@ -32884,7 +32950,7 @@ function _kaPintar() {
   if (!ka.corrigiendo) {
     m.innerHTML = `<div class="modal-content ka-hoja">${cab}
       <div class="ka-ya"><strong>${_kaEsc(_kaResumen(k))}</strong><small>${_kaEsc(k.asignado_por || '')}${cuando ? ' · ' + _kaEsc(cuando) : ''}</small></div>
-      <div class="ka-campo"><label>Pasó a</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${String(k.estado || '') === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div></div>
+      <div class="ka-campo"><label>¿En qué paso va?</label><div class="ka-sug">${KA_PASOS.map((p, i) => `<button type="button" class="tp-chip${String(k.estado || '') === p ? ' sel' : ''}" onclick="kaPaso(${i})">${_kaEsc(p)}</button>`).join('')}</div></div>
       ${k.cantidad > 1 ? `<div class="ka-campo"><label for="ka-ap-n">Apartar una parte a otra etiqueta en blanco</label>
         <div style="display:flex;gap:8px;align-items:center"><input id="ka-ap-n" type="number" inputmode="numeric" min="1" max="${k.cantidad - 1}" placeholder="Cuántas" style="flex:1;min-width:0">
         <input id="ka-ap-c" type="text" autocomplete="off" autocapitalize="characters" maxlength="3" placeholder="Etiqueta (KHB)" style="flex:1;min-width:0">
@@ -33225,7 +33291,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261223-095755';
+  window.APP_BUILD = 'v20261223-100314';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

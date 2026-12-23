@@ -84,7 +84,7 @@ async function prodAbrirBultoDeEnlace() {
     // v3.121: K escrita a mano que no es de ningún bulto → asignarle prenda, talla, cantidad y estado.
     if (!hallados.length && /^K[A-Z]{2}$/.test(escrito) && typeof kaAbrir === 'function') { kaAbrir(escrito); return; }
     if (!hallados.length) { showToast(`No hay ningún bulto con el código ${escrito}.`, 'error', 7000); return; }
-    if (hallados.length === 1) { prodAbrirBultoElegido(hallados[0].produccion_bulto_id); return; }
+    if (hallados.length === 1) { prodFichaBulto(hallados[0].produccion_bulto_id); return; }
     // Varios bultos con ese código (cortes distintos): se elige cuál.
     const modal = document.getElementById('qr-modal'), ops = document.getElementById('qr-opciones');
     if (modal && ops) {
@@ -94,7 +94,7 @@ async function prodAbrirBultoDeEnlace() {
       ops.innerHTML = hallados.slice(0, 8).map(x => {
         const nombre = (x.cod_prenda && CATALOGO[x.cod_prenda]?.nombre) || x.cod_prenda || '';
         const t26 = prodTalla2026(x.cod_prenda, x.talla_key_salida) || '';
-        return `<button type="button" onclick="prodAbrirBultoElegido('${x.produccion_bulto_id}')" style="display:block;width:100%;margin-top:6px;padding:14px 12px;border:0;border-radius:12px;background:#fff;font-size:16px;text-align:left;cursor:pointer"><strong>${_prodEsc(String(x.codigo_bulto || '').split('-')[0])}</strong> · ${_prodEsc(nombre)} ${_prodEsc(t26)} · ${Number(x.cantidad_original) || 0} · corte ${_prodEsc(x.codigo_corte || '')}</button>`;
+        return `<button type="button" onclick="prodFichaBulto('${x.produccion_bulto_id}')" style="display:block;width:100%;margin-top:6px;padding:14px 12px;border:0;border-radius:12px;background:#fff;font-size:16px;text-align:left;cursor:pointer"><strong>${_prodEsc(String(x.codigo_bulto || '').split('-')[0])}</strong> · ${_prodEsc(nombre)} ${_prodEsc(t26)} · ${Number(x.cantidad_original) || 0} · corte ${_prodEsc(x.codigo_corte || '')}</button>`;
       }).join('');
     }
     return;
@@ -110,7 +110,7 @@ async function prodAbrirBultoDeEnlace() {
     // v3.118: etiqueta K impresa desde la app. Si ya la pusieron en un bulto, se abre ese.
     const k = typeof ekBuscarPorQR === 'function' ? await ekBuscarPorQR(pista) : null;
     const kb = k && k.produccion_bulto_id && produccionData.find(x => x.produccion_bulto_id === k.produccion_bulto_id);
-    if (kb) { prodSoloTalla = null; prodSoloBulto = kb.produccion_bulto_id; renderProduccion(); window.scrollTo(0, 0); return; }
+    if (kb) { prodFichaBulto(kb.produccion_bulto_id); return; }
     // v3.121: K nueva (de la compu o de la app sin bulto) → se asigna ahí mismo.
     if (k && !k.anulada && !k.produccion_bulto_id && typeof kaAbrir === 'function') { kaAbrir(k.codigo); return; }
     if (k) {
@@ -121,11 +121,14 @@ async function prodAbrirBultoDeEnlace() {
     showToast('No se encontró el bulto de esa etiqueta.', 'error', 7000);
     return;
   }
-  // Se ve SOLO ese bulto (no la lista entera) hasta tocar «Ver todos».
-  prodSoloTalla = null;
-  prodSoloBulto = b.produccion_bulto_id;
-  renderProduccion();
-  window.scrollTo(0, 0);
+  // v3.133: la misma ficha para todo (escaneado, escrito o desde Producción).
+  prodFichaBulto(b.produccion_bulto_id);
+}
+// v3.133 (Javier, 23-dic): UNA sola ficha del bulto, venga de donde venga.
+function prodFichaBulto(bultoId) {
+  if (typeof cerrarEscanerQR === 'function') cerrarEscanerQR();
+  if (typeof kaAbrirBulto === 'function') return kaAbrirBulto(bultoId);
+  return prodAbrirBultoElegido(bultoId);
 }
 function prodQuitarSoloBulto() {
   prodSoloBulto = null; cortesExpandidos = new Set();
@@ -837,7 +840,7 @@ function renderProdBulto(b) {
     terminarEnMas = `<button class="prod-btn-accion" onclick="toggleEtapasBulto('${b.produccion_bulto_id}')">▾ Quién lo hizo · deshacer</button>`;
     terminarTodo = true;
   } else if (conEtapas) {
-    acciones = `<button class="prod-btn-accion" style="background:#1565c0;color:#fff;border-color:#1565c0" onclick="toggleEtapasBulto('${b.produccion_bulto_id}')">▶ Avance ${b.etapas_hechas || 0}/${b.total_etapas}</button>`;
+    acciones = `<button class="prod-btn-accion" style="background:#1565c0;color:#fff;border-color:#1565c0" onclick="prodFichaBulto('${b.produccion_bulto_id}')">▶ Avance ${b.etapas_hechas || 0}/${b.total_etapas}</button>`;
     terminarTodo = true;
   } else {
     // Con Fase 2 activa, el "terminar" es atajo con confirmación
