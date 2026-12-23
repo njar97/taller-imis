@@ -1,0 +1,3 @@
+-- v3.130 (Javier, 23-dic): apartar parte de un bulto con etiqueta K a otra etiqueta en blanco.
+-- Función public.etiqueta_k_dividir(p_codigo, p_nueva, p_cantidad): valida y llama dos veces a etiqueta_k_asignar
+-- (queda historial en etiqueta_k_asignacion). Aplicada en la base el 23-dic como migración v3_130_k_dividir.
