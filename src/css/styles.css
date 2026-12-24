@@ -1594,3 +1594,9 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
   .tp-chip { min-height: 40px; }
   .ka-sug .tp-chip { min-height: 38px; }
 }
+
+/* ── v3.142: más botones de al menos 40 px en el teléfono ───────────────────── */
+@media (max-width: 640px) {
+  .tj-accion { min-height: 40px; }
+  .etq-chip { height: 40px; }
+}
