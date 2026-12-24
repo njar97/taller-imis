@@ -1551,3 +1551,46 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
 .ek-hoja { width: 100%; max-width: 560px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #fff; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
 .ek-cab { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 10px 0 6px; z-index: 2; font-size: 18px; }
 .ek-x { border: 0; background: none; font-size: 22px; min-width: 44px; min-height: 44px; cursor: pointer; }
+
+/* ── v3.141: ficha única del bulto y de la etiqueta K ───────────────────────── */
+.ka-aviso { margin: 10px 0 4px; padding: 11px 12px; border-radius: 10px; font-size: 15px; font-weight: 700; }
+.ka-aviso-ok { background: #DCFCE7; color: #166534; }
+.ka-aviso-mal { background: #FEE2E2; color: #991B1B; }
+.ka-ancho { display: block; width: 100%; min-height: 46px; margin-top: 8px; }
+.ka-sigue { margin-top: 10px; border: 2px solid #16A34A; border-radius: 14px; padding: 10px 12px 12px; background: #F0FDF4; }
+.ka-sigue.ka-midiendo { border-color: #2563EB; background: #EFF6FF; }
+.ka-sigue-et { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #166534; }
+.ka-midiendo .ka-sigue-et { color: #1D4ED8; }
+.ka-sigue-nom { font-size: 20px; font-weight: 700; color: var(--tinta); overflow-wrap: anywhere; }
+.ka-quien { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 15px; }
+.ka-quien strong { font-size: 17px; }
+.ka-quien button { flex: none; min-height: 40px; padding: 6px 12px; border: 1px solid #9CA3AF; border-radius: 8px; background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.ka-lista { margin-top: 8px; border: 1px solid #D1D5DB; border-radius: 10px; overflow: hidden; max-height: 260px; overflow-y: auto; background: #fff; }
+.ka-lista-g { padding: 5px 12px; background: #F3F4F6; font-size: 12px; font-weight: 700; color: #6B7280; }
+.ka-lista button { display: block; width: 100%; text-align: left; min-height: 46px; padding: 10px 12px; border: 0; border-top: 1px solid #E5E7EB; background: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.ka-lista button.sel { background: #DBEAFE; font-weight: 700; }
+.ka-btn-hecha { display: block; width: 100%; margin-top: 10px; min-height: 52px; border: 0; border-radius: 12px; background: #16A34A; color: #fff; font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; }
+.ka-btn-hecha:disabled, .ka-btn-bodega:disabled { opacity: .6; }
+.ka-btn-medir { display: block; width: 100%; margin-top: 8px; min-height: 44px; border: 1px solid #2563EB; border-radius: 12px; background: #fff; color: #2563EB; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ka-crono { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.ka-crono-t { flex: none; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: #1D4ED8; }
+.ka-enlace { display: block; margin: 6px auto 0; padding: 8px 12px; border: 0; background: none; color: #6B7280; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.ka-btn-bodega { display: block; width: 100%; margin-top: 10px; min-height: 50px; border: 2px solid var(--tinta); border-radius: 12px; background: #fff; color: var(--tinta); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.ka-btn-bodega.ka-principal { background: var(--tinta); color: #fff; }
+.ka-hechas { margin-top: 10px; border: 1px solid #D1D5DB; border-radius: 10px; padding: 8px 10px; background: #fff; }
+.ka-hechas summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #166534; padding: 4px 0; }
+.ka-hecha { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #F0F0F0; font-size: 14px; }
+.ka-hecha span { flex: 1; min-width: 0; }
+.ka-hecha small { display: block; color: var(--tinta2); font-size: 12px; }
+.ka-hecha button { flex: none; min-height: 38px; padding: 4px 10px; border: 1px solid #D1D5DB; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: #6B7280; cursor: pointer; }
+.ka-mas { margin-top: 10px; border-top: 1px solid #E5E7EB; padding-top: 4px; }
+.ka-op { display: block; width: 100%; text-align: left; min-height: 48px; margin-top: 6px; padding: 8px 12px; border: 1px solid #CBD3DD; border-radius: 10px; background: #fff; font: inherit; font-size: 15px; font-weight: 700; color: var(--tinta); cursor: pointer; }
+.ka-op small { display: block; font-size: 12px; font-weight: 400; color: var(--tinta2); }
+
+/* ── v3.141: en el teléfono, lo que se toca mide al menos 40 px ─────────────── */
+@media (max-width: 640px) {
+  .btn-mini { min-height: 40px; min-width: 40px; padding: 6px 10px; font-size: 13px; }
+  .btn-sm { min-height: 40px; }
+  .tp-chip { min-height: 40px; }
+  .ka-sug .tp-chip { min-height: 38px; }
+}

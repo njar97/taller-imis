@@ -60,6 +60,7 @@ function _atrasModalAbierto() {
 }
 
 function _atrasCerrarModal(m) {
+  if (m.id === 'ka-modal' && typeof kaCerrar === 'function') { kaCerrar(); return; }   // la ficha del bulto / de la etiqueta
   if (m.id && _modalState.has(m.id)) { closeModal(m.id); return; }
   // El ✕ de cada ventana está en su encabezado y llama a su propia función
   // de cierre (que a veces limpia el formulario): se le da clic.
@@ -76,6 +77,12 @@ let _atrasHash = window.location.hash;
 window.addEventListener('popstate', () => {
   _atras.armado = false;
   if (window.location.hash !== _atrasHash) { _atrasHash = window.location.hash; _atrasArmar(); return; }
+  // Una pregunta de la app abierta («¿Seguro?», «¿Cuántas?»): atrás la cancela, igual que Escape.
+  // Antes cambiaba la pantalla de atrás y la pregunta quedaba encima.
+  if (document.querySelector('.dlg-app-overlay')) {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    _atrasArmar(); return;
+  }
   const m = _atrasModalAbierto();
   if (m) { _atrasCerrarModal(m); _atrasArmar(); return; }
   const actual = _atrasVistaActiva();

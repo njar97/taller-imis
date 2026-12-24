@@ -75,7 +75,7 @@ const TAREAS_2026 = [
 // true = temporada por cantidades (2026) con lo de antes escondido (core.js)
 function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
 function tareasDeHoy() { return dashEs2026() ? TAREAS_2026 : TAREAS_INICIO; }
-const AYUDA_INICIO_2026 = 'Arriba, cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; tocá una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. Los cuatro botones son los pasos del trabajo. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.';
+const AYUDA_INICIO_2026 = 'Arriba, cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; toque una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. Los cuatro botones son los pasos del trabajo. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.';
 // Texto vivo debajo de cada paso («Sigue Plan T1 · faltan 6»…).
 function tareaSubtitulo(id, txt) {
   const el = document.getElementById('tarea-sub-' + id);
@@ -87,7 +87,7 @@ function tareaSubtitulo(id, txt) {
 
 function tareasInicioHtml() {
   const ayuda = typeof ayudaHtml === 'function'
-    ? ayudaHtml('inicio', dashEs2026() ? AYUDA_INICIO_2026 : 'Arriba, cómo va el trabajo: verde es lo que ya está en bodega, amarillo lo que está en costura y gris lo que falta empezar. «Detalle» lo abre por prenda y por talla. Los cuatro botones son los pasos del trabajo: tocá el que vas a anotar. «Urge» son las tallas con más piezas sin empezar. «Listo» son las escuelas a las que ya se les puede empacar algo; el número es cuántas piezas. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.')
+    ? ayudaHtml('inicio', dashEs2026() ? AYUDA_INICIO_2026 : 'Arriba, cómo va el trabajo: verde es lo que ya está en bodega, amarillo lo que está en costura y gris lo que falta empezar. «Detalle» lo abre por prenda y por talla. Los cuatro botones son los pasos del trabajo: toque el que va a anotar. «Urge» son las tallas con más piezas sin empezar. «Listo» son las escuelas a las que ya se les puede empacar algo; el número es cuántas piezas. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.')
     : '';
   return `
     <section class="card tareas-card" id="dash-tareas" data-modo="${dashEs2026() ? '2026' : 'antes'}" aria-label="Pasos del trabajo">
@@ -118,8 +118,8 @@ async function cargarHoySigue() {
     // null = la consulta falló: se dice, no se muestra como «no hay nada».
     const falloCorte = pend === null, falloBulto = bultos === null;
     const pendOk = pend || [];
-    let txtCorte = falloCorte ? 'No se pudo cargar · tocá para ver' : 'No hay tendidos pendientes';
-    let txtBulto = falloBulto ? 'No se pudo cargar · tocá para ver' : 'No hay bultos en costura';
+    let txtCorte = falloCorte ? 'No se pudo cargar · toque para ver' : 'No hay tendidos pendientes';
+    let txtBulto = falloBulto ? 'No se pudo cargar · toque para ver' : 'No hay bultos en costura';
     if (pendOk.length) {
       pendOk.sort(ordenPlanes);
       txtCorte = `Sigue ${pendOk[0].codigo_corte} · ${pendOk.length === 1 ? 'es el último' : 'faltan ' + pendOk.length}`;
@@ -540,7 +540,7 @@ function _dashKpi(titulo, valor, sub, color) {
 }
 
 function _dashBanner(temp, esActiva, datos, pct, nota) {
-  if (!temp) return '<div class="alert alert-info">No hay temporadas. Cargá una primero.</div>';
+  if (!temp) return '<div class="alert alert-info">No hay temporadas. Cargue una primero.</div>';
   return `
       <div class="card" style="padding:14px;margin-bottom:10px;background:linear-gradient(135deg,#0065CC,#004999);color:white">
         <div style="font-size:11px;opacity:0.8">${esActiva ? 'TEMPORADA ACTIVA' : 'TEMPORADA ANTERIOR'}</div>
@@ -625,7 +625,7 @@ function renderDashboard() {
     // El cuadro del plazo se guarda para volver a pintarlo al abrir Detalle o Tela.
     dashboardCache.cvPlazo = (_dashEmpresa || modo2026) ? '' : _renderPlazo(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
     comoVamos = modo2026
-      ? (_renderComoVamos2026() || '<div class="card" style="padding:12px;margin-bottom:10px">No se pudo cargar «Cómo vamos». Tocá Refrescar, abajo.</div>')
+      ? (_renderComoVamos2026() || '<div class="card" style="padding:12px;margin-bottom:10px">No se pudo cargar «Cómo vamos». Toque Refrescar, abajo.</div>')
       : (dashboardCache.cvPlazo
       + (_renderComoVamos(r.plan, r.produccionHoy, tot))
       || `<div class="card" style="padding:12px;margin-bottom:10px">${dashEsc(sel?.nombre || '')}: ${dashNum(tot.sol)} piezas pedidas · ${dashNum(tot.emp)} empacadas · ${dashNum(tot.ent)} entregadas</div>`);
@@ -637,8 +637,8 @@ function renderDashboard() {
     } else {
     // Si el pedido o lo empacado no cargó, no se dice «todo está empacado».
     const falloPedido = (dashboardCache.fallidos || []).some(k => k === 'pedidoTemp' || k === 'acap' || k === 'equiv');
-    tareaSubtitulo('empacar', falloPedido ? 'No se pudo cargar · tocá recargar' : tot.pend > 0 ? `Faltan ${dashNum(tot.pend)} piezas por empacar` : 'Todo está empacado');
-    tareaSubtitulo('entregar', falloPedido ? 'No se pudo cargar · tocá recargar' : tot.emp > 0 ? `${dashNum(tot.emp)} piezas empacadas por entregar` : 'Todavía no hay nada empacado');
+    tareaSubtitulo('empacar', falloPedido ? 'No se pudo cargar · toque recargar' : tot.pend > 0 ? `Faltan ${dashNum(tot.pend)} piezas por empacar` : 'Todo está empacado');
+    tareaSubtitulo('entregar', falloPedido ? 'No se pudo cargar · toque recargar' : tot.emp > 0 ? `${dashNum(tot.emp)} piezas empacadas por entregar` : 'Todavía no hay nada empacado');
     cuerpo = _renderQueUrge(r.plan)
       + '<div id="dash-listo-empacar"></div>'
       + _renderEmpaquePorPrenda(lineas)
@@ -667,7 +667,7 @@ function renderDashboard() {
   }
 
   const avisoFallidos = (dashboardCache.fallidos || []).length
-    ? `<div class="alert alert-warn" style="font-size:12px;margin-bottom:10px">⚠ No se pudo cargar todo (${dashboardCache.fallidos.map(dashEsc).join(', ')}). Probá 🔄 Refrescar.</div>`
+    ? `<div class="alert alert-warn" style="font-size:12px;margin-bottom:10px">⚠ No se pudo cargar todo (${dashboardCache.fallidos.map(dashEsc).join(', ')}). Pruebe 🔄 Refrescar.</div>`
     : '';
 
   const cv = document.getElementById('dash-como-vamos');
@@ -871,7 +871,7 @@ function _renderComoVamosEmpresa(plan, lineas) {
             <div style="--p:#B9C2CD"><b>${dashNum(tot.pend)}</b><small>Falta</small></div>
           </div>
         </div>
-        <div class="solo-asistencia" style="padding:0 12px 6px;font-size:12px;color:#666">Tocá una prenda para ver sus escuelas. Lo que se corta y se cose es del taller entero: la bodega sirve para todas las empresas.</div>
+        <div class="solo-asistencia" style="padding:0 12px 6px;font-size:12px;color:#666">Toque una prenda para ver sus escuelas. Lo que se corta y se cose es del taller entero: la bodega sirve para todas las empresas.</div>
         <button type="button" class="cv-ver${_cvPorPrenda ? ' abierta' : ''}" aria-expanded="${_cvPorPrenda}" onclick="cvToggle()">
           <span>Detalle<span class="solo-asistencia" style="font-weight:400"> por prenda y talla</span></span>${ico('ir')}
         </button>
@@ -1310,7 +1310,7 @@ function _renderComoVamos(plan, prod, totEmp) {
           ${fuera > 0 ? `<div style="font-size:12px;color:#556;margin-top:6px">De las listas, <strong>${dashNum(fuera)}</strong> ya están empacadas o entregadas y <strong>${dashNum(Math.max(0, tot.listo - fuera))}</strong> siguen en bodega.</div>` : ''}
         </div>
         <button type="button" class="cv-ver${_cvPorPrenda ? ' abierta' : ''}" aria-expanded="${_cvPorPrenda}" onclick="cvToggle()">
-          <span>Detalle<span class="solo-asistencia" style="font-weight:400"> por prenda y talla (tocá una prenda para ver sus tallas)</span></span>${ico('ir')}
+          <span>Detalle<span class="solo-asistencia" style="font-weight:400"> por prenda y talla (toque una prenda para ver sus tallas)</span></span>${ico('ir')}
         </button>
         ${!_cvPorPrenda ? '' : `
         <div style="padding:8px 12px;border-bottom:1px solid #F0F0F0;font-size:12px;color:#555">
@@ -1999,7 +1999,7 @@ function _renderTallasProveedor() {
           <button type="button" class="btn btn-ghost" onclick="tpCambiarVista()">${ico(_tpVista === 'imelda' ? 'lista' : 'hoja')} ${_tpVista === 'imelda' ? 'Ver en cuadro' : 'Ver como Imelda'}</button>
           <button type="button" class="btn btn-ghost" onclick="tpHojaImelda()">${ico('imprimir')} Hoja para Imelda</button>
         </div>
-        <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}.${_tpVista === 'imelda' ? ` Prod. = en costura · Corte = falta cortar (del taller entero, repartido por proveedor${esc ? '; con escuelas ≈' : ''}).` : ''} Tocá una talla: cuánto hay en bodega y en qué corte sale.</div>
+        <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}.${_tpVista === 'imelda' ? ` Prod. = en costura · Corte = falta cortar (del taller entero, repartido por proveedor${esc ? '; con escuelas ≈' : ''}).` : ''} Toque una talla: cuánto hay en bodega y en qué corte sale.</div>
       </div>`;
 }
 // Una talla abierta: lo del proveedor y lo del taller entero (bodega, costura, cortes).
@@ -2115,7 +2115,7 @@ function _renderParaRevisar() {
   const max = Math.max(...urge.map(f => Number(f.falta_iniciar) || 0), 1);
   const filasUrge = !urge.length ? '' : `
         <div class="rv-fila" role="button" tabindex="0" aria-expanded="${_urgeVer}" ${tecla} onclick="urgeVerToggle()">
-          <span class="rv-txt"><b>Urge empezar</b> · ${dashEsc(resumen)}<small class="solo-asistencia">Las tallas con más piezas sin empezar: tocá para ver en qué corte salen.</small></span>
+          <span class="rv-txt"><b>Urge empezar</b> · ${dashEsc(resumen)}<small class="solo-asistencia">Las tallas con más piezas sin empezar: toque para ver en qué corte salen.</small></span>
           <span class="fl-flecha${_urgeVer ? ' abierta' : ''}" style="font-size:18px">${ico('ir')}</span>
         </div>
         ${_urgeVer ? urge.map(f => _urgeFilaHtml(f, max)).join('') : ''}`;
@@ -2174,7 +2174,7 @@ function _renderQueUrge(plan) {
       <div class="card tj" id="dash-urge">
         <div class="tj-cab">
           <span class="tj-ico tj-naranja">${ico('reloj')}</span>
-          <h2>Urge<span class="solo-asistencia"> · tocá una talla para ver en qué corte sale</span></h2>
+          <h2>Urge<span class="solo-asistencia"> · toque una talla para ver en qué corte sale</span></h2>
           <button type="button" class="tj-accion" onclick="dashVerPlan()">Plan ${ico('ir')}</button>
         </div>
         <div class="solo-asistencia" style="padding:4px 12px 0;font-size:12px;color:#666">Las tallas con más piezas sin empezar: lo que conviene cortar después.</div>
@@ -2506,7 +2506,7 @@ function _renderAvancePedido(r, lineas) {
     <div class="card tj" id="dash-avance-esc">
       <div class="tj-cab" role="button" tabindex="0" aria-expanded="${!plegada}" style="cursor:pointer" onclick="avEscPlegar()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();avEscPlegar()}">
         <span class="tj-ico tj-azul">${ico('escuela')}</span>
-        <h2>Escuelas<span style="font-weight:400;font-size:12.5px;color:var(--tinta2,#667)"> · ${dashNum(lista.length)} · faltan ${dashNum(faltan)}</span><span class="solo-asistencia">${plegada ? ' · tocá para ver el reparto por escuela' : ' · tocá una para ver su detalle'}</span></h2>
+        <h2>Escuelas<span style="font-weight:400;font-size:12.5px;color:var(--tinta2,#667)"> · ${dashNum(lista.length)} · faltan ${dashNum(faltan)}</span><span class="solo-asistencia">${plegada ? ' · toque para ver el reparto por escuela' : ' · toque una para ver su detalle'}</span></h2>
         ${plegada ? '' : `<span class="tj-leyenda"><span><i style="background:${AZ}"></i>entregado</span><span><i style="background:${CV_VERDE}"></i>empacado</span></span>`}
         <span class="fl-flecha${plegada ? '' : ' abierta'}" style="font-size:18px">${ico('ir')}</span>
       </div>
@@ -2642,7 +2642,7 @@ function _avanceEscIrA(accion, escId) {
     if (typeof descargarListaEmpaquePDF === 'function') {
       descargarListaEmpaquePDF(escId);
     } else {
-      alert('Función no disponible. Recargá la página.');
+      alert('Función no disponible. Recargue la página.');
     }
     return;
   }
@@ -2650,7 +2650,7 @@ function _avanceEscIrA(accion, escId) {
     if (typeof descargarResumenEjecutivoPDF === 'function') {
       descargarResumenEjecutivoPDF(escId);
     } else {
-      alert('Función no disponible. Recargá la página.');
+      alert('Función no disponible. Recargue la página.');
     }
     return;
   }
@@ -2658,7 +2658,7 @@ function _avanceEscIrA(accion, escId) {
     if (typeof descargarEtiquetasBolsaPDF === 'function') {
       descargarEtiquetasBolsaPDF(escId);
     } else {
-      alert('Función no disponible. Recargá la página.');
+      alert('Función no disponible. Recargue la página.');
     }
     return;
   }

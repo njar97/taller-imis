@@ -79,7 +79,7 @@ function tdBuscarRollo(rolloId) {
           `<button type="button" class="td-rollo-chip${card.dataset.colorManual === c ? ' on' : ''}" onclick="tdColorRollo(${rolloId},'${c}')">${card.dataset.colorManual === c ? '✓ ' : ''}${tdEsc(bonito(c))}</button>`).join('') : '');
     return;
   }
-  caja.innerHTML = (iguales.length > 1 && !elegido ? `<span class="td-rollo-nota">Hay ${iguales.length} de ${yd} yd. Tocá cuál:</span>` : '')
+  caja.innerHTML = (iguales.length > 1 && !elegido ? `<span class="td-rollo-nota">Hay ${iguales.length} de ${yd} yd. Toque cuál:</span>` : '')
     + iguales.slice(0, 8).map(r => `<button type="button" class="td-rollo-chip${elegido && elegido.id === r.id ? ' on' : ''}" onclick="tdElegirRollo(${rolloId},'${r.id}')">${elegido && elegido.id === r.id ? '✓ ' : ''}${tdEsc(bonito(r.color))} · ${tdEsc(tdNombreRollo(r))}</button>`).join('');
 }
 function tdColoresTrazo() {
@@ -217,7 +217,7 @@ async function initTendido() {
     const trazos = await supaFetch('vw_trazos_sin_tendido','GET',null,'?limit=50');
     if (!trazos.length) {
       sel.innerHTML = '<option value="">— No hay trazos pendientes —</option>';
-      document.getElementById('td-trazo-info').innerHTML = '<div class="alert alert-warn">No hay trazos pendientes de tender. Registrá un trazo primero.</div>';
+      document.getElementById('td-trazo-info').innerHTML = '<div class="alert alert-warn">No hay trazos pendientes de tender. Registre un trazo primero.</div>';
       return;
     }
     trazos.sort(ordenPlanes);
@@ -377,7 +377,7 @@ function revisarWarnings() {
 }
 
 async function guardarTendido() {
-  if (!trazoSeleccionado) { mostrarAlerta('tendido','error','Elegí un trazo primero.'); return; }
+  if (!trazoSeleccionado) { mostrarAlerta('tendido','error','Elija un trazo primero.'); return; }
   const fecha = document.getElementById('td-fecha').value;
   if (!fecha) { mostrarAlerta('tendido','error','Fecha es obligatoria.'); return; }
   const letra = document.getElementById('td-letra').value.trim().toUpperCase();
@@ -389,7 +389,7 @@ async function guardarTendido() {
   // Solo los rollos con algo escrito (el renglón vacío del final no cuenta)
   const rollos = [...document.querySelectorAll('.rollo-card')].filter(c =>
     ['yardas_rollo','lienzos_salidos'].some(f => (c.querySelector(`[data-tfield="${f}"]`).value || '') !== ''));
-  if (!rollos.length) { mostrarAlerta('tendido','error','Agregá al menos 1 rollo.'); return; }
+  if (!rollos.length) { mostrarAlerta('tendido','error','Agregue al menos 1 rollo.'); return; }
   // Tope de telas: no se pasa sin decirlo a propósito.
   const totalTelas = rollos.reduce((s, c) => s + (parseInt(c.querySelector('[data-tfield="lienzos_salidos"]').value) || 0), 0);
   if (totalTelas > TD_TOPE_TELAS) {
@@ -400,7 +400,7 @@ async function guardarTendido() {
   if (tdColoresTrazo().length > 1) {
     const sinColor = rollos.find(c => !c.dataset.telaId && !c.dataset.telaColor);
     if (sinColor) {
-      mostrarAlerta('tendido','error','Este trazo lleva dos colores de tela. En el rollo de ' + (sinColor.querySelector('[data-tfield="yardas_rollo"]').value || '?') + ' yardas tocá cuál rollo es, o de qué color es.');
+      mostrarAlerta('tendido','error','Este trazo lleva dos colores de tela. En el rollo de ' + (sinColor.querySelector('[data-tfield="yardas_rollo"]').value || '?') + ' yardas toque cuál rollo es, o de qué color es.');
       sinColor.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
     }

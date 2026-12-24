@@ -138,7 +138,7 @@ function renderCostos() {
       PARV ${fmtUSD(COSTOS_PRECIOS.PARV.top)}/${fmtUSD(COSTOS_PRECIOS.PARV.bottom)} ·
       BASICA ${fmtUSD(COSTOS_PRECIOS.BASICA.top)}/${fmtUSD(COSTOS_PRECIOS.BASICA.bottom)} ·
       BACH ${fmtUSD(COSTOS_PRECIOS.BACH.top)}/${fmtUSD(COSTOS_PRECIOS.BACH.bottom)}.
-      Tomados del RESUMEN del Excel. Si necesitás cambiarlos, los editamos en el código (después podemos llevarlos a tabla en DB).
+      Tomados del RESUMEN del Excel. Si necesita cambiarlos, los editamos en el código (después podemos llevarlos a tabla en DB).
     </div>
 
     <!-- Tabla por nivel -->

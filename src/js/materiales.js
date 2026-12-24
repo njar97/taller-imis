@@ -73,7 +73,7 @@ function renderMateriales() {
         </label>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px">
-        <button class="btn btn-success btn-sm" onclick="abrirMatMov('CONTEO')" title="Anotar lo que contaste: el stock queda en ese número"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-avance"/></svg> Conteo</button>
+        <button class="btn btn-success btn-sm" onclick="abrirMatMov('CONTEO')" title="Anotar lo que contó: el stock queda en ese número"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-avance"/></svg> Conteo</button>
         <button class="btn btn-primary btn-sm" onclick="abrirMatMov('COMPRA')" title="Llegó material del proveedor"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-carrito"/></svg> Compra recibida</button>
         <button class="btn btn-warning btn-sm" onclick="abrirMatMov('SALIDA')" title="Se sacó material para producción">↗ Salida</button>
         <button class="btn btn-ghost btn-sm" onclick="abrirMatEditar(null)" title="Agregar un material al catálogo">+ Material</button>
@@ -179,7 +179,7 @@ function abrirMatMov(tipo, materialId) {
   const modal = document.getElementById('mat-mov-modal');
   if (!modal) return;
   const sel = document.getElementById('matmov-material');
-  sel.innerHTML = '<option value="">— Elegí material —</option>' +
+  sel.innerHTML = '<option value="">— Elija material —</option>' +
     matCache.stock.map(m => `<option value="${m.id}" ${m.id===materialId?'selected':''}>${matEsc(m.nombre)} (${matNum(m.stock)} ${matEsc(m.unidad)})</option>`).join('');
   document.getElementById('matmov-tipo').value = tipo || 'CONTEO';
   document.getElementById('matmov-cantidad').value = '';
@@ -197,7 +197,7 @@ function matMovTipoCambio() {
   const ayuda = document.getElementById('matmov-ayuda');
   const txt = {
     CONTEO: ['Cantidad contada (total) *', 'El stock queda exactamente en este número. Lo anterior se conserva en el historial.'],
-    COMPRA: ['Cantidad recibida *', 'Se suma al stock. Si estaba en «Pedido», bajá el pedido al editar el material.'],
+    COMPRA: ['Cantidad recibida *', 'Se suma al stock. Si estaba en «Pedido», baje el pedido al editar el material.'],
     SALIDA: ['Cantidad que sale *', 'Se resta del stock.'],
     AJUSTE: ['Ajuste (+ o −) *', 'Corrección: positivo suma, negativo resta.'],
   }[tipo] || ['Cantidad *', ''];
@@ -211,9 +211,9 @@ async function guardarMatMov() {
   const cantidad = parseFloat(document.getElementById('matmov-cantidad').value);
   const fecha = document.getElementById('matmov-fecha').value || null;
   const obs = document.getElementById('matmov-obs').value.trim() || null;
-  if (!material_id) return alert('Elegí el material');
-  if (isNaN(cantidad)) return alert('Poné la cantidad');
-  if (tipo !== 'AJUSTE' && cantidad < 0) return alert('La cantidad no puede ser negativa (usá Ajuste)');
+  if (!material_id) return alert('Elija el material');
+  if (isNaN(cantidad)) return alert('Ponga la cantidad');
+  if (tipo !== 'AJUSTE' && cantidad < 0) return alert('La cantidad no puede ser negativa (use Ajuste)');
   if ((tipo === 'COMPRA' || tipo === 'SALIDA') && cantidad === 0) return alert('La cantidad debe ser mayor que 0');
   const btn = document.getElementById('matmov-btn');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando…'; }
@@ -267,8 +267,8 @@ async function guardarMatEditar() {
   const id = document.getElementById('matedit-id').value;
   const nombre = document.getElementById('matedit-nombre').value.trim();
   const unidad = document.getElementById('matedit-unidad').value.trim();
-  if (!nombre) return alert('Poné el nombre');
-  if (!unidad) return alert('Poné la unidad (cono, gruesa, yd, rollo…)');
+  if (!nombre) return alert('Ponga el nombre');
+  if (!unidad) return alert('Ponga la unidad (cono, gruesa, yd, rollo…)');
   const num = v => { const n = parseFloat(v); return isNaN(n) ? null : n; };
   const data = {
     nombre,

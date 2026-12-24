@@ -140,7 +140,7 @@ function renderStock() {
             <details class="oculto-2026" style="margin-top:6px">
               <summary style="cursor:pointer;list-style:none;font-size:13px;color:#666;padding:10px 2px;user-select:none">⋯ Otras acciones</summary>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:4px">
-                <button class="btn btn-warning btn-sm" onclick="emqAbrirReserva()" title="Apartar stock por talla y cantidad para una escuela (elegís escuela y prenda en el modal)" style="text-align:left"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-candado"/></svg> Reservar tallas</button>
+                <button class="btn btn-warning btn-sm" onclick="emqAbrirReserva()" title="Apartar stock por talla y cantidad para una escuela (elige escuela y prenda en el modal)" style="text-align:left"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-candado"/></svg> Reservar tallas</button>
                 <button class="btn btn-ghost btn-sm" onclick="abrirSalidaModal()" title="Salida sin alumnos" style="text-align:left">↗ Salida rápida</button>
               </div>
             </details>
@@ -331,8 +331,8 @@ function renderMovimientos(movs) {
     cont.innerHTML = `
       <div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn btn-success btn-sm" onclick="abrirEntradaManual()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> + Entrada</button>
-        <button class="btn btn-success btn-sm" onclick="switchTab('empaque')" title="Escuela → marcar piezas → reservar o empacar → entrega"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Sesión de empaque</button>
-        <button class="btn btn-ghost btn-sm" onclick="abrirSalidaModal()" title="Salida genérica (sin alumnos)"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Salida rápida</button>
+        <button class="btn btn-success btn-sm oculto-2026" onclick="switchTab('empaque')" title="Escuela → marcar piezas → reservar o empacar → entrega"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Sesión de empaque</button>
+        <button class="btn btn-ghost btn-sm oculto-2026" onclick="abrirSalidaModal()" title="Salida genérica (sin alumnos)"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Salida rápida</button>
       </div>
       <div class="alert alert-info">Sin movimientos registrados.</div>`;
     return;
@@ -358,7 +358,7 @@ function renderMovimientos(movs) {
   cont.innerHTML = `
     <div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn btn-success btn-sm" onclick="abrirEntradaManual()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> + Entrada</button>
-      <button class="btn btn-primary btn-sm" onclick="abrirSalidaModal()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Salida a escuela</button>
+      <button class="btn btn-primary btn-sm oculto-2026" onclick="abrirSalidaModal()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Salida a escuela</button>
     </div>
     <div class="card" style="padding:0;overflow:hidden">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
@@ -401,9 +401,9 @@ function abrirEntradaManual() {
   if (!modal) return;
   // Poblar select de prendas desde el mapa canónico
   const selP = document.getElementById('ent-prenda');
-  selP.innerHTML = '<option value="">— Elegí prenda —</option>' +
+  selP.innerHTML = '<option value="">— Elija prenda —</option>' +
     Object.keys(ENT_PRENDAS).map(p => `<option value="${p}">${p}</option>`).join('');
-  document.getElementById('ent-talla').innerHTML = '<option value="">— Elegí prenda primero —</option>';
+  document.getElementById('ent-talla').innerHTML = '<option value="">— Elija prenda primero —</option>';
   document.getElementById('ent-talla-otra-wrap').style.display = 'none';
   document.getElementById('ent-talla-otra').value = '';
   document.getElementById('ent-cantidad').value = '';
@@ -463,7 +463,7 @@ function entPrendaCambio() {
   const selT = document.getElementById('ent-talla');
   document.getElementById('ent-talla-otra-wrap').style.display = 'none';
   if (!prenda) {
-    selT.innerHTML = '<option value="">— Elegí prenda primero —</option>';
+    selT.innerHTML = '<option value="">— Elija prenda primero —</option>';
     return;
   }
   const cod = ENT_PRENDAS[prenda];
@@ -475,7 +475,7 @@ function entPrendaCambio() {
     if ((s.nombre_prenda === prenda || s.cod_prenda === cod) && s.talla_key) tallas.add(s.talla_key);
   }
   const lista = [...tallas].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-  selT.innerHTML = '<option value="">— Elegí talla —</option>' +
+  selT.innerHTML = '<option value="">— Elija talla —</option>' +
     lista.map(t => `<option value="${t}">${t}</option>`).join('') +
     '<option value="__OTRA__">✏️ Otra talla (escribir)…</option>';
   entActualizarInfo();
@@ -485,7 +485,9 @@ function cerrarEntradaManual() {
   document.getElementById('bodega-entrada-modal').style.display = 'none';
 }
 
+let _entManualGuardando = false;
 async function guardarEntradaManual() {
+  if (_entManualGuardando) return;
   const prenda = document.getElementById('ent-prenda').value;
   const selT = document.getElementById('ent-talla').value;
   const talla = selT === '__OTRA__'
@@ -496,7 +498,7 @@ async function guardarEntradaManual() {
   const tipo = document.getElementById('ent-tipo').value;
 
   if (!prenda || !talla || !cantidad || cantidad <= 0) {
-    alert('Completá prenda, talla y cantidad > 0'); return;
+    alert('Falta la prenda, la talla o la cantidad.'); return;
   }
   const codPrenda = ENT_PRENDAS[prenda];
 
@@ -509,6 +511,9 @@ async function guardarEntradaManual() {
     if (!await confirmar(`"${talla}" NO está en el catálogo de ${prenda}.\n\n¿Seguro que la KEY es correcta? Va a crear un código nuevo en bodega.`)) return;
   }
 
+  const btn = document.getElementById('ent-manual-btn');
+  _entManualGuardando = true;
+  if (btn) { btn.disabled = true; btn.dataset.txt = btn.textContent; btn.textContent = 'Guardando…'; }
   try {
     await supaFetch('bodega_movimiento', 'POST', {
       tipo, cod_prenda: codPrenda, nombre_prenda: prenda, talla_key: talla,
@@ -518,6 +523,9 @@ async function guardarEntradaManual() {
     await cargarBodegaStock();
   } catch(e) {
     alert('Error: ' + e.message);
+  } finally {
+    _entManualGuardando = false;
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.txt || '✓ Registrar'; }
   }
 }
 
@@ -630,7 +638,7 @@ function renderConteoTabla() {
                  oninput="conteoSetFila(${i},'fisico',this.value)"
                  style="width:70px;padding:2px 4px;text-align:right">
         </td>
-        <td data-label="Δ" style="padding:4px 8px;text-align:right">${deltaTxt}</td>
+        <td data-label="Diferencia" id="conteo-dif-${i}" style="padding:4px 8px;text-align:right">${deltaTxt}</td>
         <td data-label="" style="padding:4px 8px;text-align:center">
           <button class="btn-mini" onclick="conteoQuitarFila(${i})" title="Quitar fila">✕</button>
         </td>
@@ -648,7 +656,19 @@ function renderConteoTabla() {
 function conteoSetFila(idx, col, val) {
   if (!conteoCache.filas[idx]) return;
   conteoCache.filas[idx][col] = val;
-  if (col === 'fisico') renderConteoTabla();
+  if (col !== 'fisico') return;
+  // Solo se pone al día la diferencia de ese renglón y la cuenta de abajo: el teclado no se cierra.
+  const f = conteoCache.filas[idx], n = parseInt(f.fisico, 10);
+  const d = isNaN(n) ? null : n - (f.stockApp || 0);
+  const celda = document.getElementById('conteo-dif-' + idx);
+  if (celda) celda.innerHTML = d == null ? '<span style="color:#aaa">—</span>'
+    : d === 0 ? '<span style="color:#888">0</span>'
+    : `<span style="color:${d > 0 ? 'var(--verde)' : 'var(--rojo)'};font-weight:700">${d > 0 ? '+' : ''}${d}</span>`;
+  const meta = document.getElementById('conteo-meta');
+  if (meta) {
+    const conCambio = conteoCache.filas.filter(x => { const m = parseInt(x.fisico, 10); return !isNaN(m) && m !== (x.stockApp || 0); }).length;
+    meta.textContent = `${conteoCache.filas.length} fila(s) · ${conCambio} con cambio a aplicar`;
+  }
 }
 function conteoQuitarFila(idx) {
   conteoCache.filas.splice(idx, 1);
@@ -671,7 +691,7 @@ async function aplicarConteoInicial() {
   }).filter(Boolean);
 
   if (filas.length === 0) {
-    alert('No hay filas con cambio. Ingresá la cantidad física donde corresponda.');
+    alert('No hay filas con cambio. Ingrese la cantidad física donde corresponda.');
     return;
   }
 
@@ -825,7 +845,7 @@ async function empacarAlumnosDesdeRegistro(alumnos, prendasSet, opts = {}) {
     if (n > disp) {
       const [p, t] = k.split('|');
       if (esObligatoria(p)) {
-        errores.push(`${p} ${t}: querés ${n} de stock libre pero hay ${disp}`);
+        errores.push(`${p} ${t}: quiere ${n} de stock libre pero hay ${disp}`);
       } else {
         // Pareja opcional sin stock → skipear esa pieza extra
         for (const a of alumnos) {
@@ -1043,7 +1063,7 @@ async function abrirEntregaModal() {
         '?activa=eq.true&select=id,alias,nombre&order=alias');
     }
     const sel = document.getElementById('ent-escuela');
-    sel.innerHTML = '<option value="">— Elegí escuela —</option>' +
+    sel.innerHTML = '<option value="">— Elija escuela —</option>' +
       entregaCache.escuelas.map(e => `<option value="${e.id}">${e.alias || e.nombre}</option>`).join('');
   } catch(e) { alert('Error: '+e.message); }
 }
@@ -1068,9 +1088,9 @@ async function onEntregaEscuelaCambio() {
         const lineas = emqLineasEscuela(ctx, escId).filter(L => L.empacado > 0);
         emqSelInit('bent', lineas.map(L => [L.k, L.empacado]), true);
         info.innerHTML = lineas.length
-          ? '<div style="margin-bottom:4px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lista"/></svg> Escuela <strong>por pedido</strong>. Empacado sin entregar (ajustá si es entrega parcial):</div>'
+          ? '<div style="margin-bottom:4px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lista"/></svg> Escuela <strong>por pedido</strong>. Empacado sin entregar (ajuste si es entrega parcial):</div>'
             + emqListaEntregaHtml(lineas, 'bent')
-          : '<span style="color:#c44">⚠ Esta escuela no tiene piezas empacadas. Empacalas primero en 🧺 Sesión de empaque.</span>';
+          : '<span style="color:#c44">⚠ Esta escuela no tiene piezas empacadas. Empáquelas primero en 🧺 Sesión de empaque.</span>';
         return;
       }
     }
@@ -1096,8 +1116,8 @@ async function guardarEntrega() {
   const fecha = document.getElementById('ent-fecha').value;
   const receptor = document.getElementById('ent-receptor').value.trim() || null;
   const obs = document.getElementById('entg-obs').value.trim() || null;
-  if (!escId) return alert('Elegí escuela');
-  if (!fecha) return alert('Elegí fecha');
+  if (!escId) return alert('Elija escuela');
+  if (!fecha) return alert('Elija fecha');
 
   const btn = document.getElementById('ent-btn-guardar');
 
@@ -1246,7 +1266,7 @@ async function abrirSalidaModal() {
   // Reset
   document.getElementById('sal-escuela').value = '';
   document.getElementById('sal-prenda').value = '';
-  document.getElementById('sal-talla').innerHTML = '<option value="">— Elegí prenda primero —</option>';
+  document.getElementById('sal-talla').innerHTML = '<option value="">— Elija prenda primero —</option>';
   document.getElementById('sal-cantidad').value = '';
   document.getElementById('sal-obs').value = '';
   document.getElementById('sal-stock-info').style.display = 'none';
@@ -1276,13 +1296,13 @@ async function abrirSalidaModal() {
 
     // Popular select de escuelas
     const selE = document.getElementById('sal-escuela');
-    selE.innerHTML = '<option value="">— Elegí escuela —</option>' +
+    selE.innerHTML = '<option value="">— Elija escuela —</option>' +
       salidaCache.escuelas.map(e => `<option value="${e.id}">${e.alias || e.nombre}${e.codigo_cde ? ' · '+e.codigo_cde : ''}</option>`).join('');
 
     // Popular select de prendas (las que tienen stock > 0)
     const prendasUnicas = [...new Set(salidaCache.stock.map(s => s.nombre_prenda || s.cod_prenda))].sort();
     const selP = document.getElementById('sal-prenda');
-    selP.innerHTML = '<option value="">— Elegí prenda —</option>' +
+    selP.innerHTML = '<option value="">— Elija prenda —</option>' +
       prendasUnicas.map(p => `<option value="${p}">${p}</option>`).join('');
   } catch (e) {
     alert('Error cargando datos: ' + e.message);
@@ -1298,14 +1318,14 @@ function onSalidaPrendaCambio() {
   const prenda = document.getElementById('sal-prenda').value;
   const selT = document.getElementById('sal-talla');
   if (!prenda) {
-    selT.innerHTML = '<option value="">— Elegí prenda primero —</option>';
+    selT.innerHTML = '<option value="">— Elija prenda primero —</option>';
     document.getElementById('sal-stock-info').style.display = 'none';
     return;
   }
   const tallas = (salidaCache.stock || [])
     .filter(s => (s.nombre_prenda || s.cod_prenda) === prenda)
     .sort((a,b) => (a.talla_key||'').localeCompare(b.talla_key||'', 'es', { numeric: true }));
-  selT.innerHTML = '<option value="">— Elegí talla —</option>' +
+  selT.innerHTML = '<option value="">— Elija talla —</option>' +
     tallas.map(s => `<option value="${s.talla_key}">${s.talla_key} (stock: ${s.stock_actual})</option>`).join('');
   onSalidaPrendaTalla();   // con la prenda sola ya muestra lo que le falta a la escuela
 }
@@ -1369,9 +1389,9 @@ async function guardarSalida() {
   const cantidad = parseInt(document.getElementById('sal-cantidad').value, 10);
   const obs = document.getElementById('sal-obs').value.trim() || null;
 
-  if (!escuelaId) return alert('Elegí una escuela');
-  if (!prenda) return alert('Elegí una prenda');
-  if (!talla) return alert('Elegí una talla');
+  if (!escuelaId) return alert('Elija una escuela');
+  if (!prenda) return alert('Elija una prenda');
+  if (!talla) return alert('Elija una talla');
   if (!cantidad || cantidad <= 0) return alert('Cantidad inválida');
 
   // Validar stock disponible (stock_actual ya descuenta lo empacado: no restar reservado_empaque otra vez)
@@ -1400,7 +1420,7 @@ async function guardarSalida() {
           if (!await confirmar(aviso)) return;
         } else {
           if (!m.sirve && !await confirmar(`⚠ ${talla} queda corto de largo para ${L.talla}.\n\n¿Entregarlo igual?`)) return;
-          if (cantidad > L.falta && !await confirmar(`De ${L.talla} le faltan ${L.falta}${L.empacado ? ` (aparte de ${L.empacado} ya empacadas)` : ''} y vas a sacar ${cantidad}.\n\n¿Seguir igual?`)) return;
+          if (cantidad > L.falta && !await confirmar(`De ${L.talla} le faltan ${L.falta}${L.empacado ? ` (aparte de ${L.empacado} ya empacadas)` : ''} y va a sacar ${cantidad}.\n\n¿Seguir igual?`)) return;
           patches = emqRepartirEntrega(L.filas, cantidad);
           pedidoId = emqFilaPrincipal(L).id;
           lineaTalla = L.talla;
