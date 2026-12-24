@@ -2088,7 +2088,7 @@ async function abrirUnir(produccionBultoId, tallaKeySalida, codigoBulto) {
   if (candidatos.length === 0) {
     alert(mismos.length
       ? `Los otros bultos de ${tallaKeySalida} ya tienen operaciones marcadas: no se pueden unir.`
-      : `No hay otros bultos pendientes de la talla ${tallaKeySalida} para unir.`);
+      : `No hay otros bultos pendientes con la KEY ${tallaKeySalida} para unir.`);
     return;
   }
 
@@ -2098,7 +2098,7 @@ async function abrirUnir(produccionBultoId, tallaKeySalida, codigoBulto) {
   const body = document.getElementById('mm-body');
   body.innerHTML = `
     <div class="text-muted" style="margin-bottom:10px;font-size:12px">
-      Elija uno o más bultos de la talla <strong>${tallaKeySalida}</strong> para unirlos a <strong>${codigoBulto}</strong>.
+      Elija uno o más bultos con KEY <strong>${tallaKeySalida}</strong> para fusionar en <strong>${codigoBulto}</strong>.
       Los fusionados pasan a formar parte del principal.
     </div>
     <div style="max-height:300px;overflow-y:auto">

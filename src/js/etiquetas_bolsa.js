@@ -312,17 +312,6 @@ function etqPunto(color) {
 }
 function etqIco(n) { return typeof ico === 'function' ? ico(n) : ''; }
 
-// Repintado de los avisos que llegan solos (cada 3 s mientras hay algo en cola):
-// si la persona está escribiendo en la pantalla, espera a que termine para no quitarle el cursor.
-let _etqRenderPend = null;
-function etqRenderSuave() {
-  const cont = document.getElementById('etq-contenido');
-  const a = document.activeElement;
-  const escribiendo = cont && a && cont.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'espq-busca';
-  if (!escribiendo) { etqRender(); return; }
-  if (_etqRenderPend) return;
-  _etqRenderPend = setTimeout(() => { _etqRenderPend = null; etqRenderSuave(); }, 1500);
-}
 function etqRender() {
   const cont = document.getElementById('etq-contenido');
   if (!cont) return;
@@ -1022,12 +1011,10 @@ async function etqCajaSacar(cajas, incompleta) {
   try {
     const r = await supaFetch('rpc/etiqueta_caja_sacar', 'POST', { ...etqCajaParams(f), p_bolsas: n, p_cajas: cajas, p_incompleta: !!incompleta });
     nuevas = (r && r.cajas) || [];
-    // La caja ya quedó anotada: si la lista no se puede refrescar (mala señal), igual se manda la hoja.
-    try { await etqCargarHistorial(); } catch (_) { /* se refresca después */ }
+    await etqCargarHistorial();
     showToast(nuevas.length === 1 ? `Caja ${nuevas[0].numero} anotada` : `${nuevas.length} cajas anotadas`, 'success');
   } catch (e) {
-    showToast('No se sacó la hoja: ' + e.message + ' Antes de volver a intentar, vea en la lista de abajo si la caja quedó anotada.', 'error', 10000);
-    try { await etqCargarHistorial(); } catch (_) { /* sin señal */ }
+    showToast('No se sacó la hoja: ' + e.message, 'error', 8000);
     etq.ocupado = false; etqRender(); return;
   }
   try { await etqCajaMandarTaller(f, nuevas); }
@@ -1046,7 +1033,7 @@ async function etqCajaOtraVez(id) {
   try {
     const c = await supaFetch('rpc/etiqueta_caja_reimprimir', 'POST', { p_id: id });
     await etqCajaMandarTaller(f, [c]);
-    try { await etqCargarHistorial(); } catch (_) { /* ya se mandó; la lista se refresca después */ }
+    await etqCargarHistorial();
   } catch (e) {
     showToast('No se pudo: ' + e.message, 'error');
   } finally { etq.ocupado = false; etqRender(); }
@@ -1209,7 +1196,7 @@ async function etqCajaSeguir(ids) {
     else if (est.some(e => e === 'error' || e === 'cancelado')) { cc.estado = 'error'; cc.fin = true; cc.mensaje = (filas.find(x => x.estado !== 'impreso' && x.mensaje) || {}).mensaje || ''; }
     else if (est.some(e => e === 'imprimiendo')) cc.estado = 'imprimiendo';
     if (!cc.fin && Date.now() - cc.desde > 10 * 60 * 1000) { cc.estado = 'espera'; cc.fin = true; }
-    etqRenderSuave();
+    etqRender();
   }
 }
 async function etqCajaCancelarCola() {
@@ -1489,22 +1476,13 @@ async function etqImprimirSiguientes() {
       if (e.yaCorregido) { etq.recien = null; showToast(e.message, 'error', 10000); await etqCargar(); return; }
       // No salieron todas: se anota hasta donde se mandó (o se anula si no se mandó ninguna).
       const hasta = e.enviadas > 0 ? r.desde + e.enviadas - 1 : null;
-      try {
-        await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: r.id, p_salio_hasta: hasta, p_motivo: 'Falló el envío a la impresora' });
-        etq.recien = hasta ? { ...etq.recien, hasta, nums: nums.slice(0, e.enviadas) } : null;
-        showToast(`${e.message}. ${hasta ? `Se mandó solo hasta la ${etqCtl(hasta)}.` : 'No se mandó ninguna y no se anotó nada.'}`, 'error', 10000);
-      } catch (e2) {
-        // Sin señal para anotar la corrección: la tanda queda en pantalla para corregirla con «No salió bien».
-        etq.recien.problema = true;
-        showToast(`${e.message}. La tanda ${etqCtl(r.desde)}–${etqCtl(r.hasta)} quedó anotada completa y ${hasta ? `solo se mandó hasta la ${etqCtl(hasta)}` : 'no se mandó ninguna'}: marque abajo hasta cuál salió.`, 'error', 15000);
-      }
+      await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: r.id, p_salio_hasta: hasta, p_motivo: 'Falló el envío a la impresora' });
+      etq.recien = hasta ? { ...etq.recien, hasta, nums: nums.slice(0, e.enviadas) } : null;
+      showToast(`${e.message}. ${hasta ? `Se mandó solo hasta la ${etqCtl(hasta)}.` : 'No se mandó ninguna y no se anotó nada.'}`, 'error', 10000);
     }
-    // Ya se anotó y se mandó: si la cuenta no se puede refrescar (mala señal) no es que no se imprimió.
-    try { await etqCargar(); } catch (_) { showToast('Se mandó a imprimir. No hay señal para actualizar la cuenta: se pone al día sola.', 'warn', 8000); }
+    await etqCargar();
   } catch (e) {
     showToast('No se imprimió: ' + e.message, 'error', 8000);
-    // Por si la base sí alcanzó a anotarla (respuesta que no llegó): se vuelve a leer la cuenta para verlo antes de repetir.
-    try { await etqCargar(); } catch (_) { /* sin señal */ }
   } finally {
     etq.ocupado = false; etqRender();
     window.scrollTo(0, 0);
@@ -1829,15 +1807,12 @@ async function etqReponer() {
     try { await etqMandarAImpresora({ ...f, bolsas: r.bolsas, piezas: r.piezas }, r.controles, r.id); }
     catch (e) {
       // Reposición que no se mandó completa: se anula lo anotado.
-      if (e.directo && !e.yaCorregido) {
-        try { await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: r.id, p_salio_hasta: null, p_motivo: 'Falló el envío a la impresora' }); }
-        catch (_) { e.message += ' (quedó anotada como repuesta: avísele a Javier)'; }
-      }
+      if (e.directo && !e.yaCorregido) await supaFetch('rpc/etiqueta_bolsa_corregir', 'POST', { p_id: r.id, p_salio_hasta: null, p_motivo: 'Falló el envío a la impresora' });
       throw e;
     }
     if (!etq.cola) showToast(`Mandadas otra vez: ${etqResumirLista(r.controles)}`, 'success');
     etq.reponer = null;
-    try { await etqCargar(); } catch (_) { /* ya se mandó; la cuenta se pone al día después */ }
+    await etqCargar();
   } catch (e) {
     showToast('No se repuso: ' + e.message, 'error', 8000);
   } finally {
@@ -1965,7 +1940,7 @@ async function etqMandarCola(fila, nums, impresionId, reintento) {
     throw err;
   }
   etq.cola = { impresion: impresionId, estado: 'pendiente', total: filas.length, listos: 0, fin: false, reintento: !!reintento };
-  etqSeguirCola(impresionId).catch(e => console.warn('cola de etiquetas:', e));
+  etqSeguirCola(impresionId);
 }
 // Sigue el avance de lo mandado al taller (cada 3 s, hasta 15 min).
 async function etqSeguirCola(impresionId) {
@@ -1985,13 +1960,13 @@ async function etqSeguirCola(impresionId) {
       c.fin = true;
       showToast(malo ? `No salió en el taller: ${malo.mensaje || 'error'}` : 'Se canceló antes de imprimir', 'error', 12000);
       etq.recien = null;
-      await etqCargar().catch(() => {}); await etqCargarHistorial().catch(() => {});
+      await etqCargar(); await etqCargarHistorial().catch(() => {});
       etqRender(); return;
     }
     if (c.listos >= c.total) {
       c.fin = true;
       if (!etq.recien || etq.recien.id !== impresionId) showToast('Salieron por la impresora del taller', 'success');
-      await etqCargar().catch(() => {}); await etqCargarHistorial().catch(() => {});
+      await etqCargar(); await etqCargarHistorial().catch(() => {});
       etqRender(); return;
     }
     if (Date.now() - inicio > 15 * 60000) {
@@ -1999,7 +1974,7 @@ async function etqSeguirCola(impresionId) {
       showToast('Sigue en espera en el taller: se imprimirá cuando la impresora esté lista', 'warn', 10000);
       etqRender(); return;
     }
-    if (etq.recien && etq.recien.id === impresionId) etqRenderSuave();
+    if (etq.recien && etq.recien.id === impresionId) etqRender();
   }
 }
 async function etqCancelarCola() {

@@ -986,7 +986,7 @@ function aeActualizarKeys() {
     keyTop = (AE_PRENDA_PREFIX[aeState.prendaTop] || '') + aeState.tallaTopNum;
   }
   document.getElementById('ae-talla-top').value = keyTop;
-  document.getElementById('ae-tt-key').textContent = keyTop ? 'Código: ' + keyTop + ' ✓' : '';
+  document.getElementById('ae-tt-key').textContent = keyTop ? 'KEY: ' + keyTop + ' ✓' : '';
 
   // BOT: prefix + talla + (largo si aplica)
   let keyBot = '';
@@ -999,7 +999,7 @@ function aeActualizarKeys() {
     }
   }
   document.getElementById('ae-talla-bot').value = keyBot;
-  document.getElementById('ae-tb-key').textContent = keyBot ? 'Código: ' + keyBot + ' ✓' : '';
+  document.getElementById('ae-tb-key').textContent = keyBot ? 'KEY: ' + keyBot + ' ✓' : '';
 }
 
 // Handlers de la UI (llamados desde el HTML)

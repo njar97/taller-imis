@@ -134,11 +134,9 @@ async function cargarHoySigue() {
     _hoySigue = { t: (falloCorte || falloBulto) ? 0 : Date.now(), corte: txtCorte, bulto: txtBulto };
     pintar();
     // Para «Urge»: en qué corte pendiente sale cada talla
-    // trazosFallo: no se pudo consultar. Así no se afirma «no sale en ningún corte» cuando en realidad no se sabe.
-    dashboardCache.trazosFallo = falloCorte;
     if (pendOk.length) {
       const tz = await supaFetch('trazo', 'GET', null,
-        `?id=in.(${pendOk.map(x => x.id).join(',')})&select=id,codigo_corte,capas,tallas_tendido`).catch(() => { dashboardCache.trazosFallo = true; return []; });
+        `?id=in.(${pendOk.map(x => x.id).join(',')})&select=id,codigo_corte,capas,tallas_tendido`).catch(() => []);
       tz.sort((a, b) => String(a.codigo_corte || '').localeCompare(String(b.codigo_corte || ''), 'es', { numeric: true }));
       dashboardCache.trazosPend = tz;
     } else dashboardCache.trazosPend = [];
@@ -1582,7 +1580,7 @@ function _focoHtml() {
             </button>`;
   const cortes = x => {
     const c = _urgeCortes(x.cod, x.talla).map(t => t.codigo);
-    return c.length ? `sale en ${dashEsc(c.join(' y '))}` : dashboardCache.trazosFallo ? 'no se pudo ver en qué corte sale' : 'no sale en ningún corte pendiente';
+    return c.length ? `sale en ${dashEsc(c.join(' y '))}` : 'no sale en ningún corte pendiente';
   };
   const N = 5;
   const aparte = (k, tit, nota, lista, porque, accion) => !lista.length ? '' : `
@@ -2050,7 +2048,7 @@ function _tpDetalleHtml(f, prov, deEsc) {
             <span><strong>${dashEsc(c.codigo)}</strong><small>${c.porTela} por tela${c.capas ? ` · ${dashNum(c.capas)} telas` : ''}</small></span>
             <button type="button" class="btn btn-primary" onclick="urgeTender('${c.id}')">${ico('tijera')} Tender</button>
           </div>`).join('')}
-          ${!cortes.length && sin > 0 ? `<div class="tp-nota">${dashboardCache.trazosFallo ? 'No se pudo ver en qué corte sale (sin señal).' : 'No sale en ningún corte pendiente del plan.'}</div>` : ''}`;
+          ${!cortes.length && sin > 0 ? '<div class="tp-nota">No sale en ningún corte pendiente del plan.</div>' : ''}`;
   }
   return `
         <div class="tp-det">
@@ -2222,7 +2220,7 @@ function _urgeFilaHtml(f, max) {
             <button type="button" class="btn btn-primary" onclick="event.stopPropagation();urgeTender('${c.id}')">${ico('tijera')} Tender</button>
           </div>`).join('') : `
           <div class="urge-corte">
-            <span><strong>${dashboardCache.trazosFallo ? 'No se pudo ver' : 'Sin corte pendiente'}</strong><small>${dashboardCache.trazosFallo ? 'Sin señal: no se sabe en qué tendido sale' : 'No sale en ningún tendido del plan'}</small></span>
+            <span><strong>Sin corte pendiente</strong><small>No sale en ningún tendido del plan</small></span>
             <button type="button" class="btn btn-ghost" onclick="event.stopPropagation();dashVerPlan()">Plan ›</button>
           </div>`}
         </div>`;

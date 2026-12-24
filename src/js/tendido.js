@@ -15,8 +15,6 @@ function tdSalirDeEdicion() {
   if (sel) sel.disabled = false;
 }
 let tdRollosBodega = [];            // rollos con yardas disponibles
-let tdRollosFallo = false;          // true = la lista de rollos no cargó (sin señal): guardar así NO descuenta bodega
-let tdGuardadoOk = false;           // true = lo que hay en pantalla ya se guardó
 function tdEsc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -33,10 +31,8 @@ async function tdCargarRollosBodega() {
     ]);
     const esc = new Map((escuelas || []).map(e => [e.id, e.alias || e.nombre || '']));
     tdRollosBodega = (rollos || []).map(r => ({ ...r, _escuela: esc.get(r.escuela_id) || '' }));
-    tdRollosFallo = false;
   } catch (e) {
     tdRollosBodega = [];
-    tdRollosFallo = true;
     console.warn('[tendido] no se pudieron cargar los rollos de bodega:', e && e.message || e);
   }
 }
@@ -57,10 +53,8 @@ function tdYardasPorTela() {
 function tdBuscarRollo(rolloId) {
   const card = document.getElementById('trollo-' + rolloId);
   if (!card) return;
-  const caja = card.querySelector('[data-tmatches]');
-  // Rollo que ya estaba guardado en el tendido (al editar): ya se descontó, no se vuelve a buscar en bodega.
-  if (card.dataset.rolloIdRemoto) { if (caja) caja.innerHTML = ''; return; }
   const yd = parseFloat(card.querySelector('[data-tfield="yardas_rollo"]').value);
+  const caja = card.querySelector('[data-tmatches]');
   const usados = new Set([...document.querySelectorAll('.rollo-card')]
     .filter(c => c !== card).map(c => c.dataset.telaId).filter(Boolean));
   const iguales = !(yd > 0) ? [] : tdRollosDelTrazo()
@@ -196,63 +190,7 @@ function tdPintarContador() {
     ${colores ? `<div style="font-size:12px;color:#555">${colores}</div>` : ''}`;
 }
 
-// ¿Hay un tendido a medio escribir en pantalla?
-function tdHayEscrito() {
-  if (!trazoSeleccionado) return false;
-  return [...document.querySelectorAll('#td-rollos-container .rollo-card')].some(c =>
-    ['yardas_rollo', 'lienzos_salidos'].some(f => ((c.querySelector(`[data-tfield="${f}"]`) || {}).value || '') !== ''));
-}
-
-// Quitar un rollo. Si ya estaba guardado (al editar un tendido) se quita de
-// verdad y sus yardas vuelven a bodega; antes solo desaparecía de la pantalla.
-async function tdQuitarRollo(id) {
-  const card = document.getElementById('trollo-' + id);
-  if (!card) return;
-  const remoto = card.dataset.rolloIdRemoto;
-  if (remoto) {
-    try {
-      const sal = await supaFetch('tendido_rollo_salida', 'GET', null, `?tendido_rollo_id=eq.${remoto}&select=id&limit=1`);
-      if (sal && sal.length) {
-        alert('Este rollo ya tiene bultos anotados: no se puede quitar.\n\nSi algo está mal, corrija sus números aquí mismo.');
-        return;
-      }
-      if (!await confirmar(`¿Quitar el rollo #${card.dataset.numeroOriginal || ''} de este tendido?\n\nSi salió de la lista de bodega, sus yardas vuelven a bodega.`)) return;
-      const [r] = await supaFetch('tendido_rollo', 'GET', null, `?id=eq.${remoto}&select=id,tela_rollo_id,yardas_rollo,yardas_sobrantes`);
-      await supaFetch('tendido_rollo', 'DELETE', null, `?id=eq.${remoto}`);
-      // Quitar rollos guardados es solo del administrador: si la base no lo dejó, no se toca bodega.
-      const sigue = await supaFetch('tendido_rollo', 'GET', null, `?id=eq.${remoto}&select=id`);
-      if (sigue && sigue.length) { alert('Solo el administrador puede quitar un rollo que ya estaba guardado.'); return; }
-      const usadas = r ? (Number(r.yardas_rollo) || 0) - (Number(r.yardas_sobrantes) || 0) : 0;
-      if (r && r.tela_rollo_id && usadas > 0) {
-        const [t] = await supaFetch('tela_rollo', 'GET', null, `?id=eq.${r.tela_rollo_id}&select=id,yardas,yardas_disponibles`);
-        if (t) {
-          const disp = (Number(t.yardas_disponibles) || 0) + usadas;
-          await supaUpdate('tela_rollo', t.id, { yardas_disponibles: t.yardas != null ? Math.min(Number(t.yardas), disp) : disp, estado: 'en_bodega' });
-        }
-      }
-    } catch (e) {
-      mostrarAlerta('tendido', 'error', 'No se pudo quitar el rollo: ' + e.message);
-      return;
-    }
-  }
-  card.remove();
-  tdRefrescarListas();
-  recalcTotalesTendido();
-}
-
 async function initTendido() {
-  // Volver a Tendido con algo a medio escribir ya no lo borra sin preguntar.
-  if (!tdEditando && !tdGuardadoOk && tdHayEscrito()) {
-    const borrar = await dialogoApp({ tipo: 'confirmar',
-      mensaje: `Hay un tendido a medio escribir (${trazoSeleccionado.trazo.codigo_corte || 'sin guardar'}).\n\n¿Borrar lo escrito y empezar de cero?`,
-      si: 'Sí, borrar', no: 'Seguir con ese' });
-    if (!borrar) {
-      window._tdPreseleccion = null;
-      if (tdRollosFallo) tdCargarRollosBodega().then(() => tdRefrescarListas());
-      return;
-    }
-  }
-  tdGuardadoOk = false;
   tdSalirDeEdicion();
   tdCargarRollosBodega().then(() => tdRefrescarListas());
   document.getElementById('td-fecha').value = hoyLocal();
@@ -378,7 +316,7 @@ function agregarRolloTendido() {
         <div class="rollo-num">Rollo #${id} <span class="text-muted" style="font-weight:400">(orden de tendido)</span></div>
         <div class="equivalencia-pares" id="pares-${id}">0 pares</div>
       </div>
-      ${id>1?`<button class="btn btn-danger" onclick="tdQuitarRollo(${id})">✕</button>`:''}
+      ${id>1?`<button class="btn btn-danger" onclick="document.getElementById('trollo-${id}').remove();tdRefrescarListas();recalcTotalesTendido()">✕</button>`:''}
     </div>
     <div class="row3">
       <div class="field"><label>Yardas del rollo</label><input type="number" step="0.5" inputmode="decimal" data-trollo="${id}" data-tfield="yardas_rollo" oninput="onYardasRollo(${id})"></div>
@@ -468,20 +406,6 @@ async function guardarTendido() {
     }
   }
 
-  // La lista de rollos de bodega no cargó: guardar así no descontaría la tela.
-  if (tdRollosFallo) {
-    await tdCargarRollosBodega();
-    tdRefrescarListas();
-    recalcTotalesTendido();
-    if (!tdRollosFallo) {
-      mostrarAlerta('tendido','warn','Ya cargó la lista de rollos de bodega. Revise que cada rollo quedó elegido y guarde de nuevo.');
-      return;
-    }
-    if (!await dialogoApp({ tipo: 'confirmar', foco: 'no',
-      mensaje: 'No se pudo cargar la lista de rollos de bodega (mala señal).\n\nSi guarda así, la tela NO se descuenta de bodega.\n\n¿Guardar de todos modos?',
-      si: 'Guardar sin descontar', no: 'Esperar' })) return;
-  }
-
   const btn = document.getElementById('btn-guardar-tendido');
   btn.textContent = '⏳ Guardando...';
   btn.disabled = true;
@@ -517,7 +441,6 @@ async function guardarTendido() {
       rollos: rollosDatos,
     } });
     trazoSeleccionado.trazo.letra_corte = letra;
-    tdGuardadoOk = true;
 
     mostrarAlerta('tendido','success',`Tendido guardado. ${n} rollo(s) renumerados (último tendido = bulto #1).`);
     setTimeout(() => { btn.textContent='Guardar tendido (invierte numeración)'; btn.disabled=false; volverNuevo(); }, 2200);

@@ -7,16 +7,11 @@
  *  - Update flow: SW nuevo queda en "waiting" hasta que el cliente lo libera
  *    via postMessage SKIP_WAITING (botón "Actualizar" del banner).
  */
-const CACHE_VERSION = 'v20261224-105707';
+const CACHE_VERSION = 'v20261224-095054';
 const CACHE_NAME = `taller-imis-${CACHE_VERSION}`;
-// La página es obligatoria: si no se pudo guardar, la instalación FALLA y se
-// queda sirviendo la versión anterior (antes se instalaba a medias y al
-// activarse borraba la copia que sí servía sin señal).
-const PRECACHE_OBLIGATORIO = [
+const PRECACHE_URLS = [
   './',
   'produccion.html',
-];
-const PRECACHE_URLS = [
   'manifest.webmanifest',
   'icon-192.png',
   'icon-512.png',
@@ -25,19 +20,14 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    caches.open(CACHE_NAME).then((cache) =>
       // cache:'reload' = traer de internet, no de la memoria del navegador
       // (si no, la versión nueva podría guardar la página vieja).
-      try {
-        await cache.addAll(PRECACHE_OBLIGATORIO.map((u) => new Request(u, { cache: 'reload' })));
-      } catch (err) {
-        await caches.delete(CACHE_NAME);   // no dejar una copia a medias
-        throw err;
-      }
-      // Los iconos son opcionales: si uno falla, no se rompe la instalación.
-      await Promise.all(PRECACHE_URLS.map((u) =>
-        cache.add(new Request(u, { cache: 'reload' })).catch((err) => console.warn('[SW] sin guardar', u, err))));
-    })
+      cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' }))).catch((err) => {
+        // No romper la instalación si algún recurso opcional falla.
+        console.warn('[SW] precache parcial:', err);
+      })
+    )
   );
 });
 

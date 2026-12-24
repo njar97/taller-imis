@@ -171,11 +171,6 @@ async function eliminarRegistro() {
     if (tipo === 'trazo') {
       const tallas = await supaFetch('trazo_talla_marcada','GET',null,`?trazo_id=eq.${id}&select=id`);
       const tendidos = await supaFetch('tendido','GET',null,`?trazo_id=eq.${id}&select=id`);
-      // Un trazo que ya se tendió no se elimina: se llevaría el tendido, sus rollos y sus bultos sin devolver la tela a bodega.
-      if (tendidos.length) {
-        alert('Este trazo ya se tendió: no se puede eliminar.\n\nSi de verdad hay que quitarlo, primero elimine su tendido en «Ya tendidos» (así la tela vuelve a bodega) y después el trazo.');
-        return;
-      }
       let nRollos = 0, nSalidas = 0, nTendTallas = 0;
       for (const t of tendidos) {
         const rollos = await supaFetch('tendido_rollo','GET',null,`?tendido_id=eq.${t.id}&select=id`);
@@ -187,7 +182,7 @@ async function eliminarRegistro() {
           nSalidas += sal.length;
         }
       }
-      aviso = `⚠️ ELIMINAR TRAZO\n\nJunto con el trazo se borra:\n\n`
+      aviso = `⚠️ ELIMINAR TRAZO\n\nSe van a borrar en cascada:\n\n`
             + `• 1 trazo\n`
             + `• ${tallas.length} talla(s) marcada(s)\n`
             + `• ${tendidos.length} tendido(s) asociado(s)\n`
@@ -210,7 +205,7 @@ async function eliminarRegistro() {
         const sal = await supaFetch('tendido_rollo_salida','GET',null,`?tendido_rollo_id=eq.${r.id}&select=id`);
         nSalidas += sal.length;
       }
-      aviso = `⚠️ ELIMINAR TENDIDO\n\nJunto con el tendido se borra:\n\n`
+      aviso = `⚠️ ELIMINAR TENDIDO\n\nSe van a borrar en cascada:\n\n`
             + `• 1 tendido\n`
             + `• ${rollos.length} rollo(s)\n`
             + `• ${tms.length} talla(s) heredada(s)\n`
@@ -482,7 +477,6 @@ async function editarTendido(id) {
 
     // Limpiar y recargar rollos (manteniendo numero_rollo)
     tdEditando = true;   // sin renglones automáticos ni recálculo de lo ya anotado
-    tdCargarRollosBodega().then(() => tdRefrescarListas());   // para que un rollo agregado se pueda elegir de bodega
     document.getElementById('td-rollos-container').innerHTML = '';
     rollosCountTd = 0;
     for (const r of rollos) {
@@ -558,22 +552,10 @@ async function guardarEdicionTendido(id) {
       if (remoteId) {
         await supaUpdate('tendido_rollo', remoteId, campos);
       } else {
-        // Rollo agregado al editar: si salió de la lista de bodega, se descuenta igual que en un tendido nuevo.
-        const tela = el.dataset.telaId ? tdRollosBodega.find(r => r.id === el.dataset.telaId) : null;
-        if (tela) { campos.tela_rollo_id = tela.id; campos.codigo_rollo = tdNombreRollo(tela); campos.color = String(tela.color || '').toUpperCase() || null; }
-        else if (el.dataset.telaColor) campos.color = el.dataset.telaColor;
-        const creado = await supaFetch('tendido_rollo','POST', campos);
-        // Queda marcado como guardado: si algo falla después y se reintenta, no se crea dos veces.
-        const nuevoId = Array.isArray(creado) && creado[0] ? creado[0].id : null;
-        if (nuevoId) { el.dataset.rolloIdRemoto = nuevoId; el.dataset.numeroOriginal = numero; }
-        if (tela) {
-          const sob = Math.max(0, Number(campos.yardas_sobrantes) || 0);
-          await supaUpdate('tela_rollo', tela.id, { yardas_disponibles: sob, estado: sob > 0 ? 'en_bodega' : 'agotado' });
-        }
+        await supaFetch('tendido_rollo','POST', campos);
       }
     }
 
-    tdGuardadoOk = true;   // lo de pantalla ya quedó guardado: al volver a Tendido no se pregunta
     mostrarAlerta('tendido','success','✅ Cambios guardados.');
     setTimeout(() => { tdSalirDeEdicion(); volverNuevo(); }, 1500);
   } catch(e) {

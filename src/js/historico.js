@@ -228,10 +228,10 @@ function renderHistorico() {
           <thead>
             <tr style="background:#FAFAFA">
               <th style="padding:6px 8px;text-align:left">Comparación</th>
-              <th style="padding:6px 8px;text-align:right">Dif. alumnos</th>
-              <th style="padding:6px 8px;text-align:right">Dif. %</th>
-              <th style="padding:6px 8px;text-align:right">Dif. piezas</th>
-              <th style="padding:6px 8px;text-align:right">Dif. %</th>
+              <th style="padding:6px 8px;text-align:right">Δ Alumnos</th>
+              <th style="padding:6px 8px;text-align:right">Δ %</th>
+              <th style="padding:6px 8px;text-align:right">Δ Piezas</th>
+              <th style="padding:6px 8px;text-align:right">Δ %</th>
             </tr>
           </thead>
           <tbody>

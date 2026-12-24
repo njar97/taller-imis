@@ -529,7 +529,7 @@ function gpPayload(a, col, valor) {
     // exigir largo. Solo el formato numérico estándar arma talla+largo.
     const esNumerica = /^\d+$/.test(talla);
     if (esNumerica && aeUsaLargo(prenda) && !largo) {
-      return { pendiente: 'Falta el largo (celda naranja)' };
+      return { pendiente: 'Falta el largo para armar la KEY (celda naranja)' };
     }
     p.talla_bottom_key = (AE_PRENDA_PREFIX[prenda] || '') + talla +
       (esNumerica && aeUsaLargo(prenda) ? largo : '');

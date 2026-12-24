@@ -185,7 +185,6 @@ function abrirMatMov(tipo, materialId) {
   document.getElementById('matmov-cantidad').value = '';
   document.getElementById('matmov-fecha').value = hoyLocal();
   document.getElementById('matmov-obs').value = '';
-  _matMovGuardado = null;
   matMovTipoCambio();
   modal.style.display = 'flex';
   setTimeout(() => document.getElementById(materialId ? 'matmov-cantidad' : 'matmov-material').focus(), 50);
@@ -198,7 +197,7 @@ function matMovTipoCambio() {
   const ayuda = document.getElementById('matmov-ayuda');
   const txt = {
     CONTEO: ['Cantidad contada (total) *', 'El stock queda exactamente en este número. Lo anterior se conserva en el historial.'],
-    COMPRA: ['Cantidad recibida *', 'Se suma al stock. Lo que estaba en «Pedido» se baja solo.'],
+    COMPRA: ['Cantidad recibida *', 'Se suma al stock. Si estaba en «Pedido», baje el pedido al editar el material.'],
     SALIDA: ['Cantidad que sale *', 'Se resta del stock.'],
     AJUSTE: ['Ajuste (+ o −) *', 'Corrección: positivo suma, negativo resta.'],
   }[tipo] || ['Cantidad *', ''];
@@ -206,7 +205,6 @@ function matMovTipoCambio() {
   if (ayuda) ayuda.textContent = txt[1];
 }
 
-let _matMovGuardado = null;   // movimiento que ya entró aunque el paso siguiente falló: al reintentar no se repite
 async function guardarMatMov() {
   const material_id = document.getElementById('matmov-material').value;
   const tipo = document.getElementById('matmov-tipo').value;
@@ -220,13 +218,9 @@ async function guardarMatMov() {
   const btn = document.getElementById('matmov-btn');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando…'; }
   try {
-    const huella = [material_id, tipo, cantidad, fecha, obs].join('|');
-    if (_matMovGuardado !== huella) {
-      await supaFetch('material_movimiento', 'POST', {
-        material_id, tipo, cantidad, fecha, observaciones: obs, usuario: matUsuario(),
-      });
-      _matMovGuardado = huella;
-    }
+    await supaFetch('material_movimiento', 'POST', {
+      material_id, tipo, cantidad, fecha, observaciones: obs, usuario: matUsuario(),
+    });
     // Una compra recibida descuenta lo pedido al proveedor
     if (tipo === 'COMPRA') {
       const m = matCache.stock.find(x => x.id === material_id);
@@ -236,7 +230,6 @@ async function guardarMatMov() {
         });
       }
     }
-    _matMovGuardado = null;
     delete matCache.movs[material_id];
     cerrarMatMov();
     showToast('✓ Movimiento guardado', 'success', 2500);

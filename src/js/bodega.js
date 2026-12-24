@@ -497,21 +497,18 @@ async function guardarEntradaManual() {
   const obs = document.getElementById('ent-obs').value.trim() || null;
   const tipo = document.getElementById('ent-tipo').value;
 
-  // El ajuste puede restar (número negativo); la entrada y el defecto solo suman.
-  const esAjuste = tipo === 'AJUSTE_INVENTARIO';
-  if (!prenda || !talla || !cantidad || (!esAjuste && cantidad <= 0)) {
-    alert(cantidad < 0 ? 'Para restar, elija «Ajuste de inventario».' : 'Falta la prenda, la talla o la cantidad.'); return;
+  if (!prenda || !talla || !cantidad || cantidad <= 0) {
+    alert('Falta la prenda, la talla o la cantidad.'); return;
   }
-  if (esAjuste && cantidad < 0 && !await confirmar(`Va a RESTAR ${-cantidad} de ${prenda} ${talla} en bodega. ¿Está bien?`)) return;
   const codPrenda = ENT_PRENDAS[prenda];
 
   // Talla escrita a mano: doble chequeo antes de crear un SKU nuevo.
   if (selT === '__OTRA__') {
     if (!talla.startsWith(codPrenda)) {
-      alert(`La talla debe empezar con el código de la prenda (${codPrenda}). Ej: ${codPrenda}12`);
+      alert(`La KEY debe empezar con el código de la prenda (${codPrenda}). Ej: ${codPrenda}12`);
       return;
     }
-    if (!await confirmar(`"${talla}" NO está en el catálogo de ${prenda}.\n\n¿Seguro que está bien escrita? Va a crear un código nuevo en bodega.`)) return;
+    if (!await confirmar(`"${talla}" NO está en el catálogo de ${prenda}.\n\n¿Seguro que la KEY es correcta? Va a crear un código nuevo en bodega.`)) return;
   }
 
   const btn = document.getElementById('ent-manual-btn');
@@ -659,15 +656,7 @@ function renderConteoTabla() {
 function conteoSetFila(idx, col, val) {
   if (!conteoCache.filas[idx]) return;
   conteoCache.filas[idx][col] = val;
-  if (col !== 'fisico') {
-    // Fila escrita a mano: si esa prenda y talla ya tienen prendas en la app, se trae su número (antes quedaba en 0).
-    const fn = conteoCache.filas[idx];
-    const ya = conteoCache.stockMap[(fn.prenda || '').trim().toUpperCase() + '|' + (fn.talla || '').trim().toUpperCase()];
-    fn.stockApp = ya ? ya.stockApp : 0;
-    const fila = document.getElementById('conteo-tbody') && document.getElementById('conteo-tbody').children[idx];
-    const celApp = fila && fila.querySelector('[data-label="App"]');
-    if (celApp) celApp.textContent = fn.stockApp;
-  }
+  if (col !== 'fisico') return;
   // Solo se pone al día la diferencia de ese renglón y la cuenta de abajo: el teclado no se cierra.
   const f = conteoCache.filas[idx], n = parseInt(f.fisico, 10);
   const d = isNaN(n) ? null : n - (f.stockApp || 0);
@@ -687,24 +676,6 @@ function conteoQuitarFila(idx) {
 }
 
 async function aplicarConteoInicial() {
-  // Se vuelve a leer lo que hay en la app: si entró o salió algo mientras se contaba, la diferencia sale bien.
-  try {
-    const stock = await supaFetchAll('vw_bodega_stock', '?select=nombre_prenda,cod_prenda,talla_key,stock_actual');
-    const map = {};
-    for (const s of stock) {
-      const p = s.nombre_prenda || s.cod_prenda;
-      map[p + '|' + s.talla_key] = { prenda: p, talla: s.talla_key, stockApp: Number(s.stock_actual) || 0 };
-    }
-    conteoCache.stockMap = map;
-    for (const f of conteoCache.filas || []) {
-      const ya = map[(f.prenda || '').trim().toUpperCase() + '|' + (f.talla || '').trim().toUpperCase()] || map[f.prenda + '|' + f.talla];
-      f.stockApp = ya ? ya.stockApp : 0;
-    }
-    renderConteoTabla();
-  } catch (e) {
-    alert('No hay señal: no se pudo revisar lo que hay en la app. Intente de nuevo.');
-    return;
-  }
   const filas = (conteoCache.filas || []).map(f => {
     const n = parseInt(f.fisico, 10);
     if (isNaN(n)) return null;
@@ -724,7 +695,7 @@ async function aplicarConteoInicial() {
     return;
   }
 
-  if (!await confirmar(`¿Aplicar conteo a ${filas.length} fila(s)?\n\nSe anota un ajuste por fila, con la diferencia para llegar a lo contado.\nNo se puede deshacer todo de un solo.`)) return;
+  if (!await confirmar(`¿Aplicar conteo a ${filas.length} fila(s)?\n\nSe crea 1 AJUSTE_INVENTARIO por fila con la diferencia necesaria para llegar al valor físico.\nNo se puede deshacer en bloque (sí por audit log).`)) return;
 
   const btn = document.getElementById('conteo-btn-aplicar');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Aplicando...'; }
@@ -1209,10 +1180,79 @@ async function guardarEntrega() {
   }
 }
 
+function estadoLabel(e) {
+  if (!e || e === 'pendiente') return '⏳pendiente';
+  if (e === 'reservado') return '🔒reservado';
+  if (e === 'empacado') return '📦empacado';
+  if (e === 'entregado') return '🚚entregado';
+  return e;
+}
+
 function _codPrenda(prenda) {
   const map = { 'CAMISA':'C','BLUSA':'B','CAMISA_CELESTE':'CC','PANTALON':'P','PANTALON_BEIGE':'PB',
     'FALDA':'F','FALDA_BEIGE':'FB','FALDA_C.E':'FCE','SHORT':'S' };
   return map[(prenda||'').toUpperCase()] || (prenda||'').slice(0,3).toUpperCase();
+}
+
+// Calcula disponibilidad efectiva = acaparado para las escuelas + stock libre.
+// stock libre = stock_actual - reservas en otras escuelas (acaparado ajeno).
+// El acaparado para estas escuelas se consume primero al empacar.
+// Filtra por prenda/talla si están dadas; si no, suma todas las combinaciones
+// que aparezcan en alumnos elegibles.
+function _calcularDisponibilidad(escSel, prenda, talla) {
+  const escSet = new Set(escSel);
+  const acaparadoPorEsc = {};
+  let acaparadoMio = 0;
+  let acaparadoAjeno = 0;
+
+  // Recolectar combinaciones (prenda, talla) relevantes
+  const combos = new Set();
+  for (const a of asignarCache.alumnos) {
+    if (a.prenda_top && a.talla_top_key && (!prenda || a.prenda_top === prenda) && (!talla || a.talla_top_key === talla)) {
+      combos.add(a.prenda_top + '|' + a.talla_top_key);
+    }
+    if (a.prenda_bottom && a.talla_bottom_key && (!prenda || a.prenda_bottom === prenda) && (!talla || a.talla_bottom_key === talla)) {
+      combos.add(a.prenda_bottom + '|' + a.talla_bottom_key);
+    }
+  }
+
+  // Contar acaparados por escuela (las mías vs ajenas)
+  for (const a of asignarCache.alumnos) {
+    const top = a.estado_top === 'reservado' && a.prenda_top && a.talla_top_key
+      && combos.has(a.prenda_top + '|' + a.talla_top_key);
+    const bot = a.estado_bottom === 'reservado' && a.prenda_bottom && a.talla_bottom_key
+      && combos.has(a.prenda_bottom + '|' + a.talla_bottom_key);
+    if (top) {
+      if (escSet.has(a.escuela_id)) {
+        acaparadoPorEsc[a.escuela_id] = (acaparadoPorEsc[a.escuela_id] || 0) + 1;
+        acaparadoMio++;
+      } else acaparadoAjeno++;
+    }
+    if (bot) {
+      if (escSet.has(a.escuela_id)) {
+        acaparadoPorEsc[a.escuela_id] = (acaparadoPorEsc[a.escuela_id] || 0) + 1;
+        acaparadoMio++;
+      } else acaparadoAjeno++;
+    }
+  }
+
+  // Stock total en bodega para estas combinaciones, descontar acaparado ajeno = stock libre
+  let stockTotal = 0;
+  for (const c of combos) {
+    const [p, t] = c.split('|');
+    const row = asignarCache.stock.find(s =>
+      ((s.nombre_prenda || s.cod_prenda) === p) && s.talla_key === t);
+    if (row) stockTotal += Number(row.stock_actual) || 0;
+  }
+  const stockLibre = Math.max(0, stockTotal - acaparadoAjeno);
+  const total = acaparadoMio + stockLibre;
+
+  return {
+    acaparado: acaparadoMio,
+    acaparadoPorEsc,
+    stockLibre,
+    total,
+  };
 }
 
 // ─── Modal: SALIDA A ESCUELA ─────────────────────────────────────

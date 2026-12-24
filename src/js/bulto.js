@@ -151,7 +151,7 @@ function renderBulto(b, letraCorte) {
           <div class="partida-child">
             <input type="number" min="0" value="${p.cantidad||''}" placeholder="pz" 
                    oninput="actualizarPartida('${b.uid}',${i},'cantidad',this.value)">
-            <input type="text" value="${p.talla||''}" placeholder="Talla" 
+            <input type="text" value="${p.talla||''}" placeholder="Talla (KEY)" 
                    oninput="actualizarPartida('${b.uid}',${i},'talla',this.value)">
             <button class="btn-mini btn-mini-danger" onclick="quitarPartida('${b.uid}',${i})">✕</button>
           </div>
@@ -187,7 +187,7 @@ function confirmarBulto(uid) {
 async function sustituirBulto(uid) {
   const b = bultosState.find(x => x.uid === uid);
   if (!b) return;
-  const nueva = await pedirTexto(`Sustituir talla de salida.\nOriginal: ${b.talla_original}\nCantidad: ${b.cantidad}\n\nEscriba la nueva talla:`, b.talla_salida);
+  const nueva = await pedirTexto(`Sustituir talla de salida.\nOriginal: ${b.talla_original}\nCantidad: ${b.cantidad}\n\nEscriba la nueva talla (KEY):`, b.talla_salida);
   if (nueva === null) return;
   const trimmed = nueva.trim();
   if (!trimmed) return;
