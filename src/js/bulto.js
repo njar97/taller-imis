@@ -187,7 +187,7 @@ function confirmarBulto(uid) {
 async function sustituirBulto(uid) {
   const b = bultosState.find(x => x.uid === uid);
   if (!b) return;
-  const nueva = await pedirTexto(`Sustituir talla de salida.\nOriginal: ${b.talla_original}\nCantidad: ${b.cantidad}\n\nEscribí la nueva talla (KEY):`, b.talla_salida);
+  const nueva = await pedirTexto(`Sustituir talla de salida.\nOriginal: ${b.talla_original}\nCantidad: ${b.cantidad}\n\nEscriba la nueva talla (KEY):`, b.talla_salida);
   if (nueva === null) return;
   const trimmed = nueva.trim();
   if (!trimmed) return;
@@ -246,11 +246,11 @@ function resetBulto(uid) {
 }
 
 async function guardarBultos() {
-  if (!tendidoSeleccionado) { mostrarAlerta('bulto','error','Elegí un tendido.'); return; }
+  if (!tendidoSeleccionado) { mostrarAlerta('bulto','error','Elija un tendido.'); return; }
   // Validar: no quede nada 'propuesto' sin decidir
   const pendientes = bultosState.filter(b => b.estado === 'propuesto');
   if (pendientes.length) {
-    if (!await confirmar(`Hay ${pendientes.length} bulto(s) sin decidir. ¿Querés confirmarlos tal cual como están propuestos?`)) return;
+    if (!await confirmar(`Hay ${pendientes.length} bulto(s) sin decidir. ¿Quiere confirmarlos tal cual como están propuestos?`)) return;
     pendientes.forEach(b => b.estado = 'confirmado');
   }
   // Validar: divididos deben sumar la cantidad original

@@ -411,14 +411,14 @@ function espqDialogo(id) {
   function onKey(e) { if (e.key === 'Escape' && !ocupado) { e.preventDefault(); e.stopPropagation(); cerrar(); } }
   const guardar = async (imprimir) => {
     ocupado = true; pintar();
-    let n = 0;
+    let n = 0, fallo = false;
     try { n = await espqGuardar(id, st); }
-    catch (e) { showToast('No se anotó: ' + e.message, 'error', 10000); }
+    catch (e) { fallo = true; showToast('No se anotó: ' + e.message + '. No se mandó nada a imprimir.', 'error', 10000); }
     etq.esp = await espqCargar(etq.temporadaId);
     etq.espSal = await supaFetch('talla_especial_salida', 'GET', null, '?anulado=eq.false&select=id,talla_especial_id,cod_prenda,talla_2026,cantidad,origen,talla_key').catch(() => etq.espSal);
     cerrar(); etqRender();
     if (n) showToast('Anotado y descontado', 'success', 4000);
-    if (imprimir) espqImprimir([id]);
+    if (imprimir && !fallo) espqImprimir([id]);   // si no se anotó, no se imprime la etiqueta
   };
   ov.addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -1006,7 +1006,7 @@ function espqCajaAbrir() {
       ocupado = false; pintar();
     }
     if (a === 'borrar' && c) {
-      if (!confirm(`¿Borrar la caja ${c.numero}? Sus alumnos quedan libres para otra caja.`)) return;
+      if (!(await confirmar(`¿Borrar la caja ${c.numero}? Sus alumnos quedan libres para otra caja.`))) return;
       ocupado = true; pintar();
       try { await supaFetch('rpc/especial_caja_borrar', 'POST', { p_id: c.id }); await espqCajasCargar(etq.temporadaId); showToast(`Caja ${c.numero} borrada`, 'success'); }
       catch (e) { showToast('No se borró: ' + e.message, 'error'); }

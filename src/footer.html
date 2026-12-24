@@ -107,20 +107,20 @@
       try {
         const reg = await navigator.serviceWorker.getRegistration();
         if (!reg) {
-          setStatus('⚠ Service Worker aún no registrado — recargá la página una vez (Ctrl+F5) y volvé a intentar.');
+          setStatus('⚠ Service Worker aún no registrado — recargue la página una vez (Ctrl+F5) y vuelva a intentar.');
           return;
         }
         await reg.update();
         if (reg.waiting && navigator.serviceWorker.controller) {
-          setStatus('✨ Nueva versión disponible — usá el banner azul de abajo para aplicarla.');
+          setStatus('✨ Nueva versión disponible — use el banner azul de abajo para aplicarla.');
           showPwaUpdate(reg.waiting);
           return;
         }
         if (reg.installing) {
-          setStatus('⬇ Descargando nueva versión… Esperá unos segundos y volvé a tocar el botón.');
+          setStatus('⬇ Descargando nueva versión… Espere unos segundos y vuelva a tocar el botón.');
           return;
         }
-        setStatus('✓ Ya estás en la última versión.');
+        setStatus('✓ Ya está en la última versión.');
       } catch (err) {
         setStatus('⚠ Error al buscar actualizaciones: ' + (err && err.message || err));
       }

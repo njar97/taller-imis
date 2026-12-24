@@ -416,7 +416,20 @@ async function cargarProduccion() {
     renderProduccion();
     await prodAbrirBultoDeEnlace();
   } catch(e) {
-    document.getElementById('prod-resumen-hoy').textContent = 'Error: ' + e.message;
+    // Sin señal: no dejar la pantalla en blanco. Si ya había lista, se queda la de antes.
+    window._prodHintBulto = null; window._prodHintCodigo = null;
+    const res = document.getElementById('prod-resumen-hoy');
+    if (res) res.textContent = 'No se pudo cargar.';
+    const cont = document.getElementById('prod-cortes-container');
+    if (produccionData && produccionData.length && Object.keys(prodPasosDe).length) {
+      try { renderProduccion(); } catch (_) {}
+      showToast('No se pudo poner al día (revise la señal). Se ve lo último que se cargó.', 'warn', 8000);
+    } else if (cont) {
+      cont.innerHTML = `<div class="card" style="text-align:center;padding:18px">
+        <div style="font-size:17px;font-weight:700">No se pudo cargar Producción</div>
+        <div style="font-size:14px;color:#6B7280;margin:6px 0 12px">Revise la señal. Lo que ya guardó está bien.<br><span style="font-size:12px">${_prodEsc(e.message)}</span></div>
+        <button type="button" class="btn btn-primary" style="min-height:46px" onclick="cargarProduccion()">Volver a intentar</button></div>`;
+    }
   }
 }
 
@@ -926,16 +939,19 @@ function cambiarFiltroProduccion(filtro) {
 
 async function terminarBulto(produccionBultoId, cantidadOriginal) {
   const cantStr = await pedirTexto(
-    `¿Cuántas piezas terminaron?\n\nCantidad original: ${cantidadOriginal}\n\n(Enter para usar el original, o escribí otra cantidad si hubo defectos)`,
+    `¿Cuántas prendas salieron buenas?\n\nEl bulto trae ${cantidadOriginal}. Si hubo defectos, escriba las que sí salieron.`,
     cantidadOriginal
   );
   if (cantStr === null) return;
-  const cantidadFinal = parseInt(cantStr) || cantidadOriginal;
+  const cantidadFinal = String(cantStr).trim() === '' ? Number(cantidadOriginal) : parseInt(cantStr, 10);
+  if (!(cantidadFinal > 0)) { showToast('Escriba cuántas prendas salieron. No se anotó nada.', 'warn', 6000); return; }
 
   // La nota que ya tenga el bulto (rebaja, casi listo…) se conserva: esto solo agrega.
   let nota = null;
   if (cantidadFinal !== cantidadOriginal) {
-    nota = await pedirTexto(`Hubo diferencia (${cantidadFinal} vs ${cantidadOriginal}). ¿Qué pasó? (opcional)`) || null;
+    const quePaso = await pedirTexto(`Salieron ${cantidadFinal} y el bulto trae ${cantidadOriginal}.\n\n¿Qué pasó? Puede dejarlo vacío.`);
+    if (quePaso === null) return;                      // «Cancelar» cancela todo: no entra nada a bodega
+    nota = String(quePaso).trim() || null;
   }
 
   const b = produccionData.find(x => x.produccion_bulto_id === produccionBultoId);
@@ -1085,11 +1101,6 @@ function cerrarAutoAcaparar() {
   if (m) m.style.display = 'none';
 }
 
-function escapeHtmlProd(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;');
-}
 
 async function confirmarAutoAcaparar(escId, nombrePrenda, tallaKey) {
   const input = document.getElementById('auto-aca-cant-' + escId);
@@ -1126,20 +1137,20 @@ async function confirmarAutoAcaparar(escId, nombrePrenda, tallaKey) {
 }
 
 async function revertirBulto(produccionBultoId) {
-  if (!await confirmar('¿Revertir a pendiente?\n\nEl bulto vuelve a costura y sus piezas salen de bodega.')) return;
+  if (!await confirmar('¿Sacar este bulto de bodega?\n\nVuelve a producción y sus prendas salen de bodega.')) return;
   try {
     // Un solo paso en la base: el bulto vuelve a costura Y sus piezas salen de
     // bodega, o no pasa ninguna de las dos cosas.
     await supaFetch('rpc/revertir_bulto', 'POST', { p_id: produccionBultoId });
     await cargarProduccion();
   } catch(e) {
-    alert('No se pudo revertir: no se cambió nada.\n\n(' + e.message + ')');
+    alert('No se pudo sacar de bodega: no se cambió nada.\n\n(' + e.message + ')');
   }
 }
 
 // Atajo: marcar terminado con confirmación (cuando Fase 2 está activa)
 async function terminarBultoAtajo(produccionBultoId, cantidadOriginal) {
-  if (!await confirmar('¿Marcar este bulto como terminado sin registrar etapas?\n\nSe perderá el detalle de operaciones. Usalo solo cuando no puedas capturar el detalle.')) return;
+  if (!await confirmar('¿Marcar este bulto como terminado sin registrar etapas?\n\nNo queda anotado quién hizo cada operación. Úselo solo cuando no se pueda anotar el detalle.')) return;
   await terminarBulto(produccionBultoId, cantidadOriginal);
 }
 
@@ -1161,11 +1172,8 @@ async function toggleEtapasBulto(produccionBultoId) {
 //   _etapasHechas[bulto][operacion]   = [{operaria_id, nombre, cantidad, fecha}]
 const _etapasHaciendo = {};
 const _etapasHechas = {};
-// Trae las operaciones del bulto con sus personas y las pinta (sin cerrar la lista).
-async function prodRefrescarEtapas(bultoId) {
-  const cont = document.getElementById(`etapas-${bultoId}`);
-  if (!cont) return;
-  try {
+// Trae las operaciones del bulto con sus personas (quién la hace, quién la terminó).
+async function prodCargarEtapas(bultoId) {
     const [etapas, asig, regs] = await Promise.all([
       supaFetch('vw_bulto_etapas','GET',null, `?produccion_bulto_id=eq.${bultoId}&order=orden&limit=60`),
       supaFetch('vw_bulto_asignaciones','GET',null, `?produccion_bulto_id=eq.${bultoId}&limit=200`).catch(() => []),
@@ -1181,9 +1189,20 @@ async function prodRefrescarEtapas(bultoId) {
       (h[r.operacion_id] = h[r.operacion_id] || []).push({ operaria_id: r.operaria_id, nombre: (o && o.nombre) || r.operaria || '?', cantidad: r.cantidad_realizada, fecha: r.fecha, segundos: Number(r.segundos) || 0 });
     });
     _etapasHechas[bultoId] = h;
+    _prodUltEtapas[bultoId] = etapas || [];
+    return etapas || [];
+}
+// Las trae y las pinta (sin cerrar la lista). También pone al día la ficha del bulto si está abierta.
+async function prodRefrescarEtapas(bultoId) {
+  const cont = document.getElementById(`etapas-${bultoId}`);
+  const enFicha = typeof kaFichaAbierta === 'function' && kaFichaAbierta(bultoId);
+  if (!cont && !enFicha) return;
+  try {
+    const etapas = await prodCargarEtapas(bultoId);
     renderEtapasBulto(bultoId, etapas);
   } catch(e) {
-    cont.innerHTML = `<div class="text-muted" style="color:#B00">Error: ${e.message}</div>`;
+    if (cont) cont.innerHTML = `<div class="text-muted" style="color:#B00">No se pudo cargar: ${escapeHtmlProd(e.message)}</div>`;
+    if (enFicha) showToast('No se pudo poner al día: ' + e.message, 'error', 7000);
   }
 }
 function _prodNombres(lista) {
@@ -1192,6 +1211,8 @@ function _prodNombres(lista) {
 }
 
 function renderEtapasBulto(bultoId, etapas) {
+  // La ficha del bulto (si está abierta para este) se pinta con lo mismo.
+  if (typeof kaFichaAbierta === 'function' && kaFichaAbierta(bultoId)) kaBultoPintarCon(etapas);
   const cont = document.getElementById(`etapas-${bultoId}`);
   if (!cont) return;
   if (!etapas || etapas.length === 0) {
@@ -1586,7 +1607,7 @@ async function prodOperacionDetalle(bultoId, opId, pasoId, operariaId = null, se
       const todas = (prodDetalleDe[pasoId] || []).every(x => x.id === opId || (h[x.id] || []).length || _antesOps.some(o => o.id === x.id));
       if (todas) {
         const r = await prodGuardarTerminado(bultoId, pasoId, [{ operaria_id: null, cantidad: _prodPiezasBulto(bultoId) }], true, true);
-        if (r === 'ok') _prodAvisoDeshacer(bultoId, pasoId);
+        if (r === 'ok') _prodAvisoDeshacer(bultoId, pasoId, [opId, ..._antesOps.map(o => o.id), ..._antesPasos.map(e => e.operacion_id)]);
         return;
       }
     }
@@ -1655,11 +1676,12 @@ async function prodPasoSiguiente(bultoId, operacionId) {
     ? await prodTerminarEtapa(bultoId, operacionId)
     : await prodGuardarTerminado(bultoId, operacionId, [{ operaria_id: null, cantidad: _prodPiezasBulto(bultoId) }]);
   if (r === 'ok') _prodAvisoDeshacer(bultoId, operacionId);
+  else if (r !== 'ultimo' && btn && btn.isConnected) { btn.disabled = false; btn.style.opacity = '1'; }
 }
 // Aviso de unos segundos con «Deshacer» después de avanzar un paso de un toque
 // (un dedo rápido se equivoca). Deshacer borra lo anotado de ese paso.
 let _prodAvisoT = null;
-function _prodAvisoDeshacer(bultoId, operacionId) {
+function _prodAvisoDeshacer(bultoId, operacionId, tambien = []) {
   const viejo = document.getElementById('prod-aviso-deshacer');
   if (viejo) viejo.remove();
   clearTimeout(_prodAvisoT);
@@ -1671,18 +1693,19 @@ function _prodAvisoDeshacer(bultoId, operacionId) {
   d.id = 'prod-aviso-deshacer';
   d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:99998;background:#1F2937;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.3)';
   d.innerHTML = `<div style="flex:1;font-size:15px">Anotado${codigo ? ' · ' + _prodEsc(codigo) : ''}: terminó <strong>${_prodEsc(paso || 'el paso')}</strong></div>
-    <button type="button" style="padding:10px 14px;border:0;border-radius:10px;background:#FBBF24;color:#111;font-size:15px;font-weight:700;cursor:pointer" onclick="prodDeshacerPaso('${bultoId}','${operacionId}')">Deshacer</button>`;
+    <button type="button" style="padding:10px 14px;border:0;border-radius:10px;background:#FBBF24;color:#111;font-size:15px;font-weight:700;cursor:pointer" onclick="prodDeshacerPaso('${bultoId}','${operacionId}','${(tambien || []).join(',')}')">Deshacer</button>`;
   document.body.appendChild(d);
   _prodAvisoT = setTimeout(() => { d.remove(); }, 8000);
 }
-async function prodDeshacerPaso(bultoId, operacionId) {
+async function prodDeshacerPaso(bultoId, operacionId, tambien = '') {
   const d = document.getElementById('prod-aviso-deshacer');
   if (d) d.remove();
   clearTimeout(_prodAvisoT);
   try {
-    await supaFetch('produccion_registro_operacion','DELETE',null,`?produccion_bulto_id=eq.${bultoId}&operacion_id=eq.${operacionId}&tipo=eq.normal`);
+    const ids = [...new Set([operacionId, ...String(tambien || '').split(',').filter(x => /^[0-9a-f-]{36}$/i.test(x))])];
+    await supaFetch('produccion_registro_operacion','DELETE',null,`?produccion_bulto_id=eq.${bultoId}&operacion_id=in.(${ids.join(',')})&tipo=eq.normal`);
     await prodRecargarEnSuLugar(bultoId, prodSoloBulto === bultoId);
-    showToast('Deshecho: el bulto volvió al paso anterior.', 'success', 3000);
+    showToast('Deshecho: se quitó lo que se acababa de anotar.', 'success', 3000);
   } catch (e) { alert('Error: ' + e.message); }
 }
 
@@ -1699,6 +1722,7 @@ async function prodPasoListo(bultoId) {
     const m = {};
     (asig || []).forEach(a => { (m[a.operacion_id] = m[a.operacion_id] || []).push(a); });
     _etapasHaciendo[bultoId] = m;
+    _prodUltEtapas[bultoId] = etapas || [];   // lo recién leído: si no, se repetían pasos ya hechos
     const sigue = (etapas || []).find(e => !e.registro_id);
     if (!sigue) { await prodRecargarEnSuLugar(bultoId, false); return; }
     const ids = [...new Set((m[sigue.operacion_id] || []).map(a => a.operaria_id))];
@@ -1707,6 +1731,7 @@ async function prodPasoListo(bultoId) {
     const partes = ids.length ? ids.map(id => ({ operaria_id: id, cantidad: rep[id] })) : [{ operaria_id: null, cantidad: total }];
     const r = await prodGuardarTerminado(bultoId, sigue.operacion_id, partes, false);
     if (r === 'ok') _prodAvisoDeshacer(bultoId, sigue.operacion_id);
+    else if (r !== 'ultimo' && btn && btn.isConnected) { btn.disabled = false; btn.style.opacity = '1'; }
   } catch (e) {
     alert('Error: ' + e.message);
     if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
@@ -1960,6 +1985,7 @@ async function prodRecargarEnSuLugar(bultoId, abrir = true) {
   if (abrir && (!et || et.style.display !== 'block')) await toggleEtapasBulto(bultoId);
   const ahora = fila();
   if (ahora && topAntes !== null) window.scrollBy(0, ahora.getBoundingClientRect().top - topAntes);
+  if (typeof kaFichaAbierta === 'function' && kaFichaAbierta(bultoId)) await kaAbrirBulto(bultoId);
 }
 const _etapaGuardando = new Set();   // operaciones que se están guardando (evita el doble toque)
 async function guardarEtapaRapida(bultoId, operacionId, operariaId) {
@@ -2010,17 +2036,19 @@ async function desmarcarEtapa(registroId, bultoId) {
 // ══ DIVIDIR ══════════════════════════════════════════════════════════
 async function abrirDividir(produccionBultoId, cantidadActual, codigoBulto) {
   const cantStr = await pedirTexto(
-    `Dividir bulto ${codigoBulto} (${cantidadActual} piezas)\n\n¿Cuántas piezas separar en un bulto derivado?\n(El resto queda en el bulto original con la misma KEY)`,
+    `Dividir el bulto ${String(codigoBulto || '').split('-')[0]} (trae ${cantidadActual})\n\n¿Cuántas prendas se apartan en otro bulto?\nLas demás se quedan en este, con su misma etiqueta.`,
     Math.floor(cantidadActual / 2)
   );
   if (cantStr === null) return;
   const piezasAPartir = parseInt(cantStr);
   if (!piezasAPartir || piezasAPartir <= 0 || piezasAPartir >= cantidadActual) {
-    alert(`Cantidad inválida. Debe ser entre 1 y ${cantidadActual - 1}.`);
+    alert(`Se pueden apartar de 1 a ${cantidadActual - 1}.`);
     return;
   }
 
-  const motivo = await pedirTexto('Motivo de la división (opcional, ej: "defectos", "agilizar entrega"):') || null;
+  const porQue = await pedirTexto('¿Por qué se divide? Puede dejarlo vacío.');
+  if (porQue === null) return;                     // «Cancelar» cancela: el bulto no se divide
+  const motivo = String(porQue).trim() || null;
 
   try {
     // Todo o nada en la base (función dividir_bulto): cambia la cantidad del
@@ -2046,7 +2074,7 @@ async function abrirUnir(produccionBultoId, tallaKeySalida, codigoBulto) {
   // está en bodega (unirlo lo contaría dos veces).
   const principal = produccionData.find(b => b.produccion_bulto_id === produccionBultoId);
   if (principal && (Number(principal.etapas_hechas) || 0) > 0) {
-    alert('Este bulto ya tiene operaciones marcadas: no se le pueden unir otros.\n\nSi hace falta juntarlos, primero deshacé esas operaciones (↶).');
+    alert('Este bulto ya tiene operaciones marcadas: no se le pueden unir otros.\n\nSi hace falta juntarlos, primero deshaga esas operaciones (↶).');
     return;
   }
   const mismos = produccionData.filter(b =>
@@ -2070,7 +2098,7 @@ async function abrirUnir(produccionBultoId, tallaKeySalida, codigoBulto) {
   const body = document.getElementById('mm-body');
   body.innerHTML = `
     <div class="text-muted" style="margin-bottom:10px;font-size:12px">
-      Elegí uno o más bultos con KEY <strong>${tallaKeySalida}</strong> para fusionar en <strong>${codigoBulto}</strong>.
+      Elija uno o más bultos con KEY <strong>${tallaKeySalida}</strong> para fusionar en <strong>${codigoBulto}</strong>.
       Los fusionados pasan a formar parte del principal.
     </div>
     <div style="max-height:300px;overflow-y:auto">
@@ -2097,7 +2125,7 @@ async function ejecutarUnion() {
     .map(el => ({ id: el.dataset.unirId, cant: parseInt(el.dataset.unirCant) || 0 }));
 
   if (seleccionados.length === 0) {
-    alert('Elegí al menos un bulto para unir.');
+    alert('Elija al menos un bulto para unir.');
     return;
   }
 
@@ -2286,7 +2314,7 @@ function refrescarBultosLote() {
 
   const cont = document.getElementById('lote-bultos-lista');
   if (!selOp) {
-    cont.innerHTML = '<div class="text-muted" style="font-size:12px">Elegí operación primero...</div>';
+    cont.innerHTML = '<div class="text-muted" style="font-size:12px">Elija operación primero...</div>';
     document.getElementById('lote-cuenta').textContent = '';
     return;
   }
@@ -2334,10 +2362,10 @@ async function guardarLote() {
   const operacionId = document.getElementById('lote-operacion').value;
   const marcados = Array.from(document.querySelectorAll('.lote-check:checked'));
 
-  if (!operariaId) { alert('Elegí operaria'); return; }
-  if (!fecha) { alert('Elegí fecha'); return; }
-  if (!operacionId) { alert('Elegí operación'); return; }
-  if (marcados.length === 0) { alert('Marcá al menos un bulto'); return; }
+  if (!operariaId) { alert('Elija operaria'); return; }
+  if (!fecha) { alert('Elija fecha'); return; }
+  if (!operacionId) { alert('Elija operación'); return; }
+  if (marcados.length === 0) { alert('Marque al menos un bulto'); return; }
 
   if (!await confirmar(`Guardar ${marcados.length} registro(s) como hechos hoy?\n\nSe registrará la misma operación para todos los bultos seleccionados.`)) return;
 
@@ -2365,7 +2393,7 @@ function onBultoCapChange() {
   const prenda = sel.selectedOptions[0]?.dataset?.prenda;
   const selOp = document.getElementById('cap-operacion');
   if (!prenda || !operacionesCache[prenda]) {
-    selOp.innerHTML = '<option value="">— Elegí un bulto primero —</option>';
+    selOp.innerHTML = '<option value="">— Elija un bulto primero —</option>';
     return;
   }
   // Pre-llenar piezas con la cantidad del bulto
@@ -2379,7 +2407,9 @@ function onBultoCapChange() {
     operacionesCache[prenda].map(o => `<option value="${o.id}">${o.orden}. ${o.nombre}</option>`).join('');
 }
 
+let _capGuardando = false;
 async function guardarCaptura() {
+  if (_capGuardando) return;                     // dos toques seguidos guardaban el registro dos veces
   const operariaId = document.getElementById('cap-operaria').value;
   const fecha = document.getElementById('cap-fecha').value;
   const bultoId = document.getElementById('cap-bulto').value;
@@ -2388,12 +2418,13 @@ async function guardarCaptura() {
   const tipo = document.getElementById('cap-tipo').value || 'normal';
   const observaciones = document.getElementById('cap-observaciones').value.trim() || null;
 
-  if (!operariaId) { alert('Elegí una operaria'); return; }
-  if (!fecha) { alert('Elegí una fecha'); return; }
-  if (!bultoId) { alert('Elegí un bulto'); return; }
-  if (!operacionId) { alert('Elegí una operación'); return; }
-  if (piezas <= 0) { alert('Cantidad inválida'); return; }
+  if (!operariaId) { alert('Elija una operaria'); return; }
+  if (!fecha) { alert('Elija una fecha'); return; }
+  if (!bultoId) { alert('Elija un bulto'); return; }
+  if (!operacionId) { alert('Elija una operación'); return; }
+  if (piezas <= 0) { alert('Falta la cantidad'); return; }
 
+  _capGuardando = true;
   try {
     await supaFetch('produccion_registro_operacion','POST',{
       produccion_bulto_id: bultoId,
@@ -2405,7 +2436,7 @@ async function guardarCaptura() {
       observaciones,
     });
     document.getElementById('cap-bulto').value = '';
-    document.getElementById('cap-operacion').innerHTML = '<option value="">— Elegí un bulto primero —</option>';
+    document.getElementById('cap-operacion').innerHTML = '<option value="">— Elija un bulto primero —</option>';
     document.getElementById('cap-piezas').value = '';
     document.getElementById('cap-observaciones').value = '';
     document.getElementById('cap-tipo').value = 'normal';
@@ -2414,6 +2445,8 @@ async function guardarCaptura() {
     mostrarAlerta('produccion','success','✅ Registro guardado.');
   } catch(e) {
     alert('Error: ' + e.message);
+  } finally {
+    _capGuardando = false;
   }
 }
 
@@ -2446,7 +2479,7 @@ function renderResumenHoy() {
     piezasTotal += r.cantidad_realizada || 0;
   });
   if (registros.length === 0) {
-    cont.innerHTML = `Sin registros del ${fecha}. Empezá capturando abajo.`;
+    cont.innerHTML = `Sin registros del ${fecha}. Empiece capturando abajo.`;
     return;
   }
   const resumen = Object.entries(porOperaria)

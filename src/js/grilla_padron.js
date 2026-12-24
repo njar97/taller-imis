@@ -170,7 +170,7 @@ function renderGrillaPadron(cont, header, lista) {
       <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="gpToggleResumen()">
         ${gpState.resumenAbierto ? '▤ Ocultar resumen' : '▤ Resumen de tallas'}</button>
       <span style="font-size:11px;color:#aaa;flex-basis:100%">
-        ✏️ Celda = editar (Enter ↓ · Tab →) · <strong>tap en el nombre = ficha completa</strong> (observaciones, empaque) · pegá columnas de Excel</span>
+        ✏️ Celda = editar (Enter ↓ · Tab →) · <strong>tap en el nombre = ficha completa</strong> (observaciones, empaque) · pegue columnas de Excel</span>
     </div>
     <div style="display:flex;gap:10px;align-items:flex-start">
       <div style="flex:1;min-width:0">
@@ -213,7 +213,7 @@ function gpRowCeldas(a) {
 }
 
 function gpStatusTxt() {
-  if (gpState.errores > 0) return `⚠️ ${gpState.errores} error(es) al guardar — celda roja, reintentá`;
+  if (gpState.errores > 0) return `⚠️ ${gpState.errores} error(es) al guardar — celda roja, intente de nuevo`;
   if (gpState.pendientes > 0) return `💾 Guardando ${gpState.pendientes}…`;
   return '✓ Todo guardado';
 }
@@ -359,7 +359,7 @@ function gpPickerAbrir(td, col, a, input) {
           || '<span style="color:#aaa;font-size:12px;padding:4px">Ninguna empieza con eso…</span>'}
       </div>
       <div style="font-size:10px;color:#888;border-top:1px dashed var(--borde);margin-top:6px;padding-top:5px">
-        ¿No está? Escribila igual y Enter — se guarda 🟡 y <strong>se agrega al catálogo</strong> para la próxima.
+        ¿No está? Escríbala igual y Enter — se guarda 🟡 y <strong>se agrega al catálogo</strong> para la próxima.
       </div>`;
   };
   // mousedown (no click): evita robarle el foco al input
@@ -513,13 +513,13 @@ function gpPayload(a, col, valor) {
   if (col === 'talla_top') {
     if (!valor) { p.talla_top_key = null; return { payload: p }; }
     const prenda = a.prenda_top || gpSugerirPrendas(a, p, 'top');
-    if (!prenda) return { error: 'Definí sexo y grado primero (para saber la prenda)' };
+    if (!prenda) return { error: 'Defina sexo y grado primero (para saber la prenda)' };
     p.talla_top_key = (AE_PRENDA_PREFIX[prenda] || '') + valor;
     return { payload: p, warn: !gpTallaEnCatalogo(prenda, valor) };
   }
   if (col === 'talla_bot' || col === 'largo_bot') {
     const prenda = a.prenda_bottom || gpSugerirPrendas(a, p, 'bottom');
-    if (!prenda) return { error: 'Definí sexo y grado primero (para saber la prenda)' };
+    if (!prenda) return { error: 'Defina sexo y grado primero (para saber la prenda)' };
     const actual = gpBotDescompuesta(a);
     const talla = col === 'talla_bot' ? valor : actual.talla;
     const largo = col === 'largo_bot' ? valor : (actual.largo || gpState.largoDraft[a.id] || '');
@@ -593,7 +593,7 @@ async function gpGuardar(id, col, valor, td) {
     console.error('[grilla] guardar', col, e);
     gpState.errores++;
     td.style.background = '#FDDCDC';
-    td.title = 'Error al guardar: ' + e.message + ' — editá la celda de nuevo para reintentar';
+    td.title = 'Error al guardar: ' + e.message + ' — edite la celda de nuevo para reintentar';
   } finally {
     gpState.pendientes--;
     gpRefreshStatus();

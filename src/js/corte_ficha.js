@@ -25,12 +25,12 @@ async function renderFichaCorte(trazoId) {
   if (trazo.foto_url) {
     html += `<div class="detalle-seccion"><div class="detalle-seccion-titulo"><svg class="ico" aria-hidden="true"><use href="#i-tijera"/></svg> Trazo</div>
       <a href="${escH(trazo.foto_url)}" target="_blank" rel="noopener"><img src="${escH(trazo.foto_url)}" style="width:100%;border-radius:8px;border:1px solid #ddd" alt="Trazo del corte ${escH(trazo.letra_corte)}"></a>
-      <div class="text-muted" style="font-size:11px;margin-top:4px">Tocá la imagen para verla grande.</div></div>`;
+      <div class="text-muted" style="font-size:11px;margin-top:4px">Toque la imagen para verla grande.</div></div>`;
   }
   const ultAc = Array.isArray(acomodo) && acomodo[0];
   const txtAc = acomodo === null ? ''
     : ultAc ? `Último acomodo guardado: v${ultAc.version} · ${new Date(ultAc.creado_en).toLocaleString('es-SV', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${ultAc.largo_cm ? ' · ' + (ultAc.largo_cm / 100).toFixed(2) + ' m' : ''}`
-    : 'Todavía no tiene acomodo guardado: empezás con la tela vacía.';
+    : 'Todavía no tiene acomodo guardado: empieza con la tela vacía.';
   html += `<div class="detalle-seccion">
       <button class="btn btn-primary btn-block" style="font-size:15px;padding:14px 16px" onclick="abrirEditorTrazo('${escH(trazoId)}')"><svg class="ico" aria-hidden="true"><use href="#i-lapiz"/></svg> Abrir en el editor de trazo</button>
       <div class="text-muted" id="ficha-ed-ver" style="font-size:11px;margin-top:4px;text-align:center">${escH(txtAc)}</div></div>`;
@@ -137,7 +137,7 @@ async function renderSeguimientoCorte(box, ref) {
 
 async function agregarSeguimientoCorte(trazoId, tendidoId) {
   const texto = (document.getElementById('seg-texto').value || '').trim();
-  if (!texto) { if (typeof showToast === 'function') showToast('Escribí qué pasó.', 'warn'); return; }
+  if (!texto) { if (typeof showToast === 'function') showToast('Escriba qué pasó.', 'warn'); return; }
   const btn = document.getElementById('seg-btn');
   btn.disabled = true; btn.textContent = 'Guardando...';
   try {

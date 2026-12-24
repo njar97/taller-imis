@@ -33,7 +33,7 @@
   };
   const ORDEN_PIEZA = Object.keys(COLOR);
   const PRENDA = { P: 'Pantalón', F: 'Falda', S: 'Short' };
-  const AYUDA = 'Tocá una pieza para elegirla y arrastrala. Arrastrá el fondo para recorrer la tela; con dos dedos acercás o alejás.';
+  const AYUDA = 'Toque una pieza para elegirla y arrástrela. Arrastre el fondo para recorrer la tela; con dos dedos se acerca o se aleja.';
 
   const ED = {
     abierto: false, cargando: false, guardando: false,
@@ -222,7 +222,7 @@
         </div>
       </div>
       <div class="ed-panel" id="ed-panel" hidden>
-        <div class="ed-panel-tit"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-sumar"/></svg> Agregar piezas <span class="ed-largo">(salen después del final; después las arrastrás)</span></div>
+        <div class="ed-panel-tit"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-sumar"/></svg> Agregar piezas <span class="ed-largo">(salen después del final; después las arrastra)</span></div>
         <div class="ed-fila">
           <label>Prenda <select id="ed-ap-prenda"></select></label>
           <label>Talla <select id="ed-ap-talla"></select></label>
@@ -375,8 +375,8 @@
     const inf = $('ed-info');
     const p = ED.sel !== null ? ED.piezas[ED.sel] : null;
     if (!p) {
-      inf.textContent = ED.soloVista ? 'Versión vieja: solo vista. Tocá una pieza para ver dónde va.'
-        : (ED.piezas.length ? AYUDA : 'La tela está vacía: tocá «➕ Agregar piezas» para poner los moldes.');
+      inf.textContent = ED.soloVista ? 'Versión vieja: solo vista. Toque una pieza para ver dónde va.'
+        : (ED.piezas.length ? AYUDA : 'La tela está vacía: toque «➕ Agregar piezas» para poner los moldes.');
       return;
     }
     const r = res[ED.sel];
@@ -397,7 +397,7 @@
     $('ed-foto').hidden = !ED.foto;
     $('ed-vieja').hidden = !ED.soloVista;
     if (ED.soloVista) {
-      $('ed-vieja-txt').textContent = `Estás viendo la versión ${ED.version} (vieja): solo vista. Si la guardás, queda como versión ${ED.ultima + 1}.`;
+      $('ed-vieja-txt').textContent = `Está viendo la versión ${ED.version} (vieja): solo vista. Si la guarda, queda como versión ${ED.ultima + 1}.`;
     }
     if (ED.soloVista && !$('ed-panel').hidden) cerrarPanel();
     titulo();
@@ -483,7 +483,7 @@
     if (!puede()) return;
     const i = ED.sel;
     estado(); sumar(i, -1);
-    if (choca(i, 0, 0)) { avisar('La pieza está montada o fuera de la tela: movela a un lugar libre y después arrimala.'); return; }
+    if (choca(i, 0, 0)) { avisar('La pieza está montada o fuera de la tela: muévala a un lugar libre y después arrímela.'); return; }
     const tope = dx ? GW : GH;
     let n = 0;
     for (const paso of [8, 1]) while (n + paso <= tope && !choca(i, dx * (n + paso), dy * (n + paso))) n += paso;
@@ -501,7 +501,7 @@
     const p = ED.piezas.splice(ED.sel, 1)[0];
     ED.sel = null;
     armar(); dibujar();
-    avisar(`Se quitó ${p.pieza}${p.talla}. Si fue sin querer, tocá «↶ Deshacer».`);
+    avisar(`Se quitó ${p.pieza}${p.talla}. Si fue sin querer, toque «↶ Deshacer».`);
   }
   function deshacerUno() {
     if (ED.soloVista || !ED.deshacer.length) return;
@@ -690,7 +690,7 @@
     armar(); dibujar();
     const x0 = caja(ptsMundo(nuevas[0]))[0];
     mesa.scrollLeft = Math.max(0, (x0 + 4) * ED.zoom - 40);
-    const txt = `Se agregaron ${nuevas.length} pieza${nuevas.length === 1 ? '' : 's'} después del final. Arrastralas a su lugar.`;
+    const txt = `Se agregaron ${nuevas.length} pieza${nuevas.length === 1 ? '' : 's'} después del final. Arrástrelas a su lugar.`;
     $('ed-ap-msg').textContent = txt;
     avisar(txt);
   }
@@ -730,7 +730,7 @@
       clearTimeout(descartarT);
       descartarT = setTimeout(() => { descartarId = null; }, 8000);
       s.value = ED.filaId || '';
-      avisar('Tenés cambios sin guardar. Guardalos primero, o elegí esa versión otra vez para dejarlos.');
+      avisar('Tiene cambios sin guardar. Guárdelos primero, o elija esa versión otra vez para dejarlos.');
       return;
     }
     descartarId = null;
@@ -753,7 +753,7 @@
     ED.soloVista = false;
     marcarSucio();
     dibujar();
-    avisar(`Ya podés moverla. Al guardar queda como versión ${ED.ultima + 1}.`);
+    avisar(`Ya puede moverla. Al guardar queda como versión ${ED.ultima + 1}.`);
   }
 
   async function guardar() {
@@ -817,7 +817,7 @@
     if (!ov || !ED.abierto) return;
     if (ED.sucio && !cerrarArmado) {
       $('ed-cerrar').textContent = '✕ Salir sin guardar';
-      avisar('Tenés cambios sin guardar. Tocá «💾 Guardar versión», o tocá «✕ Salir sin guardar» para salir igual.');
+      avisar('Tiene cambios sin guardar. Toque «💾 Guardar versión», o toque «✕ Salir sin guardar» para salir igual.');
       cerrarArmado = setTimeout(desarmarCerrar, 6000);
       return;
     }

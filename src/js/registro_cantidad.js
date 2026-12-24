@@ -241,7 +241,7 @@ function renderRegistroCantidad() {
   const cont = document.getElementById('registro-cant-contenido');
   if (!cont) return;
   const aviso = regCant.fallidos.length
-    ? `<div class="alert alert-warn" style="font-size:12px">⚠ No se pudo cargar: ${regCant.fallidos.map(k => _RC_FALLIDOS[k] || k).join(', ')}. Probá 🔄.</div>`
+    ? `<div class="alert alert-warn" style="font-size:12px">⚠ No se pudo cargar: ${regCant.fallidos.map(k => _RC_FALLIDOS[k] || k).join(', ')}. Pruebe 🔄.</div>`
     : '';
   if (regCant.escuelaSel) {
     cont.innerHTML = aviso + regCantFichaHtml(regCant.escuelaSel);
@@ -821,14 +821,14 @@ async function tespPatch(id, data) {
     body: JSON.stringify(data),
   });
   if (!res.ok) {
-    if (res.status === 401) throw new Error('la sesión expiró; iniciá sesión de nuevo');
+    if (res.status === 401) throw new Error('la sesión expiró; inicie sesión de nuevo');
     const t = await res.text();
     let msg = t;
     try { const j = JSON.parse(t); msg = j.message || j.error || t; } catch (_) {}
     throw new Error(String(msg).slice(0, 200));
   }
   const filas = await res.json();
-  if (!Array.isArray(filas) || !filas.length) throw new Error('no se encontró el alumno o no tenés permiso para editarlo');
+  if (!Array.isArray(filas) || !filas.length) throw new Error('no se encontró el alumno o no tiene permiso para editarlo');
   return filas[0];
 }
 
