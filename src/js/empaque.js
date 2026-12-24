@@ -545,9 +545,9 @@ function emqResvRender() {
           📦 En bodega: <strong style="color:${f.stockLibre > 0 ? 'var(--azul)' : '#c44'}">${f.stockLibre}</strong>${f.enProd > 0 ? ` · 🏭 vienen: <strong style="color:#6a5">${f.enProd}</strong>` : ''}${f.falta === 0 ? ' · <span style="color:var(--verde)">cubierta ✓</span>' : ''}
         </div>
         <div style="display:flex;align-items:center;gap:2px">
-          <button class="btn btn-ghost btn-sm" style="min-width:36px;padding:6px" onclick="emqResvSet('${f.k.replace(/'/g, "\\'")}',-1)" ${n === 0 ? 'disabled' : ''}>−</button>
+          <button class="btn btn-ghost btn-sm" style="min-width:40px;min-height:40px;padding:6px" onclick="emqResvSet('${f.k.replace(/'/g, "\\'")}',-1)" ${n === 0 ? 'disabled' : ''}>−</button>
           <span style="min-width:28px;text-align:center;font-weight:700;font-size:15px">${n}</span>
-          <button class="btn btn-ghost btn-sm" style="min-width:36px;padding:6px" onclick="emqResvSet('${f.k.replace(/'/g, "\\'")}',1)" ${n >= f.stockLibre ? 'disabled' : ''}>+</button>
+          <button class="btn btn-ghost btn-sm" style="min-width:40px;min-height:40px;padding:6px" onclick="emqResvSet('${f.k.replace(/'/g, "\\'")}',1)" ${n >= f.stockLibre ? 'disabled' : ''}>+</button>
         </div>
       </div>`;
   }).join('');
@@ -1351,11 +1351,11 @@ function emqStepHtml(grupo, k) {
   const max = (emqState.selMax[grupo] && emqState.selMax[grupo].get(k)) || 0;
   const off = max <= 0 ? 'disabled' : '';
   return `<span style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap">
-    <button type="button" class="btn btn-ghost btn-sm" style="min-width:30px;padding:4px 6px" onclick="emqStep('${grupo}','${k}',-1)" ${off}>−</button>
+    <button type="button" class="btn btn-ghost btn-sm" style="min-width:40px;min-height:40px;padding:4px 6px" onclick="emqStep('${grupo}','${k}',-1)" ${off}>−</button>
     <input data-emq-step="${grupo}|${k}" type="number" inputmode="numeric" min="0" max="${max}" value="${n}" ${off}
       onchange="emqStepSet('${grupo}','${k}',this.value)" title="Máximo ${max}"
       style="width:54px;text-align:center;padding:4px 2px;font-weight:700">
-    <button type="button" class="btn btn-ghost btn-sm" style="min-width:30px;padding:4px 6px" onclick="emqStep('${grupo}','${k}',1)" ${off}>+</button>
+    <button type="button" class="btn btn-ghost btn-sm" style="min-width:40px;min-height:40px;padding:4px 6px" onclick="emqStep('${grupo}','${k}',1)" ${off}>+</button>
   </span>`;
 }
 function emqStep(grupo, k, d) { emqStepSet(grupo, k, emqSelGet(grupo, k) + d); }

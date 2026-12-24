@@ -37,12 +37,12 @@
           </select>
         </div>
         <div class="field">
-          <label>Talla (key) *</label>
+          <label>Talla *</label>
           <select id="ent-talla" onchange="entTallaCambio(this)">
             <option value="">— Elija prenda primero —</option>
           </select>
           <div id="ent-talla-otra-wrap" style="display:none;margin-top:6px">
-            <input type="text" id="ent-talla-otra" placeholder="Escriba la KEY exacta (ej: P1075)">
+            <input type="text" id="ent-talla-otra" placeholder="Escriba la talla exacta (ej: P1075)">
             <div style="font-size:11px;color:#c60;margin-top:2px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-alerta"/></svg> Talla fuera del catálogo: revise dos veces — crea un código nuevo en bodega.</div>
           </div>
           <!-- Visor: cruce con corte/producción para no registrar a ciegas -->
@@ -50,7 +50,7 @@
         </div>
         <div class="field">
           <label>Cantidad *</label>
-          <input type="number" id="ent-cantidad" min="1">
+          <input type="number" id="ent-cantidad" inputmode="numeric" placeholder="En ajuste: con − para restar">
         </div>
         <div class="field">
           <label>Observaciones</label>
@@ -88,7 +88,7 @@
                 <th style="text-align:left;padding:6px 8px">Talla</th>
                 <th style="text-align:right;padding:6px 8px" title="Stock que aparece hoy en la app">App</th>
                 <th style="text-align:right;padding:6px 8px" title="Cantidad física que está contando">Físico *</th>
-                <th style="text-align:right;padding:6px 8px" title="Diferencia (físico − app)">Δ</th>
+                <th style="text-align:right;padding:6px 8px" title="Diferencia (físico − app)">Dif.</th>
                 <th style="padding:6px 8px"></th>
               </tr>
             </thead>

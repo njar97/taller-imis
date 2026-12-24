@@ -580,13 +580,28 @@ async function descargarResumenEjecutivoPDF(escuelaId) {
   }
 }
 
+// Yardas por alumno según nivel, sexo y color de tela (del RESUMEN del Excel).
+// Vivían en la pantalla Yardaje, que se quitó en la v32; sin ellos la «tela
+// utilizada» del Resumen ejecutivo salía siempre en 0.
+const YARDAJE_FACTORES = {
+  PARV:    { celeste: { M: 0.75, F: 0.75 }, azul:   { M: 0.75, F: 0.60 } },
+  '1CICLO':{ blanca:  { M: 1.00, F: 1.00 }, azul:   { M: 1.00, F: 0.75 } },
+  '2CICLO':{ blanca:  { M: 1.25, F: 1.25 }, azul:   { M: 1.25, F: 1.00 } },
+  '3CICLO':{ blanca:  { M: 1.50, F: 1.50 }, azul:   { M: 1.50, F: 1.25 } },
+  BACH:    { blanca:  { M: 1.50, F: 1.50 }, beige:  { M: 1.65, F: 1.50 } },
+};
+const YARDAJE_NIVELES = [
+  { key:'PARV',    match:(a)=> a.nivel === 'PARV' },
+  { key:'1CICLO',  match:(a)=> a.nivel === 'BASICA' && a.ciclo === 1 },
+  { key:'2CICLO',  match:(a)=> a.nivel === 'BASICA' && a.ciclo === 2 },
+  { key:'3CICLO',  match:(a)=> a.nivel === 'BASICA' && a.ciclo === 3 },
+  { key:'BACH',    match:(a)=> a.nivel === 'BACH' },
+];
+
 function _computarYardajeEscuelaParaResumen(alumnos) {
   // Reusa los factores de yardaje.js (YARDAJE_FACTORES + YARDAJE_NIVELES)
   // que están en globalScope tras cargar el bundle.
   const acc = { celeste: 0, blanca: 0, azul: 0, beige: 0 };
-  if (typeof YARDAJE_FACTORES === 'undefined' || typeof YARDAJE_NIVELES === 'undefined') {
-    return acc;
-  }
   for (const n of YARDAJE_NIVELES) {
     const enNivel = alumnos.filter(n.match);
     const m = enNivel.filter(a => a.sexo === 'M');

@@ -7,7 +7,7 @@
 // activa por defecto), para no mezclar la lista precargada de otros años.
 // ══════════════════════════════════════════════════════════════════════
 
-let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporadaId: null, debounce: null };
+let buscadorCache = { alumnos: null, escuelas: null, especiales: null, temporadaId: null, debounce: null, turno: 0 };
 
 // ── Índice de herramientas ───────────────────────────────────────────
 // Además de alumnos/escuelas, Ctrl+K encuentra las funciones de la app.
@@ -107,12 +107,12 @@ function _herrConfig(titulo) {
 }
 
 function buscarHerramientas(q) {
-  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const tokens = _buscNorm(q).split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
   const es26 = typeof tiOcultar2026 === 'function' && tiOcultar2026();
   return HERRAMIENTAS.filter(h => {
     if (es26 ? h.oculto2026 : h.solo2026) return false;
-    const txt = (h.nombre + ' ' + h.kw).toLowerCase();
+    const txt = _buscNorm(h.nombre + ' ' + h.kw);
     return tokens.every(t => txt.includes(t));
   }).slice(0, 6);
 }
@@ -122,6 +122,7 @@ async function buscadorOnInput(ev) {
   if (!inp) return;
   const q = inp.value.trim();
   clearTimeout(buscadorCache.debounce);
+  buscadorCache.turno++;   // lo que venga de una búsqueda anterior ya no se pinta
   if (q.length < 2) {
     const r = document.getElementById('buscador-results');
     if (r) r.style.display = 'none';
@@ -136,6 +137,8 @@ function _buscNorm(s) {
 }
 
 async function buscadorRun(q) {
+  const turno = buscadorCache.turno;
+  let sinDatos = false;   // no se pudo traer escuelas / alumnos (sin señal)
   // Temporada de trabajo: la elegida en Registro o, si no, la activa
   let tempId = null;
   try {
@@ -170,6 +173,7 @@ async function buscadorRun(q) {
     // Sin datos no hay alumnos/escuelas, pero las herramientas (estáticas)
     // se pueden buscar igual — no abortar.
     console.warn('Buscador init:', e.message);
+    sinDatos = true;
   }
   // Tallas especiales: si Registro ya las tiene de esta temporada, esas
   // (están al día con lo que se edita); si no, se piden una vez.
@@ -188,21 +192,23 @@ async function buscadorRun(q) {
     }
   } catch (e) {
     console.warn('Buscador especiales:', e.message);
+    sinDatos = true;
   }
+  // Mientras se esperaba se escribió otra cosa (o se borró): esto ya es viejo.
+  if (turno !== buscadorCache.turno) return;
 
-  const lq = q.toLowerCase();
+  const nq = _buscNorm(q).trim();
   const escs = (buscadorCache.escuelas || [])
     .filter(e =>
-      (e.nombre || '').toLowerCase().includes(lq) ||
-      (e.alias || '').toLowerCase().includes(lq) ||
-      (e.codigo_cde || '').toLowerCase().includes(lq))
+      _buscNorm(e.nombre).includes(nq) ||
+      _buscNorm(e.alias).includes(nq) ||
+      _buscNorm(e.codigo_cde).includes(nq))
     .slice(0, 8);
   const escMap = {};
   for (const e of (buscadorCache.escuelas || [])) escMap[e.id] = e;
   const als = es26 ? [] : (buscadorCache.alumnos || [])
-    .filter(a => (a.nombre || '').toLowerCase().includes(lq))
+    .filter(a => _buscNorm(a.nombre).includes(nq))
     .slice(0, 20);
-  const nq = _buscNorm(q).trim();
   const esps = (especiales || [])
     .filter(r => _buscNorm(r.nombre).includes(nq) || String(r.nie || '').includes(nq))
     .slice(0, 10);
@@ -212,7 +218,9 @@ async function buscadorRun(q) {
   const cont = document.getElementById('buscador-results');
   if (!cont) return;
   if (escs.length === 0 && als.length === 0 && esps.length === 0 && herr.length === 0) {
-    cont.innerHTML = '<div style="padding:12px;color:#888;font-size:12px">Sin resultados para "'+_buscEsc(q)+'"</div>';
+    cont.innerHTML = '<div style="padding:12px;color:#888;font-size:14px">' + (sinDatos
+      ? 'No hay señal: no se pudo buscar. Intente de nuevo.'
+      : 'Sin resultados para "' + _buscEsc(q) + '"') + '</div>';
     cont.style.display = 'block';
     return;
   }
@@ -258,6 +266,7 @@ async function buscadorRun(q) {
       </div>`;
     }
   }
+  if (sinDatos) html += '<div style="padding:8px 12px;color:#a15c00;font-size:13px">No hay señal: puede faltar algo en la lista.</div>';
   cont.innerHTML = html;
   cont.style.display = 'block';
 }

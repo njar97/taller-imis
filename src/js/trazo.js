@@ -156,7 +156,7 @@ function agregarTallaTrazo() {
         <select data-tt-id="${id}" data-ttrazo-prenda="1" onchange="onPrendaTallaChange(${id})">${prendaOptions}</select>
       </div>
       <div class="key-wrap">
-        <label>Talla (KEY)</label>
+        <label>Talla</label>
         <input type="text" data-tt-id="${id}" data-ttrazo-key="1" placeholder="Elija prenda primero"
                oninput="onKeyInput(${id})"
                onfocus="onKeyInput(${id})"
@@ -179,7 +179,7 @@ function agregarTallaTrazo() {
     <div class="talla-complemento" id="comp-${id}" style="display:none">
       <label>Complementa con (otra talla par):</label>
       <select data-tt-id="${id}" data-ttrazo-complemento="1" onchange="onComplementoChange(${id})">
-        <option value="">— Elija primero una KEY —</option>
+        <option value="">— Elija primero la talla —</option>
       </select>
       <div class="complemento-info"></div>
     </div>
@@ -472,13 +472,13 @@ function actualizarSugerenciasComplemento(idFila) {
   const prevVal = sel.value;
 
   if (!keyPrincipal) {
-    sel.innerHTML = '<option value="">— Elija primero una KEY —</option>';
+    sel.innerHTML = '<option value="">— Elija primero la talla —</option>';
     return;
   }
 
   const p = parsearKey(keyPrincipal);
   if (!p) {
-    sel.innerHTML = '<option value="">— KEY no reconocida —</option>';
+    sel.innerHTML = '<option value="">— Talla no reconocida —</option>';
     return;
   }
 
@@ -616,7 +616,7 @@ function abrirModalKeyNueva(idFila, cod, direccion /* 'mayor' | 'menor' */) {
       <label>Detalle (opcional, ej: CINT.17)</label>
       <input type="text" id="mm-detalle" placeholder="Vacío si no tiene" ${pActual.detalle?`value="${pActual.detalle}"`:''}>
     </div>
-    <div class="text-muted">Se generará una KEY como "${cod}<span id="mm-preview-talla">?</span><span id="mm-preview-largo"></span><span id="mm-preview-detalle"></span>"</div>
+    <div class="text-muted">Quedará como "${cod}<span id="mm-preview-talla">?</span><span id="mm-preview-largo"></span><span id="mm-preview-detalle"></span>"</div>
   `;
   // Listeners para preview
   ['mm-talla','mm-largo','mm-detalle'].forEach(id => {
@@ -747,6 +747,10 @@ function recolectarTallasTrazo() {
   return tallas;
 }
 
+// Trazo que se alcanzó a crear pero cuyas tallas no se guardaron (mala señal):
+// al reintentar se termina ESE, no se crea otro igual.
+let trazoAMedias = null;
+
 async function guardarTrazo() {
   const fecha = document.getElementById('t-fecha').value;
   const letraCorte = (document.getElementById('t-letra-corte').value||'').toUpperCase().trim();
@@ -755,7 +759,7 @@ async function guardarTrazo() {
   if (coloresSeleccionados.size === 0) { mostrarAlerta('trazo','error','Elija al menos un color de tela.'); return; }
 
   const tallas = recolectarTallasTrazo();
-  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregue al menos 1 talla marcada con letra y KEY.'); return; }
+  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregue al menos 1 talla marcada, con su letra y su talla.'); return; }
 
   const letras = tallas.map(t => t.letra);
   if (new Set(letras).size !== letras.length) { mostrarAlerta('trazo','error','Las letras de tallas deben ser únicas.'); return; }
@@ -770,7 +774,7 @@ async function guardarTrazo() {
   btn.disabled = true;
 
   try {
-    const [trazo] = await supaFetch('trazo','POST',{
+    const datosTrazo = {
       fecha,
       codigo_corte: letraCorte,
       letra_corte: letraCorte,
@@ -780,21 +784,30 @@ async function guardarTrazo() {
       tallas_tendido: tallas.map(t=>t.key).join(', '),
       observaciones: document.getElementById('t-observaciones').value || null,
       video_url: document.getElementById('t-video-url').value.trim() || null,
-    });
-
-    // Insertar todas las tallas con complemento en una sola pasada
-    for (const t of tallas) {
-      await supaFetch('trazo_talla_marcada','POST',{
-        trazo_id: trazo.id,
-        letra_local: t.letra,
-        talla_key_original: t.key,
-        talla_key_complemento: (t.tipo === 'par' && t.complementoKey) ? t.complementoKey : null,
-        tipo: t.tipo,
-        multiplicidad: 1,
-        cod_prenda: t.prenda,
-        orden: t.orden,
-      });
+    };
+    let trazo;
+    if (trazoAMedias) {
+      // Reintento: el trazo ya existe; se pone al día y se limpian las tallas que hayan entrado a medias.
+      await supaUpdate('trazo', trazoAMedias, datosTrazo);
+      await supaFetch('trazo_talla_marcada','DELETE',null,`?trazo_id=eq.${trazoAMedias}`);
+      trazo = { id: trazoAMedias };
+    } else {
+      [trazo] = await supaFetch('trazo','POST', datosTrazo);
+      trazoAMedias = trazo.id;
     }
+
+    // Todas las tallas en UN solo envío: entran todas o ninguna.
+    await supaFetch('trazo_talla_marcada','POST', tallas.map(t => ({
+      trazo_id: trazo.id,
+      letra_local: t.letra,
+      talla_key_original: t.key,
+      talla_key_complemento: (t.tipo === 'par' && t.complementoKey) ? t.complementoKey : null,
+      tipo: t.tipo,
+      multiplicidad: 1,
+      cod_prenda: t.prenda,
+      orden: t.orden,
+    })));
+    trazoAMedias = null;
 
     if (fotoBlob) {
       try {
@@ -806,7 +819,7 @@ async function guardarTrazo() {
     mostrarAlerta('trazo','success',`Trazo ${letraCorte} guardado con ${tallas.length} talla(s).`);
     setTimeout(() => { btn.textContent='Guardar trazo'; btn.disabled=false; initTrazo(); }, 1800);
   } catch(e) {
-    mostrarAlerta('trazo','error','Error: ' + e.message);
+    mostrarAlerta('trazo','error','No se guardó: ' + e.message + (trazoAMedias ? ' Toque «Guardar trazo» otra vez para terminarlo (no se duplica).' : ''));
     btn.textContent = 'Guardar trazo';
     btn.disabled = false;
   }
