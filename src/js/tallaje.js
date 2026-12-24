@@ -66,7 +66,7 @@ function renderTallajeInicial(escuelaId) {
         <button class="btn btn-primary" onclick="iniciarCapturaTallaje()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lapiz"/></svg> Capturar alumnos</button>
       </div>
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--borde);text-align:center">
-        <div style="font-size:11px;color:#888;margin-bottom:6px">¿Tiene muchos alumnos en un Excel?</div>
+        <div style="font-size:11px;color:#888;margin-bottom:6px">¿Tenés muchos alumnos en un Excel?</div>
         <button class="btn btn-ghost btn-sm" onclick="abrirImportacion('${escuelaId}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> Importar desde Excel/CSV</button>
       </div>
     </div>
@@ -114,7 +114,7 @@ function renderRecientes() {
 
 function iniciarCapturaTallaje() {
   const grado = document.getElementById('tall-grado').value.trim();
-  if (!grado) { alert('Escriba un grado'); return; }
+  if (!grado) { alert('Escribí un grado'); return; }
   tallajeCache.grado = grado;
   tallajeCache.nivelSugerido = nivelDesdeGrado(grado);
   renderFormularioTallaje();

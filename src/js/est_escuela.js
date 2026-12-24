@@ -314,7 +314,7 @@ function renderEstEscuela() {
         </div>
         <div style="padding:8px 4px 0;font-size:11px;color:#666">
           💡 <strong>↩ devolver</strong>: sobra tela · <strong><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-sumar"/></svg> solicitar</strong>: falta pedir.
-          Si la tela recibida está en 0, cárguela en 📋 Registro → ✏️ escuela → "Tela recibida".
+          Si la tela recibida está en 0, cargala en 📋 Registro → ✏️ escuela → "Tela recibida".
         </div>
       </div>
     </details>

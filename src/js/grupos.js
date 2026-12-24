@@ -66,7 +66,7 @@ function renderVistaGrupos() {
     
     ${grupos.length === 0 ? `
       <div class="alert alert-info">
-        No hay grupos aún. Cree el primero con los botones de arriba.<br>
+        No hay grupos aún. Creá el primero con los botones de arriba.<br>
         <strong>Permanentes:</strong> equipos fijos (Costura, Acabado).<br>
         <strong>Ad-hoc:</strong> para una tarea específica (se desarma después).
       </div>
@@ -182,7 +182,7 @@ async function abrirMiembros(grupoId) {
     
     document.getElementById('miembros-body').innerHTML = `
       <div style="font-size:11px;color:#666;margin-bottom:8px">
-        Marque quién está en este grupo. Una operaria puede estar en varios grupos.
+        Marcá quién está en este grupo. Una operaria puede estar en varios grupos.
       </div>
       <div style="max-height:400px;overflow:auto">
         ${todasOperarias.map(o => `
@@ -287,7 +287,7 @@ function renderVistaTareas(tareas) {
           </tbody>
         </table>
       </div>
-    ` : '<div class="alert alert-info">No hay tareas en curso. Asigne una con el botón de arriba.</div>'}
+    ` : '<div class="alert alert-info">No hay tareas en curso. Asigná una con el botón de arriba.</div>'}
     
     ${terminadas.length > 0 ? `
       <div class="card" style="padding:0;overflow:hidden">
@@ -336,7 +336,7 @@ async function guardarTarea() {
   const obs = document.getElementById('tarea-obs').value.trim() || null;
   
   if (!grupoId || !cantidad || cantidad <= 0) {
-    alert('Elija grupo y cantidad > 0'); return;
+    alert('Elegí grupo y cantidad > 0'); return;
   }
   
   try {
@@ -371,11 +371,11 @@ async function registrarAvanceTarea(tareaId) {
     
     const bodyHtml = `
       <div style="background:#FFF4D6;padding:8px;border-radius:4px;font-size:11px;margin-bottom:10px">
-        Registre cuánto hizo cada operaria (opcional). Si deja "0" en todas y solo pone el total abajo, se registra sólo como grupo.
+        Registrá cuánto hizo cada operaria (opcional). Si dejás "0" en todas y solo ponés el total abajo, se registra sólo como grupo.
       </div>
       
       ${miembros.length === 0 ? `
-        <div class="alert alert-info" style="font-size:12px">Este grupo no tiene miembros asignados. Puede registrar solo el total abajo.</div>
+        <div class="alert alert-info" style="font-size:12px">Este grupo no tiene miembros asignados. Podés registrar solo el total abajo.</div>
       ` : `
         <div style="margin-bottom:10px">
           ${miembros.map(m => {

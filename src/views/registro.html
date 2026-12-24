@@ -5,7 +5,7 @@
   <div id="alert-registro"></div>
   <div class="ayuda-tip" data-ayuda="registro" role="note">
     <span class="ayuda-tip-ico" aria-hidden="true"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg></span>
-    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> <span class="oculto-2026">Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span><span class="solo-2026">Elija el proveedor: acá está su contrato, la orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago. Toque una escuela para ver su pedido por talla. Los alumnos con medida propia van en <b>Especiales</b>.</span></span>
+    <span class="ayuda-tip-txt"><b>¿Cómo se usa?</b> <span class="oculto-2026">Acá está lo que pidió cada escuela, por talla. Los alumnos con medida propia van en <b><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Especiales</b>.</span><span class="solo-2026">Elegí el proveedor: acá está su contrato, la orden de pedido (escuelas y piezas), la tela que dio el MINED y el pago. Tocá una escuela para ver su pedido por talla. Los alumnos con medida propia van en <b>Especiales</b>.</span></span>
     <button type="button" class="ayuda-tip-x" onclick="cerrarAyuda('registro')" aria-label="Cerrar esta ayuda" title="Cerrar esta ayuda">✕</button>
   </div>
 
@@ -134,7 +134,7 @@
           <input type="text" id="ese-grupo" list="ese-grupo-datalist" placeholder="Ej: G1, Norte, Pequeñas-1, A" style="text-transform:uppercase">
           <datalist id="ese-grupo-datalist"></datalist>
           <div style="font-size:11px;color:#888;margin-top:2px">
-            Escuelas con el mismo código se agrupan como sub-total en el PDF de tallas. Deje vacío para quitar el grupo.
+            Escuelas con el mismo código se agrupan como sub-total en el PDF de tallas. Dejá vacío para quitar el grupo.
           </div>
         </div>
       </div>
@@ -282,7 +282,7 @@
         </div>
         <div class="field">
           <label>Código CDE (opcional)</label>
-          <input type="text" id="nesc-codigo" placeholder="Se autogenera si lo deja vacío">
+          <input type="text" id="nesc-codigo" placeholder="Se autogenera si lo dejás vacío">
         </div>
         <div class="field">
           <label>Director</label>
@@ -310,7 +310,7 @@
       <div class="modal-header">
         <div>
           <div class="card-title" style="margin:0"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> Importar alumnos</div>
-          <div style="font-size:12px;color:#666;margin-top:2px">Pegue desde Excel/Sheets o cargue archivo CSV/TSV</div>
+          <div style="font-size:12px;color:#666;margin-top:2px">Pegá desde Excel/Sheets o cargá archivo CSV/TSV</div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="cerrarImportacion()">✕</button>
       </div>
@@ -318,13 +318,13 @@
         <!-- PASO 1: pegar datos -->
         <div id="import-paso1">
           <div class="alert alert-info" style="font-size:12px;margin-bottom:10px">
-            <strong>Opción 1:</strong> Copie un rango de Excel/Sheets (Ctrl+C) y pegue acá (Ctrl+V).<br>
-            <strong>Opción 2:</strong> Cargue un archivo CSV o TSV.<br>
+            <strong>Opción 1:</strong> Copiá un rango de Excel/Sheets (Ctrl+C) y pegá acá (Ctrl+V).<br>
+            <strong>Opción 2:</strong> Cargá un archivo CSV o TSV.<br>
             La <strong>primera fila debe tener encabezados</strong> (nombre, tallaT, keyT, grado, etc.)
           </div>
           
           <div class="field">
-            <label>Pegue los datos acá</label>
+            <label>Pegá los datos acá</label>
             <textarea id="import-textarea" rows="10" style="width:100%;font-family:monospace;font-size:12px" 
               placeholder="Nombre&#9;Grado&#9;Sexo&#9;PrendaT&#9;TallaT&#9;PrendaP&#9;TallaP&#9;LargoP&#10;PEREZ, ANA&#9;1A&#9;F&#9;BLUSA&#9;10&#9;FALDA&#9;10&#9;50"></textarea>
           </div>
@@ -386,7 +386,7 @@
         </div>
         
         <div style="margin-top:14px">
-          <div style="font-weight:600;font-size:13px;margin-bottom:8px">¿Qué quiere exportar?</div>
+          <div style="font-weight:600;font-size:13px;margin-bottom:8px">¿Qué querés exportar?</div>
           <div style="display:grid;gap:6px">
             <button class="btn btn-primary" onclick="ejecutarExport('alumnos')" style="text-align:left">
               👥 Alumnos (formato BASE del Excel)
@@ -414,7 +414,7 @@
       <div class="modal-header">
         <div>
           <div class="card-title" style="margin:0"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-ajustes"/></svg> Opciones de etiquetas</div>
-          <div style="font-size:12px;color:#666;margin-top:2px">Cambie el orden y se guarda como su preferencia</div>
+          <div style="font-size:12px;color:#666;margin-top:2px">Cambiá el orden y se guarda como tu preferencia</div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="cerrarModalEtiquetas()">✕</button>
       </div>
@@ -429,7 +429,7 @@
         <!-- Orden personalizable: 4 niveles de prioridad -->
         <div class="field">
           <label style="display:flex;justify-content:space-between;align-items:center">
-            <span>Orden (usted lo arma)</span>
+            <span>Orden (vos componés)</span>
             <button type="button" class="btn btn-ghost btn-sm" onclick="etOrdenDefault()">↺ Default</button>
           </label>
           <div style="display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center">
@@ -479,7 +479,7 @@
         <div class="card" style="padding:12px;margin-bottom:8px">
           <div style="font-weight:600;margin-bottom:4px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-regla"/></svg> Hoja de Tallaje</div>
           <div style="font-size:11px;color:#666;margin-bottom:8px">
-            Para llevar a la escuela y llenar a mano. Si elige un grado, trae los alumnos ya cargados.
+            Para llevar a la escuela y llenar a mano. Si elegís un grado, trae los alumnos ya cargados.
           </div>
           <div class="field">
             <label style="font-size:11px">Grado (opcional)</label>

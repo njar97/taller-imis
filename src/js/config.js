@@ -96,7 +96,7 @@ async function cargarListaBackups() {
     if (!res.ok) throw new Error(await res.text());
     const files = await res.json();
     if (!Array.isArray(files) || files.length === 0) {
-      cont.innerHTML = '<div class="alert alert-info">Sin backups todavía. Toque "Ejecutar backup ahora" para hacer el primero.</div>';
+      cont.innerHTML = '<div class="alert alert-info">Sin backups todavía. Tocá "Ejecutar backup ahora" para hacer el primero.</div>';
       return;
     }
     cont.innerHTML = `
@@ -312,7 +312,7 @@ function cargarSheetJS() {
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar SheetJS (verifique conexión).'));
+    s.onerror = () => reject(new Error('No se pudo cargar SheetJS (verificá conexión).'));
     document.head.appendChild(s);
   });
   return window._sheetjsPromise;
@@ -346,7 +346,7 @@ async function cargarEscuelasHE() {
   try {
     const escuelas = await supaFetch('escuela', 'GET', null,
       '?activa=eq.true&select=id,nombre,alias,codigo_cde&order=alias.asc&limit=500');
-    sel.innerHTML = '<option value="">— Elija una escuela —</option>' +
+    sel.innerHTML = '<option value="">— Elegí una escuela —</option>' +
       escuelas.map(e => `<option value="${e.id}">${e.alias || e.nombre} · ${e.codigo_cde || '—'}</option>`).join('');
     sel.onchange = () => {
       document.getElementById('he-pdf-btn').disabled = !sel.value;
@@ -373,7 +373,7 @@ const FACTORES_TELA_HE = {
 async function exportarHojaEntregaPDF() {
   const sel = document.getElementById('he-escuela-sel');
   const escuelaId = sel && sel.value;
-  if (!escuelaId) { alert('Elija una escuela primero.'); return; }
+  if (!escuelaId) { alert('Elegí una escuela primero.'); return; }
 
   // Throttle anti doble-tap
   const now = Date.now();
@@ -735,7 +735,7 @@ async function cargarGruposEscuelas() {
 
     cont.innerHTML = datalistHtml + gruposHtml +
       `<div style="margin-top:8px;font-size:11px;color:#888">
-        💡 El campo guarda al perder el foco (toque afuera del input). Borde verde = guardado OK.
+        💡 El campo guarda al perder el foco (tocá afuera del input). Borde verde = guardado OK.
       </div>`;
   } catch (e) {
     cont.innerHTML = `<div class="alert alert-error">Error: ${e.message}</div>`;
@@ -855,7 +855,7 @@ async function aplicarCatalogoAExistentes() {
 async function callUsersAdmin(body) {
   const tok = await authTokenFresh();
   if (!tok) {
-    throw new Error('Sin sesión válida. Vuelva a loguearte.');
+    throw new Error('Sin sesión válida. Volvé a loguearte.');
   }
   const res = await fetch(`${SUPA_URL}/functions/v1/users-admin`, {
     method: 'POST',
@@ -897,8 +897,8 @@ function renderUsuarios(users) {
       : '—';
     const role = u.role || 'sin role';
     const nombre = nombreUsuarioLocal(u.email);
-    const selfBadge = u.is_self ? ' <span style="background:var(--ambar-claro);color:#856404;padding:1px 5px;border-radius:3px;font-size:10px">usted</span>' : '';
-    const disableDel = u.is_self ? 'disabled title="No te puede quitar a vos mismo"' : 'title="Quitarle el acceso"';
+    const selfBadge = u.is_self ? ' <span style="background:var(--ambar-claro);color:#856404;padding:1px 5px;border-radius:3px;font-size:10px">vos</span>' : '';
+    const disableDel = u.is_self ? 'disabled title="No te podés quitar a vos mismo"' : 'title="Quitarle el acceso"';
     const selectHtml = `
       <select class="usr-rol-sel" aria-label="Qué puede hacer" onchange="cambiarRolUsuario('${u.id}', this.value, '${u.email.replace(/'/g,"&#39;")}')">
         <option value="operador" ${role==='operador'?'selected':''}>Taller</option>
@@ -988,7 +988,7 @@ async function invitarUsuario() {
   const role = cfgInvRolElegido();
   alertEl.innerHTML = '';
   if (!email) {
-    alertEl.innerHTML = '<div class="alert alert-error">Escriba el correo de la persona.</div>';
+    alertEl.innerHTML = '<div class="alert alert-error">Escribí el correo de la persona.</div>';
     emailEl.focus();
     return;
   }
@@ -999,7 +999,7 @@ async function invitarUsuario() {
   }
   const tokInv = await authTokenFresh();
   if (!tokInv) {
-    alertEl.innerHTML = '<div class="alert alert-error">Sin sesión válida. Vuelva a loguearte.</div>';
+    alertEl.innerHTML = '<div class="alert alert-error">Sin sesión válida. Volvé a loguearte.</div>';
     return;
   }
   const btn = document.getElementById('cfg-inv-btn');
@@ -1051,7 +1051,7 @@ function toggleFase(n, activar) {
     }
   } else if (n === 3) {
     if (!FASE2_ACTIVA) {
-      alert('Primero active la Fase 2.');
+      alert('Primero activá la Fase 2.');
       document.getElementById('cfg-fase3').checked = false;
       return;
     }
@@ -1102,7 +1102,7 @@ async function cfgCargarEscuelasPDF() {
     }
     const escs = (typeof registroCache !== 'undefined' && Array.isArray(registroCache.escuelas)) ? registroCache.escuelas : [];
     if (!escs.length) { sel.innerHTML = '<option value="">No hay escuelas cargadas</option>'; return; }
-    sel.innerHTML = '<option value="">Elija una escuela…</option>' +
+    sel.innerHTML = '<option value="">Elegí una escuela…</option>' +
       [...escs].sort((a, b) => (a.escuela_nombre || '').localeCompare(b.escuela_nombre || '', 'es'))
         .map(e => `<option value="${e.escuela_id}">${(e.escuela_nombre || '').replace(/</g, '&lt;')}${e.codigo_cde ? ' · ' + e.codigo_cde : ''}</option>`).join('');
   } catch (e) {
@@ -1113,6 +1113,6 @@ async function cfgCargarEscuelasPDF() {
 function cfgAbrirReportesPDF() {
   const sel = document.getElementById('cfg-rep-pdf-escuela');
   const id = sel && sel.value;
-  if (!id) { alert('Elija una escuela primero (toque 🔄 para cargar la lista).'); return; }
+  if (!id) { alert('Elegí una escuela primero (tocá 🔄 para cargar la lista).'); return; }
   if (typeof abrirMenuReportes === 'function') abrirMenuReportes(id);
 }

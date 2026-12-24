@@ -66,7 +66,7 @@ function renderAuditoria() {
     return;
   }
 
-  meta.textContent = `${filas.length} registros${filas.length >= AUDIT_LIMIT ? ` (límite ${AUDIT_LIMIT}, afine filtros para ver más)` : ''}`;
+  meta.textContent = `${filas.length} registros${filas.length >= AUDIT_LIMIT ? ` (límite ${AUDIT_LIMIT}, refiná filtros para ver más)` : ''}`;
 
   const rows = filas.map(f => {
     const fecha = formatFechaAudit(f.happened_at);

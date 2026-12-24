@@ -257,10 +257,10 @@ function emqAbrirAlt(alumnoId, pieza) {
   const enProd = emqState.prodMap ? (emqState.prodMap.get(prenda + '|' + pedida) || 0) : 0;
   document.getElementById('emq-alt-sub').innerHTML =
     (enProd > 0
-      ? `<div style="background:#F0F7F0;border:1px solid #CDE5CD;border-radius:6px;padding:6px 8px;margin-bottom:6px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-hilo"/></svg> <strong>Vienen ${enProd} pieza(s) de ${pedida} en producción</strong> — si puede esperar, quizás no haga falta talla alterna.</div>`
+      ? `<div style="background:#F0F7F0;border:1px solid #CDE5CD;border-radius:6px;padding:6px 8px;margin-bottom:6px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-hilo"/></svg> <strong>Vienen ${enProd} pieza(s) de ${pedida} en producción</strong> — si podés esperar, quizás no haga falta talla alterna.</div>`
       : '') +
     (lista.length
-      ? `Para ${a.nombre}. Elija una talla alterna disponible:`
+      ? `Para ${a.nombre}. Elegí una talla alterna disponible:`
       : `No hay NINGUNA talla de ${prenda} disponible (ni reservada ni en stock). Esta pieza queda pendiente.`);
   document.getElementById('emq-alt-lista').innerHTML = lista.map(([t, q]) => `
     <button class="btn btn-sm btn-ghost" style="min-width:56px"
@@ -307,7 +307,7 @@ async function emqEmpacar() {
       tallasAlt: emqState.tallasAlt,
     });
     if (r.errores && r.errores.length > 0) {
-      alert('No se pudo empacar:\n\n' + r.errores.join('\n') + '\n\nRefresque la sesión (pudo cambiar el stock).');
+      alert('No se pudo empacar:\n\n' + r.errores.join('\n') + '\n\nRefrescá la sesión (pudo cambiar el stock).');
       await initEmpaque(emqState.escuelaId);
       return;
     }
@@ -482,14 +482,14 @@ function emqResvRender() {
     <div class="field" style="margin-bottom:10px">
       <label>Escuela</label>
       <select onchange="emqResvCambiarEscuela(this.value)">
-        <option value="">— Elija escuela —</option>
+        <option value="">— Elegí escuela —</option>
         ${r.escuelas.map(e => `<option value="${e.id}" ${e.id === r.escuelaId ? 'selected' : ''}>${e.alias || e.nombre}</option>`).join('')}
       </select>
     </div>`;
 
   if (!r.escuelaId) {
     cont.innerHTML = selEscuela + `
-      <div class="text-muted" style="padding:12px;text-align:center;font-size:12px">Elija la escuela para ver qué necesita y qué hay en bodega.</div>
+      <div class="text-muted" style="padding:12px;text-align:center;font-size:12px">Elegí la escuela para ver qué necesita y qué hay en bodega.</div>
       <div style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="emqCerrarReserva()">Cerrar</button></div>`;
     return;
   }
@@ -558,8 +558,8 @@ function emqResvRender() {
 
   cont.innerHTML = selEscuela + `
     <div class="text-muted mb8" style="font-size:12px">
-      Elija prenda → toque la talla para reservar lo que falta, o ajuste con − / +.
-      Puede pasar de prenda en prenda: todo se junta en una sola reserva.
+      Elegí prenda → tocá la talla para reservar lo que falta, o ajustá con − / +.
+      Podés pasar de prenda en prenda: todo se junta en una sola reserva.
     </div>
     <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">${chips}</div>
     <div>${filasHtml || '<div class="text-muted" style="padding:12px;text-align:center">Esta prenda no tiene tallas pendientes acá.</div>'}</div>
@@ -606,7 +606,7 @@ async function emqConfirmarReserva() {
   const pedidos = r.filas
     .filter(f => (r.cant.get(f.k) || 0) > 0)
     .map(f => ({ ...f, n: r.cant.get(f.k) }));
-  if (pedidos.length === 0) { alert('Elija al menos una talla (toque la talla o use +).'); return; }
+  if (pedidos.length === 0) { alert('Elegí al menos una talla (tocá la talla o usá +).'); return; }
 
   // Re-validar contra stock FRESCO al momento de confirmar (todo o nada)
   let stockFresco;
@@ -623,7 +623,7 @@ async function emqConfirmarReserva() {
   }
   const faltantes = pedidos
     .filter(p => p.n > (stockFresco.get(p.k) || 0))
-    .map(p => `· ${p.prenda} ${p.talla}: quiere ${p.n} pero hay ${stockFresco.get(p.k) || 0}`);
+    .map(p => `· ${p.prenda} ${p.talla}: querés ${p.n} pero hay ${stockFresco.get(p.k) || 0}`);
   if (faltantes.length > 0) {
     alert('No se reservó NADA — el stock cambió:\n\n' + faltantes.join('\n'));
     await emqAbrirReserva(escId);
@@ -672,7 +672,7 @@ async function emqEntregar() {
   const escId = emqState.escuelaId;
   const fecha = document.getElementById('emq-ent-fecha').value;
   const receptor = document.getElementById('emq-ent-receptor').value.trim() || null;
-  if (!fecha) { alert('Elija la fecha'); return; }
+  if (!fecha) { alert('Elegí la fecha'); return; }
   const btn = document.getElementById('emq-btn-entregar');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Registrando…'; }
   try {
@@ -740,7 +740,7 @@ function emqPaso1Html() {
   return `
     <div class="card" style="padding:10px 12px;margin-bottom:10px">
       <div style="font-weight:700"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-caja"/></svg> Sesión de empaque</div>
-      <div style="font-size:12px;color:#666;margin-top:2px">Elija la escuela. "Empacables ya" = piezas que faltan y se pueden empacar con lo que hay ahora en bodega. 📋 = escuela por pedido (sin nombres).</div>
+      <div style="font-size:12px;color:#666;margin-top:2px">Elegí la escuela. "Empacables ya" = piezas que faltan y se pueden empacar con lo que hay ahora en bodega. 📋 = escuela por pedido (sin nombres).</div>
     </div>
     ${cards || '<div class="alert alert-info"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-listo"/></svg> No hay piezas pendientes en ninguna escuela.</div>'}
     <div style="text-align:center;margin-top:8px">
@@ -774,16 +774,16 @@ function emqListaHtml() {
     if (m[pieza]) {
       const lbl = alt ? `${alt} <s style="opacity:.6;font-size:10px">${talla}</s>` : talla;
       return `<button style="${base}background:var(--verde);color:white;border-color:var(--verde)"
-        onclick="emqToggle('${a.id}','${pieza}')" title="Marcada para empacar${alt ? ' con talla alterna' : ''} — toque para quitar">🧺 ${lbl}</button>`;
+        onclick="emqToggle('${a.id}','${pieza}')" title="Marcada para empacar${alt ? ' con talla alterna' : ''} — tocá para quitar">🧺 ${lbl}</button>`;
     }
     if (emqHay(a, pieza, rest)) {
       return `<button style="${base}background:white;color:var(--azul);border-color:var(--azul)"
-        onclick="emqToggle('${a.id}','${pieza}')" title="${cod(prenda)}${talla} disponible — toque para marcar">${talla}</button>`;
+        onclick="emqToggle('${a.id}','${pieza}')" title="${cod(prenda)}${talla} disponible — tocá para marcar">${talla}</button>`;
     }
     const enProd = emqState.prodMap ? (emqState.prodMap.get(prenda + '|' + talla) || 0) : 0;
     return `<button style="${base}background:#F5F5F5;color:#999;border-color:#DDD;border-style:dashed;${enProd > 0 ? 'color:#6a5;border-color:#9c8' : ''}"
       onclick="emqToggle('${a.id}','${pieza}')"
-      title="Sin stock de ${cod(prenda)}${talla}${enProd > 0 ? ` — 🏭 vienen ${enProd} en producción` : ''} — toque para elegir talla alterna">${enProd > 0 ? '🏭' : '⚠'} ${talla}</button>`;
+      title="Sin stock de ${cod(prenda)}${talla}${enProd > 0 ? ` — 🏭 vienen ${enProd} en producción` : ''} — tocá para elegir talla alterna">${enProd > 0 ? '🏭' : '⚠'} ${talla}</button>`;
   };
 
   let html = '', gradoAct = null;
@@ -835,7 +835,7 @@ function emqPaso2Html() {
         oninput="emqSetBusqueda(this.value)"
         style="width:100%;margin-top:8px;padding:7px 10px;border:1px solid var(--borde);border-radius:6px;font-size:13px">
       <div style="font-size:11px;color:#888;margin-top:6px">
-        Azul = disponible (toque para marcar) · ⚠ gris = sin stock de esa talla (toque para talla alterna) · ✓ verde = ya empacada
+        Azul = disponible (tocá para marcar) · ⚠ gris = sin stock de esa talla (tocá para talla alterna) · ✓ verde = ya empacada
       </div>
     </div>
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:74px" id="emq-lista-card">
@@ -1166,8 +1166,8 @@ async function emqCantEmpacar(escId, items) {
   for (const L of lineas) {
     const n = items.get(L.k) || 0;
     if (n <= 0) continue;
-    if (n > L.falta) errores.push(`${L.prenda} ${L.talla}: quiere ${n} pero faltan ${L.falta}`);
-    else if (n > L.enBodega) errores.push(`${L.prenda} ${L.talla}: quiere ${n} pero en bodega hay ${L.enBodega}`);
+    if (n > L.falta) errores.push(`${L.prenda} ${L.talla}: querés ${n} pero faltan ${L.falta}`);
+    else if (n > L.enBodega) errores.push(`${L.prenda} ${L.talla}: querés ${n} pero en bodega hay ${L.enBodega}`);
     else plan.push({ L, n, tomar: emqTomarDeBodega(L, n) });
   }
   if (errores.length) return { errores };
@@ -1214,7 +1214,7 @@ async function emqCantEntregar(escId, items, fecha, receptor, obs) {
     const n = items.get(L.k) || 0;
     if (n <= 0) continue;
     if (n > L.empacado) {
-      throw new Error(`${L.prenda} ${L.talla}: quiere entregar ${n} pero hay ${L.empacado} empacadas. Refresque.`);
+      throw new Error(`${L.prenda} ${L.talla}: querés entregar ${n} pero hay ${L.empacado} empacadas. Refrescá.`);
     }
     // Se consume lo empacado más viejo primero
     const consumos = {};
@@ -1432,7 +1432,7 @@ function emqTablaCantHtml(lineas, grupo, origen) {
   for (const L of lineas) {
     if (L.prenda !== prendaAct) {
       prendaAct = L.prenda;
-      html += `<tr><td colspan="7" style="background:#F5F7FA;padding:5px 6px;font-weight:700;border-top:1px solid var(--borde)">${emqEsc(emqPrendaSimple(L.prenda))}</td></tr>`;
+      html += `<tr><td colspan="7" style="background:#F5F7FA;padding:5px 6px;font-weight:700;border-top:1px solid var(--borde)">${emqEsc(prendaBonita(L.prenda))}</td></tr>`;
     }
     const fuentes = L.fuentes.map(f => f.talla_key + '×' + f.stock).join(' · ');
     const accion = L.puede > 0
@@ -1473,7 +1473,7 @@ function emqPaso2CantHtml() {
         <button class="btn btn-ghost btn-sm" onclick="initEmpaque(emqState.escuelaId)" title="Refrescar pedido y bodega"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
       </div>
       ${s.empacado > 0 ? `<div style="margin-top:8px"><button class="btn btn-primary btn-sm" onclick="emqState.ultimoEmpaque=null;emqState.sel.ent=null;emqState.paso=3;renderEmpaque()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-camion"/></svg> Entregar lo empacado (${s.empacado})</button></div>` : ''}
-      <div style="font-size:11px;color:#888;margin-top:6px">Empacar = sale de bodega y queda apartado para esta escuela. Arranca en 0: ponga con − / + (o escriba) lo que metió en la bolsa.</div>
+      <div style="font-size:11px;color:#888;margin-top:6px">Empacar = sale de bodega y queda apartado para esta escuela. Arranca en 0: poné con − / + (o escribí) lo que metiste en la bolsa.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <button class="btn btn-ghost btn-sm" onclick="emqSelTodo('emp',true)">Poner todo lo que hay</button>
         <button class="btn btn-ghost btn-sm" onclick="emqSelTodo('emp',false)">Poner en 0</button>
@@ -1495,7 +1495,7 @@ function emqListaEntregaHtml(lineas, grupo) {
   return lineas.map(L => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #E6EFE6">
       <div style="flex:1;min-width:0;font-size:13px">
-        ${emqEsc(emqPrendaSimple(L.prenda))} <span style="font-weight:700">${emqEsc(tallaPedidoBonita(L.talla))}</span>
+        ${emqEsc(prendaBonita(L.prenda))} <span style="font-weight:700">${emqEsc(tallaPedidoBonita(L.talla))}</span>
         <div style="font-size:11px;color:#666">empacadas ${L.empacado} · pedido ${L.pedido} · entregado ${L.entregado}${grupo === 'ent' ? ` · <a href="#" style="color:var(--rojo)" onclick="event.preventDefault();emqDesempacarLinea('${L.k}')">Desempacar</a>` : ''}</div>
       </div>
       ${emqStepHtml(grupo, L.k)}
@@ -1554,7 +1554,7 @@ function emqHojaEntregaHtml(esc, lineas, contrato, fecha) {
   const s = emqSumar(filas);
   const tr = filas.map(L => `
     <tr>
-      <td>${E(emqPrendaSimple(L.prenda))}</td>
+      <td>${E(prendaBonita(L.prenda))}</td>
       <td class="c b">${E(tallaPedidoBonita(L.talla))}</td>
       <td class="c">${L.pedido}</td>
       <td class="c">${L.entregado || ''}</td>
@@ -1594,7 +1594,7 @@ function emqHojaEntregaHtml(esc, lineas, contrato, fecha) {
     </div>
     </body></html>`;
 }
-function emqPrendaSimple(nombre) {
+function prendaBonita(nombre) {
   const t = String(nombre || '').replace(/_/g, ' ').toLowerCase();
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
@@ -1634,7 +1634,7 @@ async function emqCantEmpacarUI(grupo, origen, soloK) {
   const ctx = enModal ? (emqState._resv && emqState._resv.datosCant) : emqState.cant;
   if (!escId || !ctx) return;
   const items = emqSelItems(grupo, soloK);
-  if (!items.size) { alert('Ponga cuántas empacar (con − / +).'); return; }
+  if (!items.size) { alert('Poné cuántas empacar (con − / +).'); return; }
   const lineas = emqLineasEscuela(ctx, escId).filter(L => items.has(L.k));
   const total = [...items.values()].reduce((s, n) => s + n, 0);
   const lista = lineas.map(L => `· ${L.prenda} ${L.talla} × ${items.get(L.k)}${emqFuentesTxt(L, items.get(L.k))}`);
@@ -1684,7 +1684,7 @@ async function emqCantConfirmarYEntregar(escId, items, fecha, receptor, obs, ctx
   if (_emqOcupado) return false;
   const lineas = emqLineasEscuela(ctx, escId).filter(L => (items.get(L.k) || 0) > 0);
   const total = lineas.reduce((s, L) => s + items.get(L.k), 0);
-  if (!total) { alert('Ponga cuántas entregar.'); return false; }
+  if (!total) { alert('Poné cuántas entregar.'); return false; }
   const lista = lineas.map(L => `· ${L.prenda} ${L.talla} × ${items.get(L.k)}`).join('\n');
   if (!await confirmar(`¿Entregar ${total} pieza(s) a ${emqNombreEscuela(escId)} el ${fecha}?\n\n${lista}\n\nSe suma a lo entregado del pedido. Bodega no cambia (ya salió al empacar).`)) return false;
   _emqOcupado = true;
@@ -1704,7 +1704,7 @@ async function emqCantEntregarSesion() {
   const escId = emqState.escuelaId;
   const fecha = document.getElementById('emq-ent-fecha')?.value;
   const receptor = (document.getElementById('emq-ent-receptor')?.value || '').trim() || null;
-  if (!fecha) { alert('Elija la fecha'); return; }
+  if (!fecha) { alert('Elegí la fecha'); return; }
   const btn = document.getElementById('emq-btn-entregar');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Registrando…'; }
   const ok = await emqCantConfirmarYEntregar(escId, emqSelItems('ent'), fecha, receptor, 'Registrada desde sesión de empaque', emqState.cant);
@@ -1729,7 +1729,7 @@ async function emqCantDeshacerUI() {
     emqState.ultimoEmpaque = null;
     alert(`✓ Deshecho: ${n} pieza(s) volvieron a bodega.`);
   } catch (e) {
-    alert('No se pudo deshacer todo: ' + e.message + '\n\nRevise Bodega → Movimientos.');
+    alert('No se pudo deshacer todo: ' + e.message + '\n\nRevisá Bodega → Movimientos.');
   } finally {
     _emqOcupado = false;
   }

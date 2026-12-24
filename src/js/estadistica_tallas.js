@@ -317,7 +317,7 @@ function renderTallasResumen() {
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button class="btn btn-sm ${f.soloCriticas ? 'btn-primary' : 'btn-ghost'}" onclick="onTallasFiltro('soloCriticas', ${!f.soloCriticas})" title="Mostrar solo las tallas que faltan o están al límite (balance ≤ 0), las más críticas arriba" style="font-weight:${f.soloCriticas ? '700' : '600'}"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-alerta"/></svg> Solo críticas</button>
         <button class="btn btn-sm ${f.modoTotal ? 'btn-primary' : 'btn-ghost'}" onclick="onTallasFiltro('modoTotal', ${!f.modoTotal})" title="Σ Total temporada: cuenta TODAS las piezas (incluye empacadas/entregadas), como el TOTAL del Excel. Apagado = solo lo pendiente.">Σ Total</button>
-        <button class="btn btn-ghost btn-sm" onclick="copiarTallasTabla()" title="Copiar la tabla al portapapeles — péguela directo en Excel o WhatsApp"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lista"/></svg> Copiar</button>
+        <button class="btn btn-ghost btn-sm" onclick="copiarTallasTabla()" title="Copiar la tabla al portapapeles — pegala directo en Excel o WhatsApp"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-lista"/></svg> Copiar</button>
         <button class="btn btn-ghost btn-sm" onclick="exportarTallasCSV()" title="Descargar la tabla como CSV (abre en Excel)"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-entrada"/></svg> CSV</button>
         <select onchange="onTallasFiltro('orientacionPDF', this.value)" title="Orientación del PDF" style="padding:6px 8px;font-size:12px;border:1px solid var(--borde);border-radius:6px;background:white">
           <option value="horizontal" ${(f.orientacionPDF||'horizontal')==='horizontal'?'selected':''}>📄 Horizontal</option>
@@ -538,7 +538,7 @@ function renderTallasResumen() {
     <div style="text-align:center;margin-top:8px;color:#888;font-size:11px">
       ${rows.length} fila(s). ${escEnCols
         ? 'Escuelas mostradas como columnas (necesidad por escuela).'
-        : 'Toque una fila para desglosar por escuela.'}
+        : 'Tocá una fila para desglosar por escuela.'}
     </div>
   `;
 }
@@ -579,7 +579,7 @@ async function exportarTallasPDF() {
     || { corte: f.incluirCorte, prod: f.incluirProd, bodega: f.incluirBodega, pool: f.incluirPool };
   const etiquetaDem = c._ultimoReporte.modoTotal ? 'Total' : 'Necesidad';
   if (rows.length === 0) {
-    alert('Sin filas para exportar con los filtros actuales. Ajuste los filtros y vuelva a intentar.');
+    alert('Sin filas para exportar con los filtros actuales. Ajustá los filtros y volvé a intentar.');
     return;
   }
 
@@ -930,8 +930,8 @@ async function exportarTallasPDF() {
         setTimeout(() => { try { win.print(); } catch (_) {} }, 500);
       } else {
         alert('No se pudo abrir el PDF (' + (e && e.message || e) +
-              ').\n\nPruebe tocar el botón otra vez. Si sigue sin funcionar, ' +
-              'cierre y reabra la app desde el ícono.');
+              ').\n\nProbá tocar el botón otra vez. Si sigue sin funcionar, ' +
+              'cerrá y reabrí la app desde el ícono.');
       }
     } catch (e2) {
       alert('Error al generar el PDF: ' + (e && e.message || e));
@@ -1011,7 +1011,7 @@ async function copiarTallasTabla() {
   const tsv = [d.head, ...d.filas].map(r => r.join('\t')).join('\n');
   try {
     await navigator.clipboard.writeText(tsv);
-    if (typeof showToast === 'function') showToast('✓ Tabla copiada — péguela en Excel, Sheets o WhatsApp', 'success');
+    if (typeof showToast === 'function') showToast('✓ Tabla copiada — pegala en Excel, Sheets o WhatsApp', 'success');
     else alert('✓ Tabla copiada al portapapeles');
   } catch (e) {
     alert('No se pudo copiar: ' + e.message);
