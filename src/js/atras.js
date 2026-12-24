@@ -5,7 +5,7 @@
 //      (en Registro, con la ficha de una escuela abierta, vuelve a la lista)
 //   2. si no, vuelve a la pantalla anterior;
 //   3. si no hay anterior y no está en Inicio, va a Inicio;
-//   4. en Inicio, sale de la app.
+//   4. en Inicio, sale de la app (pide un segundo toque).
 // Se deja siempre una entrada «trampa» en el historial para atrapar el atrás.
 // ══════════════════════════════════════════════════════════════════════
 const _atras = { armado: false, volviendo: false, pila: [] };
@@ -86,6 +86,15 @@ window.addEventListener('popstate', () => {
   const m = _atrasModalAbierto();
   if (m) { _atrasCerrarModal(m); _atrasArmar(); return; }
   const actual = _atrasVistaActiva();
+  // En Inicio no se regresa por pantallas viejas: se sale de la app (con un segundo toque, para no salirse sin querer).
+  if (actual === 'inicio') {
+    _atras.pila = [];
+    const ahora = Date.now();
+    if (ahora - (_atras.avisoSalir || 0) < 2500) { window.history.back(); return; }
+    _atras.avisoSalir = ahora;
+    if (typeof showToast === 'function') showToast('Toque atrás otra vez para salir', 'info', 2500);
+    _atrasArmar(); return;
+  }
   // Pantalla interna: la ficha de una escuela en Registro vuelve a la lista
   if (actual === 'registro' && typeof registroCantAtras === 'function' && registroCantAtras()) { _atrasArmar(); return; }
   while (_atras.pila.length) {

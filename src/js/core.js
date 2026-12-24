@@ -780,8 +780,16 @@ async function supaFetch(table, method = 'GET', body = null, params = '') {
     throw new Error('Su sesión se cerró. Entre de nuevo para seguir.');
   }
   const pedir = async tok => {
-    try { return await fetch(url, armar(tok)); }
-    catch (_) { throw new Error('No hay señal. Revise el internet e intente de nuevo.'); }
+    // Tope de espera: con señal muy mala la app se quedaba «pensando» sin fin.
+    // Solo al LEER: un guardado no se corta a medias (podría quedar hecho sin que la app lo sepa).
+    const ctl = method === 'GET' && typeof AbortController === 'function' ? new AbortController() : null;
+    const reloj = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
+    try { return await fetch(url, ctl ? { ...armar(tok), signal: ctl.signal } : armar(tok)); }
+    catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('La señal está muy lenta y no respondió. Intente de nuevo.');
+      throw new Error('No hay señal. Revise el internet e intente de nuevo.');
+    }
+    finally { if (reloj) clearTimeout(reloj); }
   };
   let res = await pedir(tok0);
   // 401 con sesión: antes de sacar a la persona, renovar la sesión y reintentar una vez.
@@ -1183,13 +1191,36 @@ async function gateApp() {
     } catch (_) {}
     return;
   }
-  const { data } = await cli.auth.getSession();
+  const { data, error } = await cli.auth.getSession();
   supaSession = data.session;
   if (supaSession) {
     showAuthOverlay(false);
     renderUserChip();
   } else {
     showAuthOverlay(true);
+    // Sin señal no se pudo renovar la sesión: no es que se haya cerrado. Se avisa y,
+    // al volver la señal, entra sola sin pedir la contraseña.
+    if (error || navigator.onLine === false) {
+      const al = document.getElementById('auth-alert');
+      if (al) al.innerHTML = '<div class="alert alert-warn">No hay señal. Al volver, la app entra sola.</div>';
+      const reintentar = async () => {
+        if (supaSession) return;
+        try {
+          const r = await cli.auth.getSession();
+          if (r.data && r.data.session) {
+            supaSession = r.data.session;
+            if (al) al.innerHTML = '';
+            showAuthOverlay(false);
+            renderUserChip();
+            arrancarInicio();
+            return;
+          }
+        } catch (_) { /* sigue sin señal */ }
+        setTimeout(reintentar, 10000);
+      };
+      window.addEventListener('online', reintentar, { once: true });
+      setTimeout(reintentar, 10000);
+    }
   }
 }
 
