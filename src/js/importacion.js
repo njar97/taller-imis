@@ -50,7 +50,7 @@ function parsearTexto(texto) {
 async function procesarArchivo() {
   const fileInput = document.getElementById('import-file');
   const file = fileInput.files[0];
-  if (!file) { alert('Elija un archivo'); return; }
+  if (!file) { alert('Elegí un archivo'); return; }
   
   try {
     const texto = await file.text();
@@ -61,7 +61,7 @@ async function procesarArchivo() {
 
 function procesarTexto() {
   const texto = document.getElementById('import-textarea').value;
-  if (!texto.trim()) { alert('Pegue los datos primero'); return; }
+  if (!texto.trim()) { alert('Pegá los datos primero'); return; }
   
   const { headers, filas } = parsearTexto(texto);
   
@@ -139,7 +139,7 @@ function renderPaso2Mapeo() {
   
   cont.innerHTML = `
     <div class="alert alert-info" style="font-size:12px;margin-bottom:10px">
-      ${filas.length} filas detectadas. Revise el mapeo de columnas y luego previsualice.
+      ${filas.length} filas detectadas. Revisá el mapeo de columnas y luego previsualizá.
     </div>
     
     <div class="card" style="padding:10px;margin-bottom:10px">

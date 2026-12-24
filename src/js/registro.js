@@ -277,7 +277,7 @@ async function guardarNuevaEscuela() {
       codigo_cde: codigo, nombre, director, telefono,
       grupo_produccion: grupo, activa: true,
     });
-    alert('Escuela agregada. Puede cargar alumnos desde el Tallaje.');
+    alert('Escuela agregada. Podés cargar alumnos desde el Tallaje.');
     cerrarNuevaEscuela();
     await cargarEscuelasTemporada();
   } catch(e) { alert('Error: ' + e.message); }

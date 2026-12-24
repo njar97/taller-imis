@@ -44,7 +44,7 @@ function renderAsignaciones() {
 
   if (filtradas.length === 0) {
     const msg = asignTabActual === 'activas' 
-      ? 'No hay asignaciones activas. Cree una con "+ Nueva".'
+      ? 'No hay asignaciones activas. Creá una con "+ Nueva".'
       : `No hay asignaciones ${asignTabActual}.`;
     cont.innerHTML = `<div class="alert alert-info">${msg}</div>`;
     return;
@@ -193,10 +193,10 @@ async function abrirNuevaAsignacion() {
     [...cortes.entries()].sort((a,b)=>a[1].localeCompare(b[1])).map(([k,l]) => `<option value="${k}">Corte ${l}</option>`).join('');
 
   // Operaciones (vacío hasta que se elija prenda)
-  document.getElementById('asig-operacion').innerHTML = '<option value="">— Elija prenda primero —</option>';
+  document.getElementById('asig-operacion').innerHTML = '<option value="">— Elegí prenda primero —</option>';
   
   // Bultos lista
-  document.getElementById('asig-bultos-lista').innerHTML = '<div class="text-muted" style="font-size:12px">Elija operación primero...</div>';
+  document.getElementById('asig-bultos-lista').innerHTML = '<div class="text-muted" style="font-size:12px">Elegí operación primero...</div>';
   document.getElementById('asig-cuenta').textContent = '';
   
   // Fecha = hoy
@@ -215,7 +215,7 @@ function asigRefrescarOps() {
   const prenda = document.getElementById('asig-prenda').value;
   const sel = document.getElementById('asig-operacion');
   if (!prenda || !operacionesCache[prenda]) {
-    sel.innerHTML = '<option value="">— Elija prenda primero —</option>';
+    sel.innerHTML = '<option value="">— Elegí prenda primero —</option>';
   } else {
     sel.innerHTML = '<option value="">— Elegir operación —</option>' +
       operacionesCache[prenda].map(o => `<option value="${o.id}">${o.orden}. ${o.nombre}</option>`).join('');
@@ -230,7 +230,7 @@ function asigRefrescarBultos() {
   const cont = document.getElementById('asig-bultos-lista');
   
   if (!prenda || !operacionId) {
-    cont.innerHTML = '<div class="text-muted" style="font-size:12px">Elija prenda y operación primero...</div>';
+    cont.innerHTML = '<div class="text-muted" style="font-size:12px">Elegí prenda y operación primero...</div>';
     document.getElementById('asig-cuenta').textContent = '';
     return;
   }
@@ -280,9 +280,9 @@ async function guardarAsignacion() {
   const observaciones = document.getElementById('asig-observaciones').value.trim() || null;
   const bultosIds = Array.from(document.querySelectorAll('.asig-check:checked')).map(c => c.dataset.bultoId);
 
-  if (!operariaId) { alert('Elija una operaria'); return; }
-  if (!operacionId) { alert('Elija una operación'); return; }
-  if (bultosIds.length === 0) { alert('Marque al menos un bulto'); return; }
+  if (!operariaId) { alert('Elegí una operaria'); return; }
+  if (!operacionId) { alert('Elegí una operación'); return; }
+  if (bultosIds.length === 0) { alert('Marcá al menos un bulto'); return; }
 
   try {
     // 1. Crear asignación

@@ -301,7 +301,7 @@ function renderAlumnosGlobal() {
       <!-- Fila 1: buscar + acciones principales -->
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
         <input type="text" placeholder="🔍 Filtrar esta lista por nombre..." value="${c.busqueda}"
-          title="Filtra los alumnos ya cargados en esta lista. Para buscar en TODA la app, use el buscador del encabezado (Ctrl+K)."
+          title="Filtra los alumnos ya cargados en esta lista. Para buscar en TODA la app, usá el buscador del encabezado (Ctrl+K)."
           oninput="alumnosGlobalCache.busqueda = this.value; alumnosGlobalCache.pagina = 1; scheduleRenderAlumnos()"
           style="flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--borde);border-radius:6px;font-size:14px">
         <button class="btn btn-success btn-sm" onclick="abrirNuevoAlumno()">+ Nuevo alumno</button>
@@ -512,7 +512,7 @@ function agEditarTalla(btn, alumnoId, pieza) {
   if (!a) return;
   const prenda = pieza === 'top' ? a.prenda_top : a.prenda_bottom;
   if (!prenda) {
-    alert('Este alumno no tiene prenda ' + (pieza === 'top' ? 'de arriba' : 'de abajo') + ' definida — abra su ficha y asígnele sexo y grado primero.');
+    alert('Este alumno no tiene prenda ' + (pieza === 'top' ? 'de arriba' : 'de abajo') + ' definida — abrí su ficha y asignale sexo y grado primero.');
     return;
   }
   const pref = AE_PRENDA_PREFIX[prenda] || '';
@@ -543,7 +543,7 @@ function agEditarTalla(btn, alumnoId, pieza) {
       style="width:100%;padding:6px 8px;border:1px solid var(--borde);border-radius:6px;font-size:13px;margin-bottom:6px">
     <div class="ag-picker-chips" style="display:flex;flex-wrap:wrap;gap:4px;max-height:180px;overflow-y:auto"></div>
     <div style="display:flex;gap:6px;align-items:center;font-size:10px;color:#888;border-top:1px dashed var(--borde);margin-top:6px;padding-top:5px">
-      <span style="flex:1">¿No está? Escríbala completa (ej. ${pref}12-3L) y</span>
+      <span style="flex:1">¿No está? Escribila completa (ej. ${pref}12-3L) y</span>
       <button class="ag-picker-otra btn btn-ghost btn-sm" style="font-size:11px;padding:3px 8px">Usar ✓</button>
     </div>`;
   const input = el.querySelector('input');
@@ -927,8 +927,8 @@ function aeRender() {
   });
 
   // Labels de prenda sugerida
-  document.getElementById('ae-pt-label').textContent = aeState.prendaTop || '— elija sexo + grado —';
-  document.getElementById('ae-pb-label').textContent = aeState.prendaBot || '— elija sexo + grado —';
+  document.getElementById('ae-pt-label').textContent = aeState.prendaTop || '— elegí sexo + grado —';
+  document.getElementById('ae-pb-label').textContent = aeState.prendaBot || '— elegí sexo + grado —';
 
   // Selects de override
   document.getElementById('ae-prenda-top-sel').value = aeState.manualTop ? aeState.prendaTop : '';
@@ -949,7 +949,7 @@ function aeRenderChips(slot) {
   const cont = document.getElementById(slot === 'top' ? 'ae-tt-chips' : 'ae-tb-chips');
   if (!cont) return;
   if (!prenda) {
-    cont.innerHTML = '<span style="color:#aaa;font-size:11px">elija prenda primero</span>';
+    cont.innerHTML = '<span style="color:#aaa;font-size:11px">elegí prenda primero</span>';
   } else if (opts.tallas.length === 0) {
     cont.innerHTML = '<span style="color:#aaa;font-size:11px">sin tallas en catálogo</span>';
   } else {
@@ -1319,9 +1319,9 @@ async function abrirNuevoAlumno() {
     const opts = Object.values(c.escuelas)
       .filter(e => e.activa !== false)
       .sort((a,b) => (a.alias||a.nombre).localeCompare(b.alias||b.nombre));
-    if (opts.length === 0) { alert('No hay escuelas activas. Cargue una primero.'); return; }
+    if (opts.length === 0) { alert('No hay escuelas activas. Cargá una primero.'); return; }
     const lista = opts.map((e,i) => `${i+1}. ${e.alias || e.nombre}`).join('\n');
-    const ans = await pedirTexto(`Para qué escuela?\n\n${lista}\n\nEscriba el número o el alias:`);
+    const ans = await pedirTexto(`Para qué escuela?\n\n${lista}\n\nEscribí el número o el alias:`);
     if (!ans) return;
     const num = parseInt(ans, 10);
     if (!isNaN(num) && num >= 1 && num <= opts.length) {
@@ -1331,7 +1331,7 @@ async function abrirNuevoAlumno() {
         (e.alias || '').toLowerCase() === ans.toLowerCase() ||
         (e.nombre || '').toLowerCase().includes(ans.toLowerCase())
       );
-      if (!match) { alert('No encontré esa escuela. Pruebe con el número.'); return; }
+      if (!match) { alert('No encontré esa escuela. Probá con el número.'); return; }
       escuelaId = match.id;
     }
   }
@@ -1458,7 +1458,7 @@ function generarResumenFiltros() {
   return `
     <div style="font-size:12px;color:#555"><strong>Filtros activos:</strong> ${partes.join(' · ')}</div>
     <div style="font-size:12px;color:#555;margin-top:2px"><strong>Coincidencias con tallas:</strong> ${n}</div>
-    <div style="font-size:10px;color:#888;margin-top:2px">Para cambiarlos, cierre este diálogo y ajuste en la página.</div>
+    <div style="font-size:10px;color:#888;margin-top:2px">Para cambiarlos, cerrá este diálogo y ajustá en la página.</div>
   `;
 }
 
@@ -1507,7 +1507,7 @@ function _ejecutarGenerarEtiquetas(ordenSeleccion, { soloEmpacados = false, incl
   }
 
   if (lista.length === 0) {
-    alert('No hay alumnos para etiquetar con esos filtros.\nRevise los filtros activos (escuela, nivel, estado, búsqueda) y asegúrese de que tengan tallas cargadas.');
+    alert('No hay alumnos para etiquetar con esos filtros.\nRevisá los filtros activos (escuela, nivel, estado, búsqueda) y asegurate de que tengan tallas cargadas.');
     return;
   }
 
@@ -1601,7 +1601,7 @@ function cargarHtml2Pdf() {
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
     s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar la librería PDF (verifique conexión).'));
+    s.onerror = () => reject(new Error('No se pudo cargar la librería PDF (verificá conexión).'));
     document.head.appendChild(s);
   });
   return window._html2pdfPromise;
@@ -1618,7 +1618,7 @@ async function generarPdfDirecto(html, filename) {
     const ok = await confirmar(
       `Vas a generar ${numEtiq.toLocaleString()} etiquetas en un celular.\n\n` +
       `Esto puede tardar mucho o bloquear el navegador.\n\n` +
-      `Recomendación: filtre por una escuela o use la PC.\n\n` +
+      `Recomendación: filtrá por una escuela o usá la PC.\n\n` +
       `¿Continuar igual?`
     );
     if (!ok) return;
@@ -1735,7 +1735,7 @@ async function generarPdfDirecto(html, filename) {
   if (typeof html2pdf !== 'function') {
     document.body.removeChild(wrap);
     document.body.removeChild(overlay);
-    alert('No se pudo cargar la librería PDF. Verifique su conexión a internet y intente de nuevo.');
+    alert('No se pudo cargar la librería PDF. Verificá tu conexión a internet y reintentá.');
     return;
   }
 
@@ -1757,7 +1757,7 @@ async function generarPdfDirecto(html, filename) {
     if (msg) msg.textContent = '✓ Descarga iniciada';
     await new Promise(r => setTimeout(r, 700));
   } catch (e) {
-    alert('Error generando PDF: ' + (e.message || e) + '\n\nPruebe con menos etiquetas (filtre por escuela).');
+    alert('Error generando PDF: ' + (e.message || e) + '\n\nProbá con menos etiquetas (filtrá por escuela).');
   } finally {
     if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
     if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
@@ -1994,7 +1994,7 @@ function renderHojaEtiquetas(grupos, cols, incluirObs, escuelasMap, tempCodeHdr,
             if (btn) { btn.textContent = '📥 Descargar PDF'; btn.disabled = false; }
           }).catch(function(e){
             if (btn) { btn.textContent = '📥 Descargar PDF'; btn.disabled = false; }
-            alert('Error generando PDF: ' + e.message + '\\n\\nUse el botón "Imprimir" como alternativa.');
+            alert('Error generando PDF: ' + e.message + '\\n\\nUsá el botón "Imprimir" como alternativa.');
           });
         }
         window.addEventListener('load', function() {

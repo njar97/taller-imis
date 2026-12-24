@@ -244,7 +244,7 @@ function showToast(msg, type = 'info', ms = 5000) {
   const toast = document.createElement('div');
   toast.style.cssText = `pointer-events:auto;background:${c.bg};border-left:4px solid ${c.border};color:${c.text};padding:10px 14px;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);font-size:13px;max-width:420px;width:auto;cursor:pointer;font-family:Arial,sans-serif;line-height:1.4`;
   toast.textContent = msg;
-  toast.title = 'Toque para cerrar';
+  toast.title = 'Tocá para cerrar';
   toast.onclick = () => toast.remove();
   cont.appendChild(toast);
   setTimeout(() => { if (toast.parentNode) toast.remove(); }, ms);
@@ -779,15 +779,11 @@ async function supaFetch(table, method = 'GET', body = null, params = '') {
     pedirEntrar();
     throw new Error('Su sesión se cerró. Entre de nuevo para seguir.');
   }
-  const pedir = async tok => {
-    try { return await fetch(url, armar(tok)); }
-    catch (_) { throw new Error('No hay señal. Revise el internet e intente de nuevo.'); }
-  };
-  let res = await pedir(tok0);
+  let res = await fetch(url, armar(tok0));
   // 401 con sesión: antes de sacar a la persona, renovar la sesión y reintentar una vez.
   if (res.status === 401 && authToken()) {
     const nuevo = await authRenovar();
-    if (nuevo) res = await pedir(nuevo);
+    if (nuevo) res = await fetch(url, armar(nuevo));
   }
   if (!res.ok) {
     const errText = await res.text();
@@ -797,13 +793,13 @@ async function supaFetch(table, method = 'GET', body = null, params = '') {
     if (res.status === 401 && authToken()) {
       console.warn('[supaFetch] 401 — sesión expirada en', table);
       if (typeof showToast === 'function') {
-        showToast('Su sesión se venció. Entre de nuevo para seguir.', 'warn', 6000);
+        showToast('Tu sesión expiró. Iniciá sesión de nuevo para seguir.', 'warn', 6000);
       }
       if (typeof doLogout === 'function') {
         // Disparar logout async sin esperarlo para no agregar latencia
         Promise.resolve().then(() => doLogout()).catch(() => {});
       }
-      throw new Error('Su sesión se venció. Entre de nuevo.');
+      throw new Error('Sesión expirada. Iniciá sesión de nuevo.');
     }
     // Otros errores: intentar extraer .message del JSON. Si no es JSON,
     // usar el texto directo (limitado para no inundar al usuario).
@@ -811,9 +807,7 @@ async function supaFetch(table, method = 'GET', body = null, params = '') {
     try { const j = JSON.parse(errText); msg = j.message || j.error || errText; } catch (_) {}
     throw new Error(msg.slice(0, 300));
   }
-  if (method === 'DELETE' || res.status === 204) return null;
-  const cuerpo = await res.text();
-  return cuerpo ? JSON.parse(cuerpo) : null;
+  return method === 'DELETE' ? null : res.json();
 }
 
 // Pagina en chunks para sortear el max-rows del backend (1000 por defecto).
@@ -983,7 +977,7 @@ function aplicarModoOperario() {
   if (rolEl) {
     rolEl.textContent = esOperario
       ? '👷 Modo operario — datos sensibles (contrato/costos) ocultos'
-      : '🔓 Admin — ve todos los datos';
+      : '🔓 Admin — ves todos los datos';
     rolEl.style.color = esOperario ? 'var(--naranja)' : 'var(--verde)';
   }
 }
@@ -1022,7 +1016,7 @@ function setAuthMode(mode) {
   if (mode === 'login') {
     fE.style.display = ''; fP.style.display = ''; fN.style.display = 'none';
     btn.textContent = 'Entrar';
-    sub.textContent = 'Entre con su correo y su contraseña';
+    sub.textContent = 'Iniciá sesión para continuar';
     lF.style.display = ''; lL.style.display = 'none';
     document.getElementById('auth-pass').required = true;
     document.getElementById('auth-email').required = true;
@@ -1030,7 +1024,7 @@ function setAuthMode(mode) {
   } else if (mode === 'forgot') {
     fE.style.display = ''; fP.style.display = 'none'; fN.style.display = 'none';
     btn.textContent = 'Enviar instrucciones';
-    sub.textContent = 'Le mandamos un correo con un enlace para cambiar su contraseña';
+    sub.textContent = 'Te enviamos un email con un link para resetear tu contraseña';
     lF.style.display = 'none'; lL.style.display = '';
     document.getElementById('auth-pass').required = false;
     document.getElementById('auth-email').required = true;
@@ -1038,7 +1032,7 @@ function setAuthMode(mode) {
   } else if (mode === 'reset') {
     fE.style.display = 'none'; fP.style.display = 'none'; fN.style.display = '';
     btn.textContent = 'Guardar nueva contraseña';
-    sub.textContent = 'Escriba su nueva contraseña';
+    sub.textContent = 'Ingresá tu nueva contraseña';
     lF.style.display = 'none'; lL.style.display = '';
     document.getElementById('auth-pass').required = false;
     document.getElementById('auth-email').required = false;
@@ -1076,7 +1070,7 @@ async function doLogin(ev) {
     if (typeof initAuditRoleTab === 'function') initAuditRoleTab();
     if (typeof prodEntrarPorEnlace === 'function') prodEntrarPorEnlace();
   } catch (e) {
-    alertEl.innerHTML = `<div class="alert alert-error">${/invalid login/i.test(e.message || '') ? 'El correo o la contraseña no son correctos' : /fetch|network/i.test(e.message || '') ? 'No hay señal. Revise el internet e intente de nuevo.' : (e.message || 'No se pudo entrar')}</div>`;
+    alertEl.innerHTML = `<div class="alert alert-error">${e.message || 'Error de login'}</div>`;
   } finally {
     btn.disabled = false;
     btn.textContent = 'Entrar';
@@ -1091,7 +1085,7 @@ async function doForgotPassword(ev) {
   const btn = document.getElementById('auth-submit');
   alertEl.innerHTML = '';
   if (!email) {
-    alertEl.innerHTML = '<div class="alert alert-error">Escriba su correo</div>';
+    alertEl.innerHTML = '<div class="alert alert-error">Ingresá tu email</div>';
     return false;
   }
   btn.disabled = true;
@@ -1102,7 +1096,7 @@ async function doForgotPassword(ev) {
     const redirectTo = window.location.origin + window.location.pathname;
     const { error } = await cli.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) throw error;
-    alertEl.innerHTML = '<div class="alert alert-success">Listo. Revise su correo: el enlace vence en 1 hora.</div>';
+    alertEl.innerHTML = '<div class="alert alert-success">Listo. Revisá tu email — el link expira en 1 hora.</div>';
   } catch (e) {
     alertEl.innerHTML = `<div class="alert alert-error">${e.message || 'No se pudo enviar el mail'}</div>`;
   } finally {
@@ -1175,12 +1169,6 @@ async function gateApp() {
   if (!cli) {
     // SDK no cargó (offline / CDN bloqueado): dejá pasar con anon key como fallback.
     console.warn('Supabase SDK no disponible — modo legacy con anon key');
-    try {
-      const d = document.createElement('div');
-      d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:Arial,sans-serif';
-      d.innerHTML = '<div style="font-size:20px;font-weight:700">No se pudo abrir la app</div><div style="font-size:15px;color:#555">No hay señal. Revise el internet.</div><button type="button" onclick="location.reload()" style="min-height:50px;padding:10px 22px;border:0;border-radius:12px;background:#1F4E79;color:#fff;font-size:17px;font-weight:700">Volver a intentar</button>';
-      document.body.appendChild(d);
-    } catch (_) {}
     return;
   }
   const { data } = await cli.auth.getSession();
@@ -1198,12 +1186,6 @@ function mostrarAlerta(sec, tipo, msg) {
   if (!el) return;
   el.innerHTML = `<div class="alert alert-${tipo==='error'?'error':(tipo==='warn'?'warn':'success')}">${msg}</div>`;
   setTimeout(() => el.innerHTML='', 5000);
-  // El aviso de arriba no se ve si la pantalla es larga: también sale abajo, donde está el dedo.
-  try {
-    const d = document.createElement('div'); d.innerHTML = String(msg == null ? '' : msg);
-    const txt = (d.textContent || '').trim();
-    if (txt) showToast(txt, tipo === 'error' ? 'error' : tipo === 'warn' ? 'warn' : 'success', 7000);
-  } catch (_) {}
 }
 
 function previewFoto(input, previewId, labelId) {

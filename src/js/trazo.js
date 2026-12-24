@@ -93,16 +93,16 @@ function recalcYardas() {
   const calc = capas * ydLienzo;
   const hint = document.getElementById('t-yardas-hint');
   if (capas > 0 && ydLienzo > 0) {
-    hint.innerHTML = `Cálculo: ${capas} × ${ydLienzo} = <strong>${calc.toFixed(1)} yd</strong>. Toque «Calc» para aplicar.`;
+    hint.innerHTML = `Cálculo: ${capas} × ${ydLienzo} = <strong>${calc.toFixed(1)} yd</strong>. Tocá «Calc» para aplicar.`;
   } else {
-    hint.textContent = 'Tip: capas × yardas por lienzo. Se puede cambiar por otro valor.';
+    hint.textContent = 'Tip: capas × yardas por lienzo. Editable si preferís otro valor.';
   }
 }
 
 function aplicarYardasCalc() {
   const capas = parseFloat(document.getElementById('t-capas').value) || 0;
   const ydLienzo = parseFloat(document.getElementById('t-yd-por-lienzo').value) || 0;
-  if (capas <= 0 || ydLienzo <= 0) { mostrarAlerta('trazo','error','Ingrese capas y yardas por lienzo primero.'); return; }
+  if (capas <= 0 || ydLienzo <= 0) { mostrarAlerta('trazo','error','Ingresá capas y yardas por lienzo primero.'); return; }
   document.getElementById('t-yardas').value = (capas * ydLienzo).toFixed(1);
 }
 
@@ -157,7 +157,7 @@ function agregarTallaTrazo() {
       </div>
       <div class="key-wrap">
         <label>Talla (KEY)</label>
-        <input type="text" data-tt-id="${id}" data-ttrazo-key="1" placeholder="Elija prenda primero"
+        <input type="text" data-tt-id="${id}" data-ttrazo-key="1" placeholder="Elegí prenda primero"
                oninput="onKeyInput(${id})"
                onfocus="onKeyInput(${id})"
                onblur="setTimeout(()=>cerrarDropdownKey(${id}),200)"
@@ -179,7 +179,7 @@ function agregarTallaTrazo() {
     <div class="talla-complemento" id="comp-${id}" style="display:none">
       <label>Complementa con (otra talla par):</label>
       <select data-tt-id="${id}" data-ttrazo-complemento="1" onchange="onComplementoChange(${id})">
-        <option value="">— Elija primero una KEY —</option>
+        <option value="">— Elegí primero una KEY —</option>
       </select>
       <div class="complemento-info"></div>
     </div>
@@ -228,7 +228,7 @@ function onPrendaTallaChange(id) {
   } else {
     keyInp.disabled = true;
     keyInp.value = '';
-    keyInp.placeholder = 'Elija prenda primero';
+    keyInp.placeholder = 'Elegí prenda primero';
   }
 }
 
@@ -247,7 +247,7 @@ function actualizarPrendasPermitidasTodas() {
       const row = document.getElementById(`ttrazo-${id}`);
       if (row) {
         const keyInp = row.querySelector('[data-ttrazo-key]');
-        if (keyInp) { keyInp.value = ''; keyInp.disabled = true; keyInp.placeholder = 'Elija prenda primero'; }
+        if (keyInp) { keyInp.value = ''; keyInp.disabled = true; keyInp.placeholder = 'Elegí prenda primero'; }
       }
     } else {
       sel.innerHTML = opts;
@@ -300,7 +300,7 @@ function onKeyInput(id) {
   const existeExacta = opciones.some(o => o.key.toUpperCase() === q);
   let html = '';
   if (opciones.length === 0 && !q) {
-    html = '<div class="key-option text-muted" style="font-style:italic">Escriba para buscar o elija de la lista...</div>';
+    html = '<div class="key-option text-muted" style="font-style:italic">Escribí para buscar o elegí de la lista...</div>';
   } else {
     html = opciones.map(o => `
       <div class="key-option" onmousedown="seleccionarKey(${id},'${o.key.replace(/'/g,"\\'")}')">
@@ -308,7 +308,7 @@ function onKeyInput(id) {
       </div>
     `).join('');
     if (totalMatches > LIMITE) {
-      html += `<div class="key-option text-muted" style="font-style:italic;font-size:11px">... y ${totalMatches - LIMITE} más. Escriba más para filtrar.</div>`;
+      html += `<div class="key-option text-muted" style="font-style:italic;font-size:11px">... y ${totalMatches - LIMITE} más. Escribí más para filtrar.</div>`;
     }
   }
   if (q && !existeExacta) {
@@ -472,7 +472,7 @@ function actualizarSugerenciasComplemento(idFila) {
   const prevVal = sel.value;
 
   if (!keyPrincipal) {
-    sel.innerHTML = '<option value="">— Elija primero una KEY —</option>';
+    sel.innerHTML = '<option value="">— Elegí primero una KEY —</option>';
     return;
   }
 
@@ -700,7 +700,7 @@ async function confirmarMiniModal() {
 
   if (ctx.tipo === 'otraTalla') {
     const sel = document.getElementById('mm-select');
-    if (!sel || !sel.value) { alert('Elija una talla'); return; }
+    if (!sel || !sel.value) { alert('Elegí una talla'); return; }
     const keyElegida = sel.value;
     cerrarMiniModal();
     const rowSel = document.getElementById(`ttrazo-${ctx.idFila}`).querySelector('[data-ttrazo-complemento]');
@@ -752,10 +752,10 @@ async function guardarTrazo() {
   const letraCorte = (document.getElementById('t-letra-corte').value||'').toUpperCase().trim();
   if (!fecha) { mostrarAlerta('trazo','error','Fecha es obligatoria.'); return; }
   if (!letraCorte) { mostrarAlerta('trazo','error','Letra del corte es obligatoria.'); return; }
-  if (coloresSeleccionados.size === 0) { mostrarAlerta('trazo','error','Elija al menos un color de tela.'); return; }
+  if (coloresSeleccionados.size === 0) { mostrarAlerta('trazo','error','Elegí al menos un color de tela.'); return; }
 
   const tallas = recolectarTallasTrazo();
-  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregue al menos 1 talla marcada con letra y KEY.'); return; }
+  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregá al menos 1 talla marcada con letra y KEY.'); return; }
 
   const letras = tallas.map(t => t.letra);
   if (new Set(letras).size !== letras.length) { mostrarAlerta('trazo','error','Las letras de tallas deben ser únicas.'); return; }

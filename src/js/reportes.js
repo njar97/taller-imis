@@ -723,7 +723,7 @@ function _htmlResumenEjecutivo(d) {
 
       <h2>Tela utilizada vs recibida</h2>
       ${!tieneRecibida ? `
-        <div class="alert">No hay tela registrada como recibida en el contrato. Cargue los valores en el formulario de escuela (Registro → ✏ Editar escuela) para que el balance se muestre.</div>
+        <div class="alert">No hay tela registrada como recibida en el contrato. Cargá los valores en el formulario de escuela (Registro → ✏ Editar escuela) para que el balance se muestre.</div>
       ` : ''}
 
       <table class="t">
@@ -812,7 +812,7 @@ function _esc(s) {
 
 function abrirVentanaImpresion(html) {
   const win = window.open('', '_blank', 'width=900,height=700');
-  if (!win) { alert('Tu navegador bloqueó la ventana. Permita popups y intente de nuevo.'); return; }
+  if (!win) { alert('Tu navegador bloqueó la ventana. Permití popups y reintentá.'); return; }
   win.document.open();
   win.document.write(html);
   win.document.close();

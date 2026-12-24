@@ -140,7 +140,7 @@ async function verDetalle(tipo, id) {
           </div>
         `;
       } else {
-        html += `<div class="detalle-seccion"><div class="alert alert-info">Bultos pendientes de capturar (use el asistente de Bulto).</div></div>`;
+        html += `<div class="detalle-seccion"><div class="alert alert-info">Bultos pendientes de capturar (usá el asistente de Bulto).</div></div>`;
       }
       if (tend.observaciones_generales) html += `<div class="detalle-seccion"><div class="detalle-seccion-titulo">Observaciones</div><p>${tend.observaciones_generales}</p></div>`;
       if (tend.trazo_id) html += `<div class="detalle-seccion"><button class="btn btn-ghost btn-sm btn-block" onclick="verDetalle('trazo','${tend.trazo_id}')"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-carpeta"/></svg> Ver la ficha completa del corte (trazo → producción)</button></div>`;
@@ -269,7 +269,7 @@ async function editarTrazo(id) {
     const fLbl = document.getElementById('t-foto-label');
     if (trazo.foto_url) {
       fPrev.src = trazo.foto_url; fPrev.style.display = 'block';
-      fLbl.textContent = 'Imagen actual del trazo · toque para cambiarla';
+      fLbl.textContent = 'Imagen actual del trazo · tocá para cambiarla';
     } else {
       fPrev.removeAttribute('src'); fPrev.style.display = 'none';
       fLbl.textContent = 'Toca para tomar o adjuntar foto';
@@ -331,7 +331,7 @@ async function editarTrazo(id) {
     // Listener temporal: usamos onclick distinto
     btn.onclick = () => guardarEdicionTrazo(id);
 
-    mostrarAlerta('trazo','success','Editando trazo. Haga cambios y guarde.');
+    mostrarAlerta('trazo','success','Editando trazo. Hacé cambios y guardá.');
   } catch(e) {
     alert('Error al cargar trazo: ' + e.message);
   }
@@ -348,10 +348,10 @@ async function guardarEdicionTrazo(id) {
   if (!letraCorte && letraVieja) { mostrarAlerta('trazo','error','Letra del corte es obligatoria.'); return; }
   // El nombre solo sigue a la letra cuando era la misma letra; «Plan T1» no se pisa.
   const codigoNuevo = (!codigoViejo || codigoViejo === letraVieja) ? (letraCorte || codigoViejo) : codigoViejo;
-  if (coloresSeleccionados.size === 0) { mostrarAlerta('trazo','error','Elija al menos un color.'); return; }
+  if (coloresSeleccionados.size === 0) { mostrarAlerta('trazo','error','Elegí al menos un color.'); return; }
 
   const tallas = recolectarTallasTrazo();
-  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregue al menos 1 talla.'); return; }
+  if (tallas.length === 0) { mostrarAlerta('trazo','error','Agregá al menos 1 talla.'); return; }
   const letras = tallas.map(t => t.letra);
   if (new Set(letras).size !== letras.length) { mostrarAlerta('trazo','error','Letras de tallas deben ser únicas.'); return; }
 
@@ -507,7 +507,7 @@ async function editarTendido(id) {
     btn.textContent = '💾 Guardar cambios';
     btn.onclick = () => guardarEdicionTendido(id);
 
-    mostrarAlerta('tendido','success','Editando tendido. Haga cambios y guarde.');
+    mostrarAlerta('tendido','success','Editando tendido. Hacé cambios y guardá.');
   } catch(e) {
     alert('Error al cargar tendido: ' + e.message);
   }
@@ -519,7 +519,7 @@ async function guardarEdicionTendido(id) {
   // Los renglones nuevos que quedaron vacíos no se guardan.
   const rollos = [...document.querySelectorAll('.rollo-card')].filter(c => c.dataset.rolloIdRemoto ||
     ['yardas_rollo','lienzos_salidos'].some(f => (c.querySelector(`[data-tfield="${f}"]`).value || '') !== ''));
-  if (!rollos.length) { mostrarAlerta('tendido','error','Agregue al menos 1 rollo.'); return; }
+  if (!rollos.length) { mostrarAlerta('tendido','error','Agregá al menos 1 rollo.'); return; }
 
   const btn = document.getElementById('btn-guardar-tendido');
   btn.textContent = '⏳ Guardando...';

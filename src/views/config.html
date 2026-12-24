@@ -20,7 +20,7 @@
     <!-- Índice de reportes: lista única que apunta a TODOS los reportes -->
     <div class="card">
       <div class="card-title"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-carpeta"/></svg> Índice de reportes</div>
-      <div class="text-muted mb8" style="font-size:12px">Todos los reportes de la app en un solo lugar. El botón lo lleva a donde está cada uno.</div>
+      <div class="text-muted mb8" style="font-size:12px">Todos los reportes de la app en un solo lugar. El botón te lleva a donde está cada uno.</div>
       <div style="display:flex;flex-direction:column;gap:6px">
 
         <div class="oculto-2026" style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--borde);border-radius:8px">
@@ -59,7 +59,7 @@
           </div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
             <select id="cfg-rep-pdf-escuela" style="flex:1;min-width:160px;padding:6px 8px">
-              <option value="">Toque 🔄 para cargar las escuelas…</option>
+              <option value="">Tocá 🔄 para cargar las escuelas…</option>
             </select>
             <button class="btn btn-ghost btn-sm" onclick="cfgCargarEscuelasPDF()" title="Cargar lista de escuelas"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
             <button class="btn btn-primary btn-sm" onclick="cfgAbrirReportesPDF()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-imprimir"/></svg> Generar PDF</button>
@@ -83,14 +83,14 @@
         <summary style="cursor:pointer;list-style:none;padding:10px 12px;background:#F5F7FA;border-radius:8px;font-weight:600;font-size:13px;color:#1F4E79;display:flex;justify-content:space-between;align-items:center;user-select:none">
           <span><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-avance"/></svg> Histórico <span style="font-weight:400;color:#888;font-size:11px">— comparativo entre temporadas</span></span><span style="opacity:0.6;font-size:11px">▼</span>
         </summary>
-        <div id="historico-contenido" style="padding-top:10px"><div class="text-muted" style="padding:16px;text-align:center">Abra esta sección para cargar el histórico…</div></div>
+        <div id="historico-contenido" style="padding-top:10px"><div class="text-muted" style="padding:16px;text-align:center">Abrí esta sección para cargar el histórico…</div></div>
       </details>
 
       <details id="cfg-rep-costos" class="dato-sensible oculto-2026" ontoggle="if(this.open && typeof initCostos==='function') initCostos()">
         <summary style="cursor:pointer;list-style:none;padding:10px 12px;background:#F5F7FA;border-radius:8px;font-weight:600;font-size:13px;color:#1F4E79;display:flex;justify-content:space-between;align-items:center;user-select:none">
           <span><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-moneda"/></svg> Costos <span style="font-weight:400;color:#888;font-size:11px">— mano de obra por nivel × sexo</span></span><span style="opacity:0.6;font-size:11px">▼</span>
         </summary>
-        <div id="est-sub-costos-view" style="padding-top:10px"><div class="text-muted" style="padding:16px;text-align:center">Abra esta sección para cargar los costos…</div></div>
+        <div id="est-sub-costos-view" style="padding-top:10px"><div class="text-muted" style="padding:16px;text-align:center">Abrí esta sección para cargar los costos…</div></div>
       </details>
     </div>
 
@@ -104,7 +104,7 @@
         <div class="field" style="margin:0;flex:1;min-width:200px">
           <label>Escuela</label>
           <select id="he-escuela-sel" style="padding:6px 8px;width:100%">
-            <option value="">Cargue la lista primero…</option>
+            <option value="">Cargá la lista primero…</option>
           </select>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="cargarEscuelasHE()" title="Cargar lista de escuelas"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg> Cargar</button>
@@ -144,10 +144,10 @@
         </div>
       </div>
       <div class="text-muted mb8" style="font-size:12px">
-        Asigne un código a cada escuela en el campo "Grupo". Escuelas con el mismo código se agrupan como sub-total en el PDF de <strong>Estadística → Tallas</strong> cuando activa <em>Σ Sub-total grupos</em>. Deje vacío para no asignar grupo.
+        Asigná un código a cada escuela en el campo "Grupo". Escuelas con el mismo código se agrupan como sub-total en el PDF de <strong>Estadística → Tallas</strong> cuando activás <em>Σ Sub-total grupos</em>. Dejá vacío para no asignar grupo.
       </div>
       <div id="cfg-grupos-escuelas-lista">
-        <div class="text-muted" style="font-size:12px;padding:6px">Toque 🔄 para cargar las escuelas.</div>
+        <div class="text-muted" style="font-size:12px;padding:6px">Tocá 🔄 para cargar las escuelas.</div>
       </div>
     </div>
 
@@ -162,7 +162,7 @@
         </div>
       </div>
       <div class="text-muted mb8" style="font-size:12px">
-        Edite nivel/ciclo de cada grado. Al guardar, el cambio aplica al cargar/editar alumnos.
+        Editá nivel/ciclo de cada grado. Al guardar, el cambio aplica al cargar/editar alumnos.
         Para corregir alumnos ya cargados con un nivel/ciclo viejo, usar el botón "Aplicar a alumnos existentes" arriba.
       </div>
       <div style="margin-bottom:10px">
@@ -225,7 +225,7 @@
     <!-- Quien no es administrador: cómo pedir una cuenta para alguien -->
     <div id="cfg-invitar-noadmin" class="card" style="display:none">
       <div class="card-title"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-sumar"/></svg> Invitar a alguien del taller</div>
-      <div class="text-muted" style="font-size:13px">Solo un administrador puede invitar. Pídaselo y pásele el nombre y el correo de la persona.</div>
+      <div class="text-muted" style="font-size:13px">Solo un administrador puede invitar. Pedíselo y pasale el nombre y el correo de la persona.</div>
     </div>
 
     <!-- Lista de usuarios (solo admin) -->
@@ -235,10 +235,10 @@
         <button class="btn btn-ghost btn-sm" onclick="cargarUsuarios()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg></button>
       </div>
       <div class="text-muted mb8" style="font-size:12px">
-        Cambie qué puede hacer cada persona con la lista, o toque 🗑 para quitarle el acceso. No te puede quitar a vos mismo ni dejar la app sin administrador.
+        Cambiá qué puede hacer cada persona con la lista, o tocá 🗑 para quitarle el acceso. No te podés quitar a vos mismo ni dejar la app sin administrador.
       </div>
       <div id="cfg-usuarios-lista">
-        <div class="text-muted" style="padding:6px">Toque 🔄 para cargar.</div>
+        <div class="text-muted" style="padding:6px">Tocá 🔄 para cargar.</div>
       </div>
       <div id="cfg-usuarios-alert" style="margin-top:10px"></div>
     </div>
@@ -251,7 +251,7 @@
     <div class="card">
       <div class="card-title"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-celular"/></svg> App (PWA)</div>
       <div class="text-muted mb8" style="font-size:12px">
-        Esta app funciona como PWA — se puede instalar desde el menú del navegador. Cuando hay una versión nueva normalmente aparece un banner azul; si quiere forzar la búsqueda ahora, toque el botón.
+        Esta app funciona como PWA — se puede instalar desde el menú del navegador. Cuando hay una versión nueva normalmente aparece un banner azul; si querés forzar la búsqueda ahora, tocá el botón.
       </div>
       <button class="btn btn-primary btn-sm" onclick="window.PWA && window.PWA.checkUpdate(document.getElementById('pwa-update-status'))"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg> Buscar actualizaciones</button>
       <div id="pwa-update-status" style="margin-top:8px;font-size:12px;color:#666"></div>
@@ -286,14 +286,14 @@
         <button class="btn btn-ghost btn-sm" onclick="cargarListaBackups()"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-recargar"/></svg> Refrescar lista</button>
       </div>
       <div id="cfg-backups-lista">
-        <div class="text-muted" style="font-size:12px">Toque refrescar para cargar.</div>
+        <div class="text-muted" style="font-size:12px">Tocá refrescar para cargar.</div>
       </div>
     </div>
 
     <!-- Fases del módulo Producción -->
     <div class="card">
       <div class="card-title"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-rayo"/></svg> Funciones de producción (por etapas)</div>
-      <div class="text-muted mb8" style="font-size:12px">Del módulo avanzado 🏭 Producción. Active las funciones solo cuando la Fase 1 esté funcionando bien. Si hay problemas, puede volver a desactivarlas.</div>
+      <div class="text-muted mb8" style="font-size:12px">Del módulo avanzado 🏭 Producción. Activá las funciones solo cuando la Fase 1 esté funcionando bien. Si hay problemas, podés volver a desactivarlas.</div>
 
       <div class="config-item">
         <div style="flex:1">
@@ -306,7 +306,7 @@
       <div class="config-item">
         <div style="flex:1">
           <div class="config-label">Fase 2 · Captura por operación y operaria</div>
-          <div class="config-sub">Registrar qué operaria hizo qué operación cada día. Requiere que haya alguien designado para capturar.</div>
+          <div class="config-sub">Registrar qué operaria hizo qué operación cada día. Requiere que tengas alguien designado para capturar.</div>
         </div>
         <label class="switch-toggle">
           <input type="checkbox" id="cfg-fase2" onchange="toggleFase(2, this.checked)">
@@ -324,7 +324,7 @@
           <span class="switch-slider"></span>
         </label>
       </div>
-      <div class="text-muted" style="font-size:11px;margin-top:8px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg> Si desactiva una fase, los datos quedan guardados y se pueden volver a usar al reactivarla.</div>
+      <div class="text-muted" style="font-size:11px;margin-top:8px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg> Si desactivás una fase, los datos quedan guardados y se pueden volver a usar al reactivarla.</div>
     </div>
 
     <!-- Auditoría (solo admin) -->
@@ -377,12 +377,12 @@
         <li><b>Estadística:</b> 📊 Por talla y 🔮 Pronóstico.</li>
         <li><b>Ajustes:</b> 💰 Costos, 📄 Hoja de entrega, 🧾 PDF por escuela, 🎓 Grados, 👥 Grupos de producción y la Fase 3.</li>
       </ul>
-      <div class="text-muted" style="font-size:12px;margin-top:8px">También aparecen solos si elige 2025 en «Ver:» de Inicio o en Registro.</div>
+      <div class="text-muted" style="font-size:12px;margin-top:8px">También aparecen solos si elegís 2025 en «Ver:» de Inicio o en Registro.</div>
     </div>
 
     <div class="card">
       <div class="card-title"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg> Ayudas «¿Cómo se usa?»</div>
-      <div class="text-muted mb8" style="font-size:13px">Si cerró las ayudas de arriba de cada pantalla, las puede volver a ver.</div>
+      <div class="text-muted mb8" style="font-size:13px">Si cerraste las ayudas de arriba de cada pantalla, las podés volver a ver.</div>
       <button class="btn btn-ghost" onclick="mostrarAyudasOtraVez()" style="min-height:44px"><svg class="ico" aria-hidden="true" width="1em" height="1em"><use href="#i-idea"/></svg> Volver a mostrar las ayudas</button>
     </div>
   </div>
