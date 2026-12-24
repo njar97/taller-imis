@@ -409,20 +409,6 @@ async function cargarDashboardHoy() {
         `?tipo=eq.SALIDA_EMPAQUE&fecha=gte.${desde14}&select=escuela_id,cantidad,fecha`)],
     ], data, fallidos);
 
-    // Sin señal no se sabe ni qué temporada es: no se dice «No hay temporadas» ni se borra lo que ya se veía.
-    if (fallidos.includes('temporadas')) {
-      const hayAntes = !!(dashboardCache.resumen && dashboardCache.resumen.tempSel);
-      const aviso = `<div class="card" style="padding:16px;text-align:center;margin-bottom:10px">
-        <div style="font-size:17px;font-weight:700">No se pudo cargar</div>
-        <div style="font-size:14px;color:#6B7280;margin:4px 0 10px">Revise la señal.${hayAntes ? ' Abajo se ve lo último que se cargó.' : ''}</div>
-        <button type="button" class="btn btn-primary" style="min-height:46px" onclick="initDashboard()">Volver a intentar</button></div>`;
-      if (hayAntes) { dashboardCache.fallidos = []; renderDashboard(); }
-      else sub.innerHTML = '';
-      const cv = document.getElementById('dash-como-vamos');
-      if (cv) { if (hayAntes) cv.insertAdjacentHTML('afterbegin', aviso); else cv.innerHTML = aviso; }
-      return;
-    }
-
     // 2) Lo de la temporada elegida (por defecto, la activa)
     const temps = data.temporadas || [];
     const activa = temps.find(t => t.estado === 'activa') || temps[0] || null;
@@ -681,7 +667,7 @@ function renderDashboard() {
   }
 
   const avisoFallidos = (dashboardCache.fallidos || []).length
-    ? `<div class="alert alert-warn" style="font-size:12px;margin-bottom:10px">⚠ No se pudo cargar todo: algunos números pueden salir en 0. Revise la señal y toque 🔄 Refrescar.</div>`
+    ? `<div class="alert alert-warn" style="font-size:12px;margin-bottom:10px">⚠ No se pudo cargar todo (${dashboardCache.fallidos.map(dashEsc).join(', ')}). Pruebe 🔄 Refrescar.</div>`
     : '';
 
   const cv = document.getElementById('dash-como-vamos');
