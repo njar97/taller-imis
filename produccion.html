@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-24 10:57 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-25 15:37 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -298,6 +298,9 @@
   .auth-box h2 { text-align: center; color: var(--azul); font-size: 20px; margin-bottom: 4px; }
   .auth-sub { text-align: center; color: #666; font-size: 13px; margin-bottom: 18px; }
   .auth-box .btn-block { margin-top: 14px; }
+  .clave-marco { position: relative; display: block; }
+  .clave-marco input { padding-right: 88px; }
+  .clave-ver { position: absolute; right: 2px; top: 0; bottom: 0; min-width: 80px; border: 0; background: transparent; color: var(--azul2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .user-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,0.15); color: white; font-size: 11px; font-weight: 600; }
   .user-chip .logout-link { color: #FFD700; cursor: pointer; text-decoration: underline; margin-left: 4px; }
 
@@ -1755,7 +1758,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
     </div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 24-dic · 10:57 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 25-dic · 3:37 p. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -4957,6 +4960,7 @@ function arrancarInicio() {
 }
 
 function showAuthOverlay(show) {
+  ponerMostrarClave(document.getElementById('auth-overlay'));
   const ov = document.getElementById('auth-overlay');
   if (!ov) return;
   ov.classList.toggle('active', !!show);
@@ -4993,6 +4997,45 @@ function renderUserChip() {
   }
 }
 
+// ── Cajas de contraseña ─────────────────────────────────────────────
+// Le pone el botón «Mostrar» a toda caja de contraseña que haya dentro de
+// `raiz`. Se puede llamar varias veces: la que ya lo tiene se deja igual.
+function ponerMostrarClave(raiz) {
+  (raiz || document).querySelectorAll('input[type=password]').forEach(caja => {
+    if (caja.dataset.conMostrar) return;
+    caja.dataset.conMostrar = '1';
+    const marco = document.createElement('span');
+    marco.className = 'clave-marco';
+    caja.parentNode.insertBefore(marco, caja);
+    marco.appendChild(caja);
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'clave-ver';
+    boton.textContent = 'Mostrar';
+    boton.onclick = () => {
+      const ver = caja.type === 'password';
+      caja.type = ver ? 'text' : 'password';
+      boton.textContent = ver ? 'Ocultar' : 'Mostrar';
+    };
+    marco.appendChild(boton);
+  });
+}
+// Vuelve a tapar las que quedaron a la vista (al entrar o al salir).
+function taparClaves() {
+  document.querySelectorAll('.clave-marco').forEach(m => {
+    m.querySelector('input').type = 'password';
+    m.querySelector('.clave-ver').textContent = 'Mostrar';
+  });
+}
+// Le pide al navegador que ofrezca guardar la contraseña («¿Guardar
+// contraseña?»), para que la próxima vez la llene solo.
+function ofrecerGuardarClave(usuario, clave) {
+  try {
+    if (!usuario || !clave || !('PasswordCredential' in window)) return;
+    navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave, name: usuario })).catch(() => {});
+  } catch (_e) {}
+}
+
 // ── Multi-mode auth overlay ──────────────────────────────────────────
 // 'login'  → email + password, signInWithPassword
 // 'forgot' → email, resetPasswordForEmail (mail con link de recovery)
@@ -5010,6 +5053,8 @@ function setAuthMode(mode) {
   const lL = document.getElementById('auth-link-login');
   const al = document.getElementById('auth-alert');
   if (al) al.innerHTML = '';
+  ponerMostrarClave(document.getElementById('auth-overlay'));
+  taparClaves();
   if (mode === 'login') {
     fE.style.display = ''; fP.style.display = ''; fN.style.display = 'none';
     btn.textContent = 'Entrar';
@@ -5060,9 +5105,11 @@ async function doLogin(ev) {
     const { data, error } = await cli.auth.signInWithPassword({ email, password: pass });
     if (error) throw error;
     supaSession = data.session;
+    ofrecerGuardarClave(email, pass);
     showAuthOverlay(false);
     renderUserChip();
     document.getElementById('auth-pass').value = '';
+    taparClaves();
     arrancarInicio();
     if (typeof initAuditRoleTab === 'function') initAuditRoleTab();
     if (typeof prodEntrarPorEnlace === 'function') prodEntrarPorEnlace();
@@ -5118,8 +5165,9 @@ async function doSetNewPassword(ev) {
   try {
     const cli = initSupaClient();
     if (!cli) throw new Error('SDK de Supabase no cargado');
-    const { error } = await cli.auth.updateUser({ password: newPass });
+    const { data, error } = await cli.auth.updateUser({ password: newPass });
     if (error) throw error;
+    ofrecerGuardarClave(data && data.user && data.user.email, newPass);
     // Limpiamos el hash del recovery (token en la URL) y cerramos el overlay.
     if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -34000,7 +34048,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261224-105707';
+  window.APP_BUILD = 'v20261225-153737';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {

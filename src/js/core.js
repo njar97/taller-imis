@@ -974,6 +974,7 @@ function arrancarInicio() {
 }
 
 function showAuthOverlay(show) {
+  ponerMostrarClave(document.getElementById('auth-overlay'));
   const ov = document.getElementById('auth-overlay');
   if (!ov) return;
   ov.classList.toggle('active', !!show);
@@ -1010,6 +1011,45 @@ function renderUserChip() {
   }
 }
 
+// ── Cajas de contraseña ─────────────────────────────────────────────
+// Le pone el botón «Mostrar» a toda caja de contraseña que haya dentro de
+// `raiz`. Se puede llamar varias veces: la que ya lo tiene se deja igual.
+function ponerMostrarClave(raiz) {
+  (raiz || document).querySelectorAll('input[type=password]').forEach(caja => {
+    if (caja.dataset.conMostrar) return;
+    caja.dataset.conMostrar = '1';
+    const marco = document.createElement('span');
+    marco.className = 'clave-marco';
+    caja.parentNode.insertBefore(marco, caja);
+    marco.appendChild(caja);
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'clave-ver';
+    boton.textContent = 'Mostrar';
+    boton.onclick = () => {
+      const ver = caja.type === 'password';
+      caja.type = ver ? 'text' : 'password';
+      boton.textContent = ver ? 'Ocultar' : 'Mostrar';
+    };
+    marco.appendChild(boton);
+  });
+}
+// Vuelve a tapar las que quedaron a la vista (al entrar o al salir).
+function taparClaves() {
+  document.querySelectorAll('.clave-marco').forEach(m => {
+    m.querySelector('input').type = 'password';
+    m.querySelector('.clave-ver').textContent = 'Mostrar';
+  });
+}
+// Le pide al navegador que ofrezca guardar la contraseña («¿Guardar
+// contraseña?»), para que la próxima vez la llene solo.
+function ofrecerGuardarClave(usuario, clave) {
+  try {
+    if (!usuario || !clave || !('PasswordCredential' in window)) return;
+    navigator.credentials.store(new PasswordCredential({ id: usuario, password: clave, name: usuario })).catch(() => {});
+  } catch (_e) {}
+}
+
 // ── Multi-mode auth overlay ──────────────────────────────────────────
 // 'login'  → email + password, signInWithPassword
 // 'forgot' → email, resetPasswordForEmail (mail con link de recovery)
@@ -1027,6 +1067,8 @@ function setAuthMode(mode) {
   const lL = document.getElementById('auth-link-login');
   const al = document.getElementById('auth-alert');
   if (al) al.innerHTML = '';
+  ponerMostrarClave(document.getElementById('auth-overlay'));
+  taparClaves();
   if (mode === 'login') {
     fE.style.display = ''; fP.style.display = ''; fN.style.display = 'none';
     btn.textContent = 'Entrar';
@@ -1077,9 +1119,11 @@ async function doLogin(ev) {
     const { data, error } = await cli.auth.signInWithPassword({ email, password: pass });
     if (error) throw error;
     supaSession = data.session;
+    ofrecerGuardarClave(email, pass);
     showAuthOverlay(false);
     renderUserChip();
     document.getElementById('auth-pass').value = '';
+    taparClaves();
     arrancarInicio();
     if (typeof initAuditRoleTab === 'function') initAuditRoleTab();
     if (typeof prodEntrarPorEnlace === 'function') prodEntrarPorEnlace();
@@ -1135,8 +1179,9 @@ async function doSetNewPassword(ev) {
   try {
     const cli = initSupaClient();
     if (!cli) throw new Error('SDK de Supabase no cargado');
-    const { error } = await cli.auth.updateUser({ password: newPass });
+    const { data, error } = await cli.auth.updateUser({ password: newPass });
     if (error) throw error;
+    ofrecerGuardarClave(data && data.user && data.user.email, newPass);
     // Limpiamos el hash del recovery (token en la URL) y cerramos el overlay.
     if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
