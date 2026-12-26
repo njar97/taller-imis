@@ -783,9 +783,6 @@ body.temporada-cantidad .oculto-2026 { display: none !important; }
 .cv-prenda:focus-visible { outline: 3px solid #FFB300; outline-offset: -3px; }
 /* Lista de «Todo lo demás» */
 .menumas-lista { display: flex; flex-direction: column; gap: 8px; }
-/* «Más»: elegir otra temporada (antes al pie de Inicio) */
-.mas-temp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #E5E9F0; font-size: 14px; color: #5B6B7C; }
-.mas-temp .btn { min-height: 40px; margin: 0; }
 .menumas-btn { margin: 0; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; min-height: 60px; border: 1px solid #D5DCE6; background: #fff; border-radius: 12px; cursor: pointer; font-family: inherit; color: #1f2d3d; }
 .menumas-btn:hover { border-color: var(--azul2); background: #F5F9FD; }
 .menumas-btn:active { transform: scale(0.99); background: var(--azul-claro); }
