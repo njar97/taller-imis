@@ -10,7 +10,7 @@
   <div class="card" style="padding:14px">
     <div style="font-size:17px;font-weight:700;margin-bottom:10px">Más</div>
     <div class="menumas-lista">
-      <button type="button" class="menumas-btn" onclick="abrirPestana('corte')"><span class="tj-ico tj-azul"><svg class="ico" aria-hidden="true"><use href="#i-tijera"/></svg></span><span><strong>Corte</strong><small class="solo-asistencia">Trazos, tendidos, bultos y hojas de corte</small></span></button>
+      <button type="button" class="menumas-btn" onclick="abrirPestana('corte')"><span class="tj-ico tj-azul"><svg class="ico" aria-hidden="true"><use href="#i-tijera"/></svg></span><span><strong>Corte</strong><small id="mas-sub-corte"></small><small class="solo-asistencia">Trazos, tendidos, bultos y hojas de corte</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('produccion')"><span class="tj-ico tj-ambar"><svg class="ico" aria-hidden="true"><use href="#i-hilo"/></svg></span><span><strong>Producción</strong><small class="solo-asistencia">Bultos, plan por talla y operarias</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('bodega')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-bodega"/></svg></span><span><strong>Bodega</strong><small class="solo-asistencia">Lo que hay en el estante, entradas y conteo</small></span></button>
       <!-- 2026 (v3.70): empacar = etiquetas de bolsa; las escuelas solo en Contratos.
@@ -23,6 +23,8 @@
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('registro')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Registro</strong><small class="solo-asistencia">Escuelas, pedido y tallas especiales</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('estadistica')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-avance"/></svg></span><span><strong>Estadística</strong><small class="solo-asistencia">Números por escuela y por talla</small></span></button>
       <button type="button" class="menumas-btn" onclick="abrirPestana('config')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span><strong>Ajustes</strong><small class="solo-asistencia">Configuración de la app</small></span></button>
+      <!-- 26-dic: antes era el «?» flotante. Prende o apaga las explicaciones de cada pantalla. -->
+      <button type="button" class="menumas-btn" id="mas-ayuda" onclick="toggleAsistencia()" aria-pressed="false"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-idea"/></svg></span><span><strong>Explicaciones: no</strong><small class="solo-asistencia">Cómo se usa cada pantalla. Toque para quitarlas.</small></span></button>
     </div>
   </div>
   <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del @@VERSION@@</div>
