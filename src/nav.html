@@ -51,7 +51,6 @@
   <symbol id="i-enlace" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
   <symbol id="i-celular" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
   <symbol id="i-mas" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
-  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M17 21h4v-4"/></symbol>
 </svg>
 
 <nav>
@@ -91,11 +90,11 @@
 </nav>
 <!-- Pantalla única: en el celular, botón fijo abajo para volver (css .barra-inicio) -->
 <button type="button" id="barra-inicio" class="barra-inicio" onclick="irInicio()"><svg class="ico" aria-hidden="true"><use href="#i-casa"/></svg> Inicio</button>
-<!-- Asistencia: la app arranca en versión corta (una palabra por botón). La
-     versión extendida (explicaciones, textos largos y los «¿Cómo se usa?» de cada
-     pantalla; css .solo-asistencia / .ayuda-tip) se prende en «Más» → Explicaciones.
-     26-dic: el «?» flotante se quitó para dejar flotando solo escanear e Inicio. -->
+<!-- Asistencia: la app arranca en versión corta (una palabra por botón). Este
+     botón prende o apaga la versión extendida: explicaciones, textos largos y
+     los «¿Cómo se usa?» de cada pantalla (css .solo-asistencia / .ayuda-tip). -->
 <!-- Escanear la etiqueta de un bulto (QR): abre ese bulto con sus operaciones. -->
 <button type="button" id="btn-qr" class="btn-qr" onclick="abrirEscanerQR()" aria-label="Escanear la etiqueta de un bulto" title="Escanear etiqueta"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M17 21h4v-4"/></svg></button>
+<button type="button" id="btn-ayuda" class="btn-ayuda" onclick="toggleAsistencia()" aria-pressed="false" aria-label="Mostrar u ocultar las explicaciones" title="Asistencia">?</button>
 
 <div class="container">

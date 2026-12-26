@@ -711,7 +711,7 @@ function aplicarAyudas() {
     el.classList.toggle('oculta', ayudaCerrada(el.getAttribute('data-ayuda')));
   });
 }
-// «Más» → Explicaciones = ASISTENCIA (antes, botón flotante «?»). Apagada (por defecto): versión corta, una
+// Botón flotante «?» = ASISTENCIA. Apagada (por defecto): versión corta, una
 // palabra por botón. Prendida: versión extendida, con las explicaciones, los
 // textos largos (.solo-asistencia) y los «¿Cómo se usa?» de cada pantalla.
 // Queda guardado en ese aparato.
@@ -719,12 +719,8 @@ function asistenciaActiva() { return lsLeer('asistencia') === '1'; }
 function aplicarAsistencia() {
   const on = asistenciaActiva();
   document.body.classList.toggle('con-asistencia', on);
-  const b = document.getElementById('mas-ayuda');
-  if (b) {
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    const t = b.querySelector('strong');
-    if (t) t.textContent = 'Explicaciones: ' + (on ? 'sí' : 'no');
-  }
+  const b = document.getElementById('btn-ayuda');
+  if (b) { b.textContent = on ? '✕' : '?'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = on ? 'Quitar las explicaciones' : 'Ver las explicaciones'; }
 }
 function toggleAsistencia() {
   const on = !asistenciaActiva();
