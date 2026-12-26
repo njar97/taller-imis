@@ -811,8 +811,6 @@ body.modo-paso #prod-subnav { display: none !important; }
 /* ══ MENOS TEXTO (nov-2026): la ayuda se pide con el botón «?» ══════════ */
 body:not(.con-asistencia) .ayuda-tip { display: none !important; }
 body:not(.con-asistencia) .solo-asistencia { display: none !important; }
-body.con-asistencia .btn-ayuda { background: #1f2d3d; color: #fff; }
-.btn-ayuda { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 950; width: 46px; height: 46px; border-radius: 50%; border: 0; background: #FFB300; color: #1f2d3d; font-size: 22px; font-weight: 800; font-family: inherit; box-shadow: 0 3px 10px rgba(0,0,0,0.3); cursor: pointer; }
 /* Botón flotante «escanear etiqueta» (QR de bulto), abajo a la izquierda */
 .btn-qr { position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 950; width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--azul); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0,0,0,0.35); cursor: pointer; }
 .btn-qr:active { transform: scale(0.95); }
@@ -821,11 +819,6 @@ body.con-asistencia .btn-ayuda { background: #1f2d3d; color: #fff; }
   body.fuera-inicio .btn-qr { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 @media print { .btn-qr { display: none !important; } }
-.btn-ayuda:active { transform: scale(0.95); }
-.btn-ayuda:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
-@media (max-width: 640px) {
-  body.fuera-inicio .btn-ayuda { bottom: calc(72px + env(safe-area-inset-bottom)); }
-}
 /* Pasos de Inicio: ícono y una palabra */
 .tareas-grid .tarea-btn { align-items: center; justify-content: center; text-align: center; }
 .tareas-grid .tarea-tit { font-size: 17px; }
@@ -960,8 +953,28 @@ nav { background: linear-gradient(135deg, #163A5C 0%, #1F4E79 60%, #2A6AA3 100%)
 .mas-inicio .mas-txt strong { font-size: 16px; }
 .mas-inicio > .ico { font-size: 19px; color: #A9B4C0; }
 
-/* Botón «?» */
-.btn-ayuda { background: #fff; color: var(--c-tender); box-shadow: 0 4px 16px rgba(16,41,63,.25); font-size: 21px; }
+/* «Más» → Explicaciones (antes el «?» flotante): prendidas se nota */
+.menumas-btn[aria-pressed="true"] { border-color: var(--c-tender); background: #F5F9FD; }
+.menumas-btn small:empty { display: none; }
+#mas-sub-corte { color: var(--tinta2); }
+
+/* ══ INICIO CORTO (26-dic): cada bloque es un título que se abre con un toque ══ */
+.tj-cab h2.sec-h { margin: 0; }
+.sec-ab { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.sec-ab:focus-visible { outline: 3px solid #FFB300; outline-offset: 2px; border-radius: 8px; }
+.sec-t { flex: 1; min-width: 0; }
+.sec-res { flex: none; font-size: 16px; font-weight: 700; color: var(--tinta); font-variant-numeric: tabular-nums; text-align: right; }
+.sec-res small { font-size: 12.5px; font-weight: 400; color: var(--tinta2); }
+.sec-res .sec-alerta { color: #B45309; font-weight: 700; }
+.sec-ab .fl-flecha { flex: none; margin-left: 0; font-size: 18px; }
+.card.tj.sec-cerrada .tj-cab { padding-top: 9px; padding-bottom: 9px; }
+.card.tj.sec-cerrada { margin-bottom: 10px; }
+.cv-corto { padding-top: 2px; }
+.cv-corto .cv-nota { margin: 8px 0 0; }
+.foco-card .foco-tit strong { font-size: 18px; }
+#dash-mas + #dashboard-sub-contenido { margin-top: 14px; }
+/* En Inicio (2026) «Escanear» es el primer botón: el flotante sale en las demás pantallas. */
+body.temporada-cantidad:not(.fuera-inicio) .btn-qr { display: none; }
 
 .tj-cab h2 .solo-asistencia { font-weight: 400; font-size: 12.5px; color: var(--tinta2); }
 /* Lista de «Más»: iconos dibujados con su color */

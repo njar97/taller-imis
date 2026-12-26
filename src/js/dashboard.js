@@ -27,18 +27,24 @@ async function initDashboard() {
   // 4) «Todo lo demás». Los pasos se pintan antes de cargar datos: si la
   // red falla, igual se puede ir a trabajar.
   // 2026 (v3.70): cómo vamos · tallas por proveedor · para revisar · 4 pasos.
+  // INICIO CORTO (26-dic, Javier: «simplificame la app más… sin quitar nada de lo más
+  // importante»): en 2026 van primero los botones del trabajo, «Cómo vamos» en corto, los
+  // demás bloques cerrados y «Más». El orden lo pone _inicioOrden() según la temporada.
   cont.innerHTML = `
+    <div id="dash-aviso"></div>
     <div id="dash-como-vamos">
       <div class="card text-muted" style="padding:20px;text-align:center;margin-bottom:10px">Cargando cómo vamos...</div>
     </div>
+    <div id="dash-foco"></div>
     <div id="dash-tallas"></div>
     <div id="dash-revisar"></div>
     ${tareasInicioHtml()}
     <div id="dashboard-sub-contenido"></div>
-    <button type="button" class="menumas-btn mas-inicio" onclick="switchTab('mas')">
+    <button type="button" id="dash-mas" class="menumas-btn mas-inicio" onclick="switchTab('mas')">
       <span class="tj-ico tj-gris">${ico('mas')}</span><span class="mas-txt"><strong>Más</strong><small class="solo-asistencia"><span class="solo-2026">Corte, producción, bodega, empaque, contratos y ajustes</span><span class="oculto-2026">Bodega, registro, estadística, ajustes y las pantallas completas</span></small></span>${ico('ir')}
     </button>
   `;
+  _inicioOrden();
 
   await cargarDashboardHoy();
   dashboardCache.cargando = false;
@@ -67,15 +73,29 @@ const TAREAS_INICIO = [
 ];
 // 2026 (v3.70): «lo que manda es la orden de pedido». Empacar = imprimir la
 // etiqueta de bolsa (2 prendas por bolsa); no se empaca ni se entrega por escuela.
+// 26-dic: «Cortar» pasó a «Más» → Corte (nadie anota cortes desde el teléfono) y entra
+// «Escanear», que es por donde se hace todo lo del bulto.
 const TAREAS_2026 = [
-  { id: 'corte',     n: 1, ico: 'tijera',   tit: 'Cortar',  sub: 'El corte que sigue' },
-  { id: 'bulto',     n: 2, ico: 'hilo',     tit: 'Coser',   sub: 'Los bultos en costura' },
-  { id: 'etiquetas', n: 3, ico: 'etiqueta', tit: 'Empacar', sub: 'Etiquetas de bolsa' },
+  { id: 'escanear',  n: 1, ico: 'qr',       tit: 'Escanear', sub: 'La etiqueta de un bulto' },
+  { id: 'bulto',     n: 2, ico: 'hilo',     tit: 'Coser',    sub: 'Los bultos en costura' },
+  { id: 'etiquetas', n: 3, ico: 'etiqueta', tit: 'Empacar',  sub: 'Etiquetas de bolsa' },
 ];
 // true = temporada por cantidades (2026) con lo de antes escondido (core.js)
 function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
 function tareasDeHoy() { return dashEs2026() ? TAREAS_2026 : TAREAS_INICIO; }
-const AYUDA_INICIO_2026 = 'Arriba, cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; toque una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. Los cuatro botones son los pasos del trabajo. «Más» abre el resto de pantallas. Con la casita de arriba se vuelve aquí.';
+// Orden de los bloques de Inicio. 2026: los botones del trabajo arriba y «Más» antes del pie
+// (ver otra temporada y Refrescar). Lo de antes queda como estaba.
+function _inicioOrden() {
+  const c = document.getElementById('dashboard-contenido');
+  if (!c) return;
+  const orden = dashEs2026()
+    ? ['dash-tareas', 'dash-aviso', 'dash-como-vamos', 'dash-foco', 'dash-tallas', 'dash-revisar', 'dash-mas', 'dashboard-sub-contenido']
+    : ['dash-aviso', 'dash-como-vamos', 'dash-foco', 'dash-tallas', 'dash-revisar', 'dash-tareas', 'dashboard-sub-contenido', 'dash-mas'];
+  const els = orden.map(id => document.getElementById(id)).filter(e => e && e.parentNode === c);
+  if (els.map(e => e.id).join() === [...c.children].map(e => e.id).join()) return;   // ya está en orden
+  els.forEach(e => c.appendChild(e));
+}
+const AYUDA_INICIO_2026 = 'Arriba, los botones del trabajo: Escanear la etiqueta de un bulto, Coser y Empacar. «Cómo vamos» dice cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. Cada título se abre con un toque y se queda como usted lo deje. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; toque una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. «Más» abre el resto de pantallas, entre ellas Corte. Con la casita de arriba se vuelve aquí.';
 // Texto vivo debajo de cada paso («Sigue Plan T1 · faltan 6»…).
 function tareaSubtitulo(id, txt) {
   const el = document.getElementById('tarea-sub-' + id);
@@ -95,7 +115,7 @@ function tareasInicioHtml() {
       <div class="tareas-grid" style="--pasos:${tareasDeHoy().length}">
         ${tareasDeHoy().map(t => `
         <button type="button" class="tarea-btn paso-${t.n}" data-tarea="${t.id}" onclick="tareaIr('${t.id}')">
-          <span class="paso-n" aria-hidden="true">${t.n}</span>
+          ${dashEs2026() ? '' : `<span class="paso-n" aria-hidden="true">${t.n}</span>`}
           <span class="tarea-ico" aria-hidden="true">${ico(t.ico)}</span>
           <span class="tarea-tit">${t.tit}</span>
           <span class="tarea-sub solo-asistencia" id="tarea-sub-${t.id}">${t.sub}</span>
@@ -108,7 +128,11 @@ function tareasInicioHtml() {
 // Dos renglones arriba de los botones; se llenan aparte para no frenar Inicio.
 let _hoySigue = { t: 0, corte: '', bulto: '' };
 async function cargarHoySigue() {
-  const pintar = () => { tareaSubtitulo('corte', _hoySigue.corte); tareaSubtitulo('bulto', _hoySigue.bulto); };
+  const pintar = () => {
+    tareaSubtitulo('corte', _hoySigue.corte); tareaSubtitulo('bulto', _hoySigue.bulto);
+    const m = document.getElementById('mas-sub-corte');   // «Más» → Corte: «Sigue Plan A · faltan 5»
+    if (m) m.textContent = _hoySigue.corte || '';
+  };
   if (_hoySigue.t && Date.now() - _hoySigue.t < 60000) { pintar(); return; }
   try {
     const [pend, bultos] = await Promise.all([
@@ -150,6 +174,7 @@ async function cargarHoySigue() {
 // paso, sin los sub-menús (css body.modo-paso). Por «Todo lo demás» se
 // entra a la pantalla completa.
 function tareaIr(id) {
+  if (id === 'escanear') { if (typeof abrirEscanerQR === 'function') abrirEscanerQR(); return; }   // se queda en Inicio
   _tareaIr(id);
   if (TAREAS_INICIO.some(t => t.id === id) || TAREAS_2026.some(t => t.id === id) || ['bodega', 'contar', 'movimientos', 'materiales'].includes(id)) document.body.classList.add('modo-paso');
 }
@@ -588,9 +613,10 @@ function renderDashboard() {
   const cont = document.getElementById('dashboard-sub-contenido');
   if (!cont) return;
   dashboardCache.cv2026 = false;
-  // Los pasos cambian con la temporada (2026: Cortar · Coser · Empacar)
+  // Los pasos cambian con la temporada (2026: Escanear · Coser · Empacar)
   const tareasEl = document.getElementById('dash-tareas');
   if (tareasEl && tareasEl.dataset.modo !== (dashEs2026() ? '2026' : 'antes')) tareasEl.outerHTML = tareasInicioHtml();
+  _inicioOrden();
   cargarHoySigue();
 
   const r = dashboardCache.resumen;
@@ -688,13 +714,18 @@ function renderDashboard() {
 
   const cv = document.getElementById('dash-como-vamos');
   if (cv) cv.innerHTML = comoVamos;
+  // Inicio corto: el aviso de «no cargó todo» va arriba (no al pie) y «Que salga de
+  // producción» es un bloque aparte, debajo de «Cómo vamos».
+  const av = document.getElementById('dash-aviso');
+  if (av) av.innerHTML = dashboardCache.cv2026 ? avisoFallidos : '';
+  _focoPintar();
   // 2026: «Tallas por proveedor» y «Para revisar» (vacíos en otras temporadas)
   _tallasPintar();
   _revisarPintar();
   if (r.modo === 'pedido' && esActiva && !dashboardCache.cv2026) setTimeout(cargarListoEmpacar, 0);   // se llena aparte, sin frenar Inicio
 
   cont.innerHTML = `
-    ${avisoFallidos}
+    ${dashboardCache.cv2026 ? '' : avisoFallidos}
     <!-- Fila 1: Temporada (solo temporadas con alumnos) -->
     ${banner}
 
@@ -1376,6 +1407,33 @@ function _cv2026Datos(plan) {
   return { filas, tot };
 }
 
+// ─── INICIO CORTO (26-dic): cada bloque es un título que se abre con un toque ──────
+// Lo que se deja abierto queda abierto en ese aparato. Claves: cv (Cómo vamos) · foco (Que
+// salga de producción) · esp (Tallas especiales) · tallas (Tallas por proveedor) · rev (Para revisar).
+const _iniAbiertas = new Set();
+try { (localStorage.getItem('ini-abiertas') || '').split(',').filter(Boolean).forEach(k => _iniAbiertas.add(k)); } catch (e) { /* sin almacenamiento */ }
+function iniAbierta(k) { return _iniAbiertas.has(k); }
+function iniSec(k) {
+  if (!_iniAbiertas.delete(k)) _iniAbiertas.add(k);
+  lsGuardar('ini-abiertas', [..._iniAbiertas].join(',') || null);
+  if (k === 'cv') _cvRepintar();
+  else if (k === 'foco') _focoPintar();
+  else if (k === 'rev') _revisarPintar();
+  else _tallasPintar();
+}
+// Cabecera de un bloque: el título es el botón. `resumen` se ve solo cerrado; `extra`, solo
+// abierto; `fijo`, siempre (el botón de volver a cargar).
+function iniCab(k, icono, color, titulo, resumen, extra, fijo) {
+  const ab = iniAbierta(k);
+  return `
+        <div class="tj-cab">
+          <h2 class="sec-h"><button type="button" class="sec-ab" aria-expanded="${ab}" onclick="iniSec('${k}')">
+            <span class="tj-ico tj-${color}">${ico(icono)}</span><span class="sec-t">${titulo}</span>${!ab && resumen ? `<span class="sec-res">${resumen}</span>` : ''}<span class="fl-flecha${ab ? ' abierta' : ''}">${ico('ir')}</span>
+          </button></h2>
+          ${ab ? (extra || '') : ''}${fijo || ''}
+        </div>`;
+}
+
 function _renderComoVamos2026() {
   const r = dashboardCache.resumen || {};
   if (!r.plan || !r.plan.length) return '';
@@ -1398,13 +1456,29 @@ function _renderComoVamos2026() {
           <div style="font-size:11px;color:#444;margin-top:4px;line-height:1.7">${_cvLeyenda(o)}</div>
           ${_cvAbiertas.has(o.cod) ? _cvTallas(o) : ''}
         </div>`).join('') + _cvTela();
+  const ab = iniAbierta('cv');
+  const numeros = `<div class="cv-nums cv-nums-4">
+            <div style="--p:${CV_MORADO}"><b>${dashNum(tot.fuera)}</b><small>Empacadas</small></div>
+            <div style="--p:${CV_VERDE}"><b>${dashNum(tot.listo - tot.fuera)}</b><small>En bodega</small></div>
+            <div style="--p:${CV_AMBAR}"><b>${dashNum(tot.costura)}</b><small>En costura</small></div>
+            <div style="--p:#B9C2CD"><b>${dashNum(tot.sin)}</b><small>Sin empezar</small></div>
+          </div>`;
+  const cab = iniCab('cv', 'avance', 'verde', `Cómo vamos${ab ? '<span class="cv-quien"> · taller entero</span>' : ''}`,
+    `${pct(tot)} %<small> listas</small>`, '',
+    `<button type="button" class="tj-accion redondo" onclick="initDashboard()" title="Volver a cargar los números" aria-label="Volver a cargar los números">${ico('recargar')}</button>`);
+  // Cerrado (así arranca): el porcentaje en el título, la barra y los 4 números.
+  if (!ab) return `
+      <div class="card tj">
+        ${cab}
+        <div class="cv cv-corto">
+          ${_cvBarra(tot, 14)}
+          ${numeros}
+          <div class="cv-nota">${dashNum(tot.pedido)} ${_cvTope && sobra > 0 ? 'piezas con el tope de tela' : 'piezas de la orden de pedido'}</div>
+        </div>
+      </div>`;
   return `
       <div class="card tj">
-        <div class="tj-cab">
-          <span class="tj-ico tj-verde">${ico('avance')}</span>
-          <h2>Cómo vamos<span class="cv-quien"> · taller entero</span></h2>
-          <button type="button" class="tj-accion redondo" onclick="initDashboard()" title="Volver a cargar los números" aria-label="Volver a cargar los números">${ico('recargar')}</button>
-        </div>
+        ${cab}
         ${pz ? `<div class="cv-plazo-cab">${pz.cab}</div>` : ''}
         ${sobra > 0 ? `<div class="cv-tope" role="group" aria-label="Totales con tope o sin tope de tela">
           ${[[true, 'Con tope', conT], [false, 'Sin tope', r.plan]].map(([si, txt, pl]) => { const t = _cv2026Datos(pl).tot; return `<button type="button" class="${_cvTope === si ? 'sel' : ''}" aria-pressed="${_cvTope === si}" onclick="cvTopeVer(${si})"><b>${txt} · ${pct(t)} %</b><small>${dashNum(t.pedido - t.listo)} por hacer</small></button>`; }).join('')}
@@ -1417,14 +1491,8 @@ function _renderComoVamos2026() {
           ${_cvTope && sobra > 0 ? `<div class="cv-nota" style="margin:0 0 6px">Pedido ${dashNum(tot.pedido + sobra)} − ${dashNum(sobra)} que no alcanzan con la tela</div>${_entregaParcialHtml()}` : ''}
           <div class="cv-nota">Listas = empacadas + en bodega · los 3 proveedores juntos</div>
           ${_cvBarra(tot, 14)}
-          <div class="cv-nums cv-nums-4">
-            <div style="--p:${CV_MORADO}"><b>${dashNum(tot.fuera)}</b><small>Empacadas</small></div>
-            <div style="--p:${CV_VERDE}"><b>${dashNum(tot.listo - tot.fuera)}</b><small>En bodega</small></div>
-            <div style="--p:${CV_AMBAR}"><b>${dashNum(tot.costura)}</b><small>En costura</small></div>
-            <div style="--p:#B9C2CD"><b>${dashNum(tot.sin)}</b><small>Sin empezar</small></div>
-          </div>
+          ${numeros}
         </div>
-        <div id="cv-foco">${_focoHtml()}</div>
         ${pz ? `<div class="cv-plazo">${pz.cuerpo}</div>` : ''}
         <button type="button" class="cv-ver${_cvPorPrenda ? ' abierta' : ''}" aria-expanded="${_cvPorPrenda}" onclick="cvToggle()">
           <span>Detalle por prenda, talla y tela</span>${ico('ir')}
@@ -1445,7 +1513,7 @@ let _focoTodas = false;
 function focoVerToggle() { _focoTodas = !_focoTodas; _focoPintar(); }
 function focoAbrir(k) { if (!_focoAbierto.delete(k)) _focoAbierto.add(k); _focoPintar(); }
 function _focoPintar() {
-  const el = document.getElementById('cv-foco');
+  const el = document.getElementById('dash-foco');   // 26-dic: bloque aparte (antes iba dentro de «Cómo vamos»)
   if (el) el.innerHTML = dashboardCache.cv2026 ? _focoHtml() : '';
 }
 // v3.123 (Javier, 22-dic): «estos totales con tope y sin tope». Con tope, a cada talla se le
@@ -1457,7 +1525,7 @@ function cvTopeVer(si) {
   _cvTope = !!si;
   try { localStorage.setItem('cv-tope', si ? '1' : '0'); } catch (e) { /* nada */ }
   // Javier, 22-dic: «el tope lo debe respetar toda la app»: un solo botón manda en todas las pantallas.
-  if (dashboardCache.cv2026) { _cvRepintar(); _tallasPintar(); _revisarPintar(); }
+  if (dashboardCache.cv2026) { _cvRepintar(); _focoPintar(); _tallasPintar(); _revisarPintar(); }
   if (typeof planPintar === 'function') planPintar();
 }
 // Escuelas que reciben parcial: el faltante de tela de cada tope se le carga a una (escuela_id).
@@ -1593,17 +1661,21 @@ function _focoHtml() {
             ${_focoAbierto.has(k) ? lista.map(x => fila(x, porque(x), accion(x))).join('') : ''}
           </div>`;
   const prod = !d.terminar.length ? '' : `
-          <div class="foco-tit"><span><b>Que salga de producción</b><small>Primero Javier y América; después IMIS, de la escuela pequeña a la grande</small></span><strong>${dashNum(suma(d.terminar))}</strong></div>
+          <div class="foco-tit"><span><small>Primero Javier y América; después IMIS, de la escuela pequeña a la grande</small></span><strong>${dashNum(suma(d.terminar))}</strong></div>
           ${(_focoTodas ? d.terminar : d.terminar.slice(0, N)).map((x, i) => fila(x,
             `${dashEsc(x.de)} · ` + (x.av > 0 ? `va ${Math.round(100 * x.av)} %` : 'sin avance anotado'),
             `cvVerBultos('${dashEsc(x.cod)}','${dashEsc(x.talla)}')`, i + 1)).join('')}
           ${d.terminar.length > N ? `<button type="button" class="foco-mas" aria-expanded="${_focoTodas}" onclick="focoVerToggle()">${_focoTodas ? 'Ver solo lo primero' : `Ver los ${d.terminar.length} renglones`}</button>` : ''}`;
+  const ab = iniAbierta('foco');
   return `
-        <div class="foco">
+      <div class="card tj foco-card${ab ? '' : ' sec-cerrada'}">
+        ${iniCab('foco', 'hilo', 'ambar', 'Que salga de producción', d.terminar.length ? dashNum(suma(d.terminar)) : '')}
+        ${!ab ? '' : `<div class="foco">
           ${prod}
           ${aparte('emp', 'Ya salió, falta empacar', 'En bodega, sin etiqueta', d.empacar, x => dashEsc(x.de), () => "tareaIr('etiquetas')")}
           ${aparte('cor', 'Falta cortar', 'En el orden en que conviene cortar', d.cortar, x => `${dashEsc(x.de)} · ${dashNum(Math.round(x.horas))} horas de costura · ${cortes(x)}`, () => 'dashVerPlan()')}
-        </div>`;
+        </div>`}
+      </div>`;
 }
 
 // Texto vivo del paso 4 (los 1 y 2 los pone cargarHoySigue; el 3 es fijo).
@@ -1992,13 +2064,15 @@ function _renderTallasProveedor() {
     ? `<strong>${elegidas.map(e => dashEsc(e.nombre)).join(' + ')}: ${dashNum(totE)} de ${dashNum(totP)} cubiertas con lo empacado</strong>${totEntEsc ? ` · ${dashNum(totEntEsc)} entregadas` : ''}`
     : `<strong>${dashNum(totE)} de ${dashNum(totP)} empacadas (${pct} %)</strong>${_tpVerEntregado || !totEnt ? '' : ' de lo que falta entregar'}${uno ? ' · cada teléfono recuerda el último proveedor' : ` · ${dashEsc(prov.nombre)}`}`;
   const hayTope = filas.some(f => f.topes.length);
+  const ab = iniAbierta('tallas');
+  const cab = iniCab('tallas', 'etiqueta', 'azul', 'Tallas por proveedor',
+    `<small>${dashEsc(uno ? nomP(prov) : todosSel ? 'Todos' : elegidosP.length + ' proveedores')}</small>`, selEsc);
+  if (!ab) return `
+      <div class="card tj tp-card sec-cerrada">${cab}
+      </div>`;
   return `
       <div class="card tj tp-card">
-        <div class="tj-cab">
-          <span class="tj-ico tj-azul">${ico('etiqueta')}</span>
-          <h2>Tallas por proveedor</h2>
-          ${selEsc}
-        </div>
+        ${cab}
         <div class="tp-chips" role="group" aria-label="Proveedor">${chips}</div>
         <div class="tp-total">${total}</div>
         ${totEnt ? `<button type="button" class="tp-entregado" aria-expanded="${_tpVerEntregado}" onclick="tpVerEntregado()"><span>✔ Entregado: <strong>${dashNum(totEnt)}</strong> prendas · ${yaEntregadas.length} ${yaEntregadas.length === 1 ? 'talla' : 'tallas'}</span><em>${_tpVerEntregado ? 'Ocultar' : 'Ver'}</em></button>` : ''}
@@ -2085,16 +2159,12 @@ function _renderEspecialesInicio() {
     const s = suyos.filter(sinTalla).length;
     return `<button type="button" class="esp-prov" onclick="espIr('${p.id}')"><b>${dashNum(suyos.length)}</b><span>${dashEsc(TP_NOMBRE[p.codigo] || p.nombre || p.codigo)}</span>${s ? `<small>${s} sin talla</small>` : ''}</button>`;
   }).join('');
+  const ab = iniAbierta('esp');
   return `
-      <div class="card tj esp-card">
-        <div class="tj-cab">
-          <span class="tj-ico tj-azul">${ico('regla')}</span>
-          <h2>Tallas especiales</h2>
-
-        </div>
-        <div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
-        <button type="button" class="esp-empacar" onclick="espEmpacar()">${ico('etiqueta')}<span><strong>Empacar tallas especiales</strong><small>Qué hay, qué buscar y su etiqueta</small></span></button>
-
+      <div class="card tj esp-card${ab ? '' : ' sec-cerrada'}">
+        ${iniCab('esp', 'regla', 'azul', 'Tallas especiales', `${sin ? `<small class="sec-alerta">${sin} sin talla · </small>` : ''}${dashNum(esp.length)}<small> alumnos</small>`)}
+        ${!ab ? '' : `<div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
+        <button type="button" class="esp-empacar" onclick="espEmpacar()">${ico('etiqueta')}<span><strong>Empacar tallas especiales</strong><small>Qué hay, qué buscar y su etiqueta</small></span></button>`}
       </div>`;
 }
 
@@ -2135,14 +2205,12 @@ function _renderParaRevisar() {
           <span class="fl-flecha${_urgeVer ? ' abierta' : ''}" style="font-size:18px">${ico('ir')}</span>
         </div>
         ${_urgeVer ? urge.map(f => _urgeFilaHtml(f, max)).join('') : ''}`;
+  const ab = iniAbierta('rev');
   return `
-      <div class="card tj rv-card">
-        <div class="tj-cab">
-          <span class="tj-ico tj-naranja">${ico('alerta')}</span>
-          <h2>Para revisar</h2>
-          <button type="button" class="tj-accion" onclick="dashVerPlan()">Plan ${ico('ir')}</button>
-        </div>
-        ${filasSin}${filasUrge}
+      <div class="card tj rv-card${ab ? '' : ' sec-cerrada'}">
+        ${iniCab('rev', 'alerta', 'naranja', 'Para revisar', `<span class="rv-tag">${sinEnt.length + (urge.length ? 1 : 0)}</span>`,
+          `<button type="button" class="tj-accion" onclick="dashVerPlan()">Plan ${ico('ir')}</button>`)}
+        ${ab ? filasSin + filasUrge : ''}
       </div>`;
 }
 
