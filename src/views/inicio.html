@@ -15,7 +15,7 @@
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('bodega')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-bodega"/></svg></span><span><strong>Bodega</strong><small class="solo-asistencia">Lo que hay en el estante, entradas y conteo</small></span></button>
       <!-- 2026 (v3.70): empacar = etiquetas de bolsa; las escuelas solo en Contratos.
            Lo de antes (.oculto-2026) vuelve con Ajustes → «Mostrar lo de temporadas anteriores». -->
-      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa y hojas de caja</small></span></button>
+      <button type="button" class="menumas-btn solo-2026" onclick="abrirPestana('etiquetas')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-etiqueta"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Etiquetas de bolsa, tallas especiales y hojas de caja</small></span></button>
       <button type="button" class="menumas-btn solo-2026" onclick="contratosIr('orden')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-lista"/></svg></span><span><strong>Contratos</strong><small class="solo-asistencia">Por escuela: pedido, hojas escaneadas, tela y tallas especiales</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('documentos')"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-carpeta"/></svg></span><span><strong>Documentos</strong><small class="solo-asistencia">Órdenes de pedido, contratos y actas escaneadas</small></span></button>
       <button type="button" class="menumas-btn oculto-2026" onclick="abrirPestana('empaque')"><span class="tj-ico tj-verde"><svg class="ico" aria-hidden="true"><use href="#i-caja"/></svg></span><span><strong>Empaque</strong><small class="solo-asistencia">Apartar lo de cada escuela</small></span></button>
@@ -26,6 +26,8 @@
       <!-- 26-dic: antes era el «?» flotante. Prende o apaga las explicaciones de cada pantalla. -->
       <button type="button" class="menumas-btn" id="mas-ayuda" onclick="toggleAsistencia()" aria-pressed="false"><span class="tj-ico tj-gris"><svg class="ico" aria-hidden="true"><use href="#i-idea"/></svg></span><span><strong>Explicaciones: no</strong><small class="solo-asistencia">Cómo se usa cada pantalla. Toque para quitarlas.</small></span></button>
     </div>
+    <!-- 26-dic: «Ver temporada» (antes al pie de Inicio). Lo llena dashboard.js. -->
+    <div id="mas-temporadas"></div>
   </div>
   <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del @@VERSION@@</div>
 </div>

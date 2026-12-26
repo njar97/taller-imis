@@ -83,8 +83,9 @@ const TAREAS_2026 = [
 // true = temporada por cantidades (2026) con lo de antes escondido (core.js)
 function dashEs2026() { return typeof tiOcultar2026 === 'function' && tiOcultar2026(); }
 function tareasDeHoy() { return dashEs2026() ? TAREAS_2026 : TAREAS_INICIO; }
-// Orden de los bloques de Inicio. 2026: los botones del trabajo arriba y «Más» antes del pie
-// (ver otra temporada y Refrescar). Lo de antes queda como estaba.
+// Orden de los bloques de Inicio. 2026: los botones del trabajo arriba y «Más» al final
+// (26-dic: «Ver temporada» pasó a «Más» y se vuelve a cargar con la flecha de «Cómo vamos»).
+// Lo de antes queda como estaba, con su «Ver:» y su «Refrescar» al pie.
 function _inicioOrden() {
   const c = document.getElementById('dashboard-contenido');
   if (!c) return;
@@ -95,7 +96,7 @@ function _inicioOrden() {
   if (els.map(e => e.id).join() === [...c.children].map(e => e.id).join()) return;   // ya está en orden
   els.forEach(e => c.appendChild(e));
 }
-const AYUDA_INICIO_2026 = 'Arriba, los botones del trabajo: Escanear la etiqueta de un bulto, Coser y Empacar. «Cómo vamos» dice cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. Cada título se abre con un toque y se queda como usted lo deje. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; toque una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. «Más» abre el resto de pantallas, entre ellas Corte. Con la casita de arriba se vuelve aquí.';
+const AYUDA_INICIO_2026 = 'Arriba, los botones del trabajo: Escanear la etiqueta de un bulto, Coser y Empacar. «Cómo vamos» dice cómo va el taller entero: morado es lo empacado (bolsas con etiqueta), verde lo que está en bodega, amarillo lo que está en costura y gris lo que falta empezar. Cada título se abre con un toque y se queda como usted lo deje. «Tallas especiales» sale aquí solo mientras falte algún alumno; cuando ya salieron todas, se ven en Empacar. En «Tallas por proveedor» el número grande es el pedido, el morado lo que ya está empacado y el verde lo que está completo; toque una talla para ver cuánto hay en bodega y en qué corte sale. «Para revisar» avisa las etiquetas impresas sin entrada a bodega y las tallas que urge empezar. «Más» abre el resto de pantallas, entre ellas Corte; ahí también se elige otra temporada. Para volver a cargar los números, la flecha redonda de «Cómo vamos». Con la casita de arriba se vuelve aquí.';
 // Texto vivo debajo de cada paso («Sigue Plan T1 · faltan 6»…).
 function tareaSubtitulo(id, txt) {
   const el = document.getElementById('tarea-sub-' + id);
@@ -126,10 +127,13 @@ function tareasInicioHtml() {
 
 // ── «Hoy sigue»: el tendido que toca y lo que está en costura ─────────
 // Dos renglones arriba de los botones; se llenan aparte para no frenar Inicio.
-let _hoySigue = { t: 0, corte: '', bulto: '' };
+let _hoySigue = { t: 0, corte: '', bulto: '', bultoCorto: '' };
 async function cargarHoySigue() {
   const pintar = () => {
-    tareaSubtitulo('corte', _hoySigue.corte); tareaSubtitulo('bulto', _hoySigue.bulto);
+    // 26-dic: en 2026 el botón Coser dice solo los bultos. Las piezas de los bultos (todas las
+    // que traen) no son las «en costura» de «Cómo vamos» (las que hacen falta para el pedido):
+    // dos números distintos en la misma pantalla confundían. Las piezas siguen en la pantalla de Coser.
+    tareaSubtitulo('corte', _hoySigue.corte); tareaSubtitulo('bulto', dashEs2026() ? (_hoySigue.bultoCorto || _hoySigue.bulto) : _hoySigue.bulto);
     const m = document.getElementById('mas-sub-corte');   // «Más» → Corte: «Sigue Plan A · faltan 5»
     if (m) m.textContent = _hoySigue.corte || '';
   };
@@ -144,6 +148,7 @@ async function cargarHoySigue() {
     const pendOk = pend || [];
     let txtCorte = falloCorte ? 'No se pudo cargar · toque para ver' : 'No hay tendidos pendientes';
     let txtBulto = falloBulto ? 'No se pudo cargar · toque para ver' : 'No hay bultos en costura';
+    let txtBultoCorto = '';
     if (pendOk.length) {
       pendOk.sort(ordenPlanes);
       txtCorte = `Sigue ${pendOk[0].codigo_corte} · ${pendOk.length === 1 ? 'es el último' : 'faltan ' + pendOk.length}`;
@@ -153,9 +158,10 @@ async function cargarHoySigue() {
     if (enCostura.length) {
       const pz = enCostura.reduce((s, b) => s + (Number(b.cantidad_original) || 0), 0);
       txtBulto = `${dashNum(enCostura.length)} bultos en costura · ${dashNum(pz)} piezas`;
+      txtBultoCorto = `${dashNum(enCostura.length)} ${enCostura.length === 1 ? 'bulto' : 'bultos'} en costura`;
     }
     // Si algo falló no se guarda en memoria: la próxima vez se vuelve a intentar.
-    _hoySigue = { t: (falloCorte || falloBulto) ? 0 : Date.now(), corte: txtCorte, bulto: txtBulto };
+    _hoySigue = { t: (falloCorte || falloBulto) ? 0 : Date.now(), corte: txtCorte, bulto: txtBulto, bultoCorto: txtBultoCorto };
     pintar();
     // Para «Urge»: en qué corte pendiente sale cada talla
     // trazosFallo: no se pudo consultar. Así no se afirma «no sale en ningún corte» cuando en realidad no se sabe.
@@ -508,9 +514,10 @@ async function cargarDashboardHoy() {
           tareas.push(['etqPrendas', () => cachedFetch('dash-etq-prendas',
             () => supaFetch('etiqueta_bolsa_prenda', 'GET', null, '?select=prenda,color,cod_prenda'),
             { ttl: 600_000, group: 'etiquetas' })]);
-          // Tallas especiales: cuántos alumnos tiene cada proveedor y cuántos sin talla
+          // Tallas especiales: cuántos alumnos tiene cada proveedor, cuántos sin talla
+          // y a cuántos les falta salir (sin su etiqueta impresa)
           tareas.push(['esp', () => supaFetch('talla_especial', 'GET', null,
-            `?temporada_id=eq.${sel.id}&estado=neq.excluido&select=empresa,talla&limit=1000`)]);
+            `?temporada_id=eq.${sel.id}&estado=neq.excluido&select=empresa,talla,etiqueta_impresa_en&limit=1000`)]);
           tareas.push(['proveedores', () => cachedFetch('dash-proveedores',
             () => supaFetch('proveedor', 'GET', null, '?activo=eq.true&select=id,codigo,nombre'),
             { ttl: 600_000, group: 'proveedor' })]);
@@ -609,6 +616,23 @@ function _dashSelectorTemporada(temps, selId) {
     </div>`;
 }
 
+// 26-dic: elegir otra temporada va en «Más» (en Inicio 2026 casi no se usaba). Viendo una
+// temporada de antes, el «Ver:» sigue también al pie de Inicio, como estaba.
+function _masTemporadasPintar(temps, selId) {
+  const el = document.getElementById('mas-temporadas');
+  if (!el) return;
+  el.innerHTML = (!temps || temps.length < 2) ? '' : `
+    <div class="mas-temp" role="group" aria-label="Ver temporada">
+      <span>Ver temporada</span>
+      ${temps.map(t => `<button type="button" class="btn ${t.id === selId ? 'btn-primary' : 'btn-ghost'}" aria-pressed="${t.id === selId}" onclick="masElegirTemporada('${t.id}')">${dashEsc(t.codigo || t.anio)}${t.estado === 'activa' ? ' · activa' : ''}</button>`).join('')}
+    </div>`;
+}
+// Elegir temporada desde «Más»: se va a Inicio, que se carga con la elegida.
+function masElegirTemporada(id) {
+  dashboardCache.temporadaSel = id;
+  irInicio();
+}
+
 function renderDashboard() {
   const cont = document.getElementById('dashboard-sub-contenido');
   if (!cont) return;
@@ -667,7 +691,7 @@ function renderDashboard() {
     // El cuadro del plazo se guarda para volver a pintarlo al abrir Detalle o Tela.
     dashboardCache.cvPlazo = (_dashEmpresa || modo2026) ? '' : _renderPlazo(r.plan, r.avance, r.avanceDia, r.plazoCfg, new Date(), r.planchado, r.plazoOps);
     comoVamos = modo2026
-      ? (_renderComoVamos2026() || '<div class="card" style="padding:12px;margin-bottom:10px">No se pudo cargar «Cómo vamos». Toque Refrescar, abajo.</div>')
+      ? (_renderComoVamos2026() || `<div class="card" style="padding:12px;margin-bottom:10px">No se pudo cargar «Cómo vamos». <button type="button" class="btn btn-ghost btn-sm" style="min-height:40px" onclick="initDashboard()">${ico('recargar')} Volver a cargar</button></div>`)
       : (dashboardCache.cvPlazo
       + (_renderComoVamos(r.plan, r.produccionHoy, tot))
       || `<div class="card" style="padding:12px;margin-bottom:10px">${dashEsc(sel?.nombre || '')}: ${dashNum(tot.sol)} piezas pedidas · ${dashNum(tot.emp)} empacadas · ${dashNum(tot.ent)} entregadas</div>`);
@@ -717,7 +741,8 @@ function renderDashboard() {
   // Inicio corto: el aviso de «no cargó todo» va arriba (no al pie) y «Que salga de
   // producción» es un bloque aparte, debajo de «Cómo vamos».
   const av = document.getElementById('dash-aviso');
-  if (av) av.innerHTML = dashboardCache.cv2026 ? avisoFallidos : '';
+  if (av) av.innerHTML = !dashboardCache.cv2026 || !avisoFallidos ? ''
+    : `<div class="alert alert-warn" style="font-size:12px;margin-bottom:10px">⚠ No se pudo cargar todo: algunos números pueden salir en 0. Revise la señal. <button type="button" class="btn btn-ghost btn-sm" style="min-height:40px;margin-top:6px" onclick="initDashboard()">${ico('recargar')} Volver a cargar</button></div>`;
   _focoPintar();
   // 2026: «Tallas por proveedor» y «Para revisar» (vacíos en otras temporadas)
   _tallasPintar();
@@ -764,11 +789,12 @@ function renderDashboard() {
     ` : ''}
 
     <!-- (Los accesos rápidos de antes quedaron arriba, en «¿Qué vas a hacer hoy?») -->
-    ${_dashSelectorTemporada(r.temporadas, sel?.id)}
+    ${dashboardCache.cv2026 ? '' : `${_dashSelectorTemporada(r.temporadas, sel?.id)}
     <div style="text-align:center;margin:10px 0">
       <button class="btn btn-ghost btn-sm" onclick="initDashboard()">${ico('recargar')} Refrescar</button>
-    </div>
+    </div>`}
   `;
+  _masTemporadasPintar(r.temporadas, sel?.id);
 }
 
 // ─── Producción de la temporada (vw_plan_produccion, por prenda) ─────
@@ -2152,6 +2178,11 @@ function _renderEspecialesInicio() {
   if (!esp.length) return '';
   const sinTalla = f => !String(f.talla == null ? '' : f.talla).trim();
   const sin = esp.filter(sinTalla).length;
+  // 26-dic (Javier: «las tallas especiales que ya fueron entregadas, ahí aparece como
+  // principales»): la tarjeta sale en Inicio solo mientras falte algún alumno por sacar.
+  // Es la misma cuenta de Empacar → «Tallas especiales» (allí queda «✔ ya salieron todas»).
+  const faltan = esp.filter(f => !f.etiqueta_impresa_en).length;
+  if (!faltan) return '';
   const provs = (r.proveedores || []).filter(p => TP_EMPRESA[p.codigo]).sort((a, b) => _tpOrden(a.codigo) - _tpOrden(b.codigo));
   const botones = provs.map(p => {
     const suyos = esp.filter(f => f.empresa === TP_EMPRESA[p.codigo]);
@@ -2162,7 +2193,7 @@ function _renderEspecialesInicio() {
   const ab = iniAbierta('esp');
   return `
       <div class="card tj esp-card${ab ? '' : ' sec-cerrada'}">
-        ${iniCab('esp', 'regla', 'azul', 'Tallas especiales', `${sin ? `<small class="sec-alerta">${sin} sin talla · </small>` : ''}${dashNum(esp.length)}<small> alumnos</small>`)}
+        ${iniCab('esp', 'regla', 'azul', 'Tallas especiales', `${sin ? `<small class="sec-alerta">${sin} sin talla · </small>` : ''}<small>faltan </small>${dashNum(faltan)}<small> de ${dashNum(esp.length)}</small>`)}
         ${!ab ? '' : `<div class="esp-total"><strong>${dashNum(esp.length)} alumnos con medida propia</strong>${sin ? ` · <span style="color:#B45309;font-weight:700">${sin} sin talla</span>` : ' · todos con talla'}</div>
         <button type="button" class="esp-empacar" onclick="espEmpacar()">${ico('etiqueta')}<span><strong>Empacar tallas especiales</strong><small>Qué hay, qué buscar y su etiqueta</small></span></button>`}
       </div>`;
