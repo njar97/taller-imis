@@ -97,7 +97,10 @@ BEGIN
   ELSE
     PERFORM public.dividir_bulto(c.id, k.cantidad, 'Pasaron a la etiqueta ' || k.codigo || ' (' || v_quien || ')');
     SELECT pb.id INTO v_bulto FROM public.produccion_bulto pb
-     WHERE pb.bulto_origen_id = c.id ORDER BY pb.creado_en DESC LIMIT 1;
+     WHERE pb.bulto_origen_id = c.id AND pb.etiqueta IS NULL AND pb.cantidad_ajustada = k.cantidad
+       AND pb.observaciones LIKE 'Pasaron a la etiqueta ' || k.codigo || ' (%' LIMIT 1;
+    -- (por fecha de creación fallaba al pasar varias etiquetas en una misma corrida: todas con la misma hora)
+    IF v_bulto IS NULL THEN RAISE EXCEPTION 'No se pudo apartar la parte para %', k.codigo; END IF;
     v_origen := c.id;
   END IF;
 
