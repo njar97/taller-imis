@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-28 10:10 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-28 10:22 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1779,7 +1779,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
     <!-- 26-dic: «Ver temporada» (antes al pie de Inicio). Lo llena dashboard.js. -->
     <div id="mas-temporadas"></div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 28-dic · 10:10 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 28-dic · 10:22 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -33511,9 +33511,10 @@ function _kaBultoVaEnHtml(et, sigue, fin) {
   return `<div class="ka-campo"><label>Va en</label>
       <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${et.map((e, i) => {
         const ya = !!e.registro_id, aqui = !fin && sigue && e.operacion_id === sigue.operacion_id;
+        if (ya && !fin) return '';   // v3.148 (Javier, 28-dic): lo ya hecho solo sale en «Hechas»
         return _kaChip(e.operacion_nombre, ya, aqui, ya || aqui || fin ? '' : `kaBultoVaEn(${i})`);
       }).join('')}</div>
-      ${opsPaso.length && !fin ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${opsPaso.map((o, j) => _kaChip(o.nombre, hecha(o), j === prim, hecha(o) || j === prim ? '' : `kaBultoOper(${j})`)).join('')}</div>` : ''}</div>`;
+      ${opsPaso.length && !fin ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${opsPaso.map((o, j) => hecha(o) ? '' : _kaChip(o.nombre, false, j === prim, j === prim ? '' : `kaBultoOper(${j})`)).join('')}</div>` : ''}</div>`;
 }
 // La operación que sigue: quién la hizo, «Ya está hecha» y el cronómetro (opcional).
 function _kaBultoSigueHtml(ops) {
@@ -33548,8 +33549,8 @@ function _kaBultoSigueHtml(ops) {
     botones = `<div class="ka-nota" style="color:#B45309;font-size:14px">Falta antes: ${_kaEsc(o.falta.join(', '))}</div>`;
   } else {
     botones = `<button type="button" class="ka-btn-hecha" onclick="kaBultoHecha()"${kaB.ocupado ? ' disabled' : ''}>${kaB.ocupado ? 'Guardando…' : '✓ Ya está hecha'}</button>`
-      + (o.esPaso ? '' : crono ? '<div class="ka-nota" style="text-align:center">Hay un cronómetro andando en otro bulto.</div>'
-        : `<button type="button" class="ka-btn-medir" onclick="prodCronoEmpezar('${id}','${o.id}','${o.pasoId}')">Medir el tiempo (opcional)</button>`);
+      + (!conNombre ? '' : crono ? '<div class="ka-nota" style="text-align:center">Hay un cronómetro andando en otro bulto.</div>'
+        : `<button type="button" class="ka-btn-medir" onclick="prodCronoEmpezar('${id}','${o.id}','${o.pasoId || ''}')">Medir el tiempo (opcional)</button>`);
   }
   return `<div class="ka-sigue${midiendo ? ' ka-midiendo' : ''}">
       <div class="ka-sigue-et">${midiendo ? 'Midiendo' : 'Sigue'}${o.esPaso ? '' : ' · ' + _kaEsc(String(o.paso).split(' (')[0])}</div>
@@ -33613,7 +33614,19 @@ async function kaBultoCronoFin() {
   if (!kaB || kaB.ocupado) return;
   const id = kaB.id;
   kaB.ocupado = true;
-  try { await prodCronoTerminar(id); }
+  try {
+    const c = _prodCronoLeer(), o = c && c.bultoId === id ? _kaBultoOps().find(x => x.id === c.opId) : null;
+    if (o && o.esPaso) {
+      // v3.148 (Javier, 28-dic): el cronómetro también en las prendas que solo tienen operaciones enteras (camisa).
+      const seg = Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
+      _prodCronoPoner(null);
+      const r = await prodGuardarTerminado(id, o.id, [{ operaria_id: _prodAnotaActual() || null, cantidad: _prodPiezasBulto(id) }], false);
+      if (r === 'ok') {
+        await supaFetch('produccion_registro_operacion', 'PATCH', { segundos: seg }, `?produccion_bulto_id=eq.${id}&operacion_id=eq.${o.id}&tipo=eq.normal&segundos=is.null`);
+        _prodAvisoDeshacer(id, o.id);
+      }
+    } else await prodCronoTerminar(id);
+  }
   finally { await _kaBultoAlDia(id); }
 }
 // «Entró a bodega»: todo el bulto o una parte. Si es una parte, se pregunta por las demás.
@@ -33717,6 +33730,18 @@ function kaBultoDetalle() {
   const id = kaB && kaB.id; if (!id) return;
   kaCerrar();
   prodAbrirBultoElegido(id);
+}
+// v3.148 (Javier, 28-dic): el botón atrás del teléfono regresa UN paso dentro de la ficha
+// (de «Más opciones», de «quién lo hizo» o de corregir los datos a la ficha) y solo cierra si ya está en la ficha.
+function kaAtras() {
+  if (kaB) {
+    if (kaB.quien) { kaB.quien = false; _kaPintarBulto(); return; }
+    if (kaB.mas) { kaB.mas = false; _kaPintarBulto(); return; }
+  } else if (ka.k) {
+    if (ka.corrigiendo && ka.k.prenda) { ka.corrigiendo = false; _kaPintar(); return; }
+    if (ka.mas) { ka.mas = false; _kaPintar(); return; }
+  }
+  kaCerrar();
 }
 function kaCerrar() {
   kaB = null;
@@ -34178,7 +34203,7 @@ function _atrasModalAbierto() {
 }
 
 function _atrasCerrarModal(m) {
-  if (m.id === 'ka-modal' && typeof kaCerrar === 'function') { kaCerrar(); return; }   // la ficha del bulto / de la etiqueta
+  if (m.id === 'ka-modal' && typeof kaAtras === 'function') { kaAtras(); return; }   // la ficha del bulto / de la etiqueta
   if (m.id && _modalState.has(m.id)) { closeModal(m.id); return; }
   // El ✕ de cada ventana está en su encabezado y llama a su propia función
   // de cierre (que a veces limpia el formulario): se le da clic.
@@ -34243,7 +34268,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261228-101015';
+  window.APP_BUILD = 'v20261228-102257';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
