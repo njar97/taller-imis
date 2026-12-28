@@ -1,4 +1,4 @@
-<!-- Generado: 2026-12-28 10:22 | Build: src/ -> produccion.html -->
+<!-- Generado: 2026-12-28 10:31 | Build: src/ -> produccion.html -->
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -1779,7 +1779,7 @@ body:not(.temporada-cantidad) .solo-2026 { display: none !important; }
     <!-- 26-dic: «Ver temporada» (antes al pie de Inicio). Lo llena dashboard.js. -->
     <div id="mas-temporadas"></div>
   </div>
-  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 28-dic · 10:22 a. m.</div>
+  <div class="app-version" style="text-align:center;font-size:12px;color:#999;margin:18px 0 8px">Versión del 28-dic · 10:31 a. m.</div>
 </div>
 
 <!-- ═══ CORTE ═══ unifica Nuevo (Trazo/Tendido/Bulto) + Historial -->
@@ -15689,8 +15689,21 @@ function _prodCronoLatido() {
   _prodCronoT = setInterval(() => {
     const c = _prodCronoLeer(), el = document.getElementById('prod-crono-t');
     if (!c) { clearInterval(_prodCronoT); _prodCronoT = null; return; }
-    if (el) el.textContent = _prodCronoTexto((Date.now() - c.inicio) / 1000);
+    if (el) el.textContent = _prodCronoTexto((Date.now() - (c.ult || c.inicio)) / 1000);   // v3.149: el tiempo de la pieza que va
   }, 1000);
+}
+// v3.149 (Javier, 28-dic): «quiero ir midiendo pieza por pieza de cada bulto».
+// Cada «Pieza lista» guarda el tiempo de esa pieza. Al terminar se anota el promedio por el total
+// de prendas del bulto. Si no se tocó ninguna pieza, vale como antes: el tiempo corrido del bulto entero.
+function prodCronoPieza() {
+  const c = _prodCronoLeer(); if (!c) return;
+  const ahora = Date.now(), seg = Math.max(1, Math.round((ahora - (c.ult || c.inicio)) / 1000));
+  _prodCronoPoner({ ...c, vueltas: [...(c.vueltas || []), seg], ult: ahora });
+}
+function _prodCronoSeg(c, piezas) {
+  const v = (c && c.vueltas) || [];
+  if (v.length) return Math.max(1, Math.round(v.reduce((a, x) => a + x, 0) / v.length * Math.max(piezas || v.length, 1)));
+  return Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
 }
 function prodCronoEmpezar(bultoId, opId, pasoId) {
   _prodCronoPoner({ bultoId, opId, pasoId, inicio: Date.now() });
@@ -15703,7 +15716,7 @@ function prodCronoCancelar(bultoId) {
 async function prodCronoTerminar(bultoId) {
   const c = _prodCronoLeer();
   if (!c || c.bultoId !== bultoId) return;
-  const seg = Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
+  const seg = _prodCronoSeg(c, _prodPiezasBulto(bultoId));
   _prodCronoPoner(null);
   await prodOperacionDetalle(bultoId, c.opId, c.pasoId, _prodAnotaActual() || null, seg);
 }
@@ -33542,8 +33555,13 @@ function _kaBultoSigueHtml(ops) {
   let botones;
   if (midiendo) {
     _prodCronoLatido();
-    botones = `<div class="ka-crono"><div class="ka-crono-t" id="prod-crono-t">${_prodCronoTexto((Date.now() - crono.inicio) / 1000)}</div>
-        <button type="button" class="ka-btn-hecha" style="margin-top:0;flex:1" onclick="kaBultoCronoFin()">Terminé · anotar</button></div>
+    const vs = crono.vueltas || [], prom = vs.length ? vs.reduce((a, x) => a + x, 0) / vs.length : 0;
+    const va = vs.length + 1, todas = piezas && vs.length >= piezas;
+    botones = `<div class="ka-nota" style="margin:8px 0 0;font-weight:700;color:#1D4ED8">${todas ? 'Ya midió las ' + piezas + ' piezas' : 'Pieza ' + va + (piezas ? ' de ' + piezas : '')}</div>
+      <div class="ka-crono"><div class="ka-crono-t" id="prod-crono-t">${_prodCronoTexto((Date.now() - (crono.ult || crono.inicio)) / 1000)}</div>
+        ${todas ? '' : '<button type="button" class="ka-btn-hecha" style="margin-top:0;flex:1" onclick="kaBultoCronoPieza()">✓ Pieza lista</button>'}</div>
+      ${vs.length ? `<div class="ka-nota" style="margin:6px 0 0">Medidas: ${vs.length} · promedio ${_prodCronoTexto(prom)} · la última ${_prodCronoTexto(vs[vs.length - 1])}</div>` : '<div class="ka-nota" style="margin:6px 0 0">Toque «Pieza lista» cada vez que termine una. Si no quiere ir pieza por pieza, toque solo «Terminé» al final.</div>'}
+      <button type="button" class="ka-btn-medir" onclick="kaBultoCronoFin()">Terminé el bulto · anotar</button>
       <button type="button" class="ka-enlace" onclick="prodCronoCancelar('${id}')">Dejar de medir (no anota nada)</button>`;
   } else if (o.falta.length) {
     botones = `<div class="ka-nota" style="color:#B45309;font-size:14px">Falta antes: ${_kaEsc(o.falta.join(', '))}</div>`;
@@ -33610,6 +33628,7 @@ async function kaBultoHecha() {
     }
   } finally { await _kaBultoAlDia(id); }
 }
+function kaBultoCronoPieza() { if (!kaB) return; prodCronoPieza(); _kaPintarBulto(); }
 async function kaBultoCronoFin() {
   if (!kaB || kaB.ocupado) return;
   const id = kaB.id;
@@ -33618,7 +33637,7 @@ async function kaBultoCronoFin() {
     const c = _prodCronoLeer(), o = c && c.bultoId === id ? _kaBultoOps().find(x => x.id === c.opId) : null;
     if (o && o.esPaso) {
       // v3.148 (Javier, 28-dic): el cronómetro también en las prendas que solo tienen operaciones enteras (camisa).
-      const seg = Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
+      const seg = _prodCronoSeg(c, _prodPiezasBulto(id));
       _prodCronoPoner(null);
       const r = await prodGuardarTerminado(id, o.id, [{ operaria_id: _prodAnotaActual() || null, cantidad: _prodPiezasBulto(id) }], false);
       if (r === 'ok') {
@@ -34268,7 +34287,7 @@ _atrasArmar();
   }
 
   // Sello de esta página; el sw.js nuevo trae el mismo si la página ya está al día.
-  window.APP_BUILD = 'v20261228-102257';
+  window.APP_BUILD = 'v20261228-103138';
   let refreshing = false;
   let pwaSinRecarga = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
