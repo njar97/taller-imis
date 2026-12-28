@@ -326,7 +326,14 @@ async function kaBultoHecha() {
     }
   } finally { await _kaBultoAlDia(id); }
 }
-function kaBultoCronoPieza() { if (!kaB) return; prodCronoPieza(); _kaPintarBulto(); }
+// v3.150 (Javier, 28-dic): con la última pieza se anota sola; no hay que tocar «Terminé».
+function kaBultoCronoPieza() {
+  if (!kaB || kaB.ocupado) return;
+  prodCronoPieza();
+  const c = _prodCronoLeer(), piezas = _prodPiezasBulto(kaB.id) || 0;
+  if (c && piezas && (c.vueltas || []).length >= piezas) { kaBultoCronoFin(); return; }
+  _kaPintarBulto();
+}
 async function kaBultoCronoFin() {
   if (!kaB || kaB.ocupado) return;
   const id = kaB.id;
