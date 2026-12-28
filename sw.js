@@ -7,7 +7,7 @@
  *  - Update flow: SW nuevo queda en "waiting" hasta que el cliente lo libera
  *    via postMessage SKIP_WAITING (botón "Actualizar" del banner).
  */
-const CACHE_VERSION = 'v20261228-101015';
+const CACHE_VERSION = 'v20261228-102257';
 const CACHE_NAME = `taller-imis-${CACHE_VERSION}`;
 // La página es obligatoria: si no se pudo guardar, la instalación FALLA y se
 // queda sirviendo la versión anterior (antes se instalaba a medias y al

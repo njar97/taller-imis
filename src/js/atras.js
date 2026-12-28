@@ -60,7 +60,7 @@ function _atrasModalAbierto() {
 }
 
 function _atrasCerrarModal(m) {
-  if (m.id === 'ka-modal' && typeof kaCerrar === 'function') { kaCerrar(); return; }   // la ficha del bulto / de la etiqueta
+  if (m.id === 'ka-modal' && typeof kaAtras === 'function') { kaAtras(); return; }   // la ficha del bulto / de la etiqueta
   if (m.id && _modalState.has(m.id)) { closeModal(m.id); return; }
   // El ✕ de cada ventana está en su encabezado y llama a su propia función
   // de cierre (que a veces limpia el formulario): se le da clic.
