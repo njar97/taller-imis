@@ -253,8 +253,13 @@ function _kaBultoSigueHtml(ops) {
   let botones;
   if (midiendo) {
     _prodCronoLatido();
-    botones = `<div class="ka-crono"><div class="ka-crono-t" id="prod-crono-t">${_prodCronoTexto((Date.now() - crono.inicio) / 1000)}</div>
-        <button type="button" class="ka-btn-hecha" style="margin-top:0;flex:1" onclick="kaBultoCronoFin()">Terminé · anotar</button></div>
+    const vs = crono.vueltas || [], prom = vs.length ? vs.reduce((a, x) => a + x, 0) / vs.length : 0;
+    const va = vs.length + 1, todas = piezas && vs.length >= piezas;
+    botones = `<div class="ka-nota" style="margin:8px 0 0;font-weight:700;color:#1D4ED8">${todas ? 'Ya midió las ' + piezas + ' piezas' : 'Pieza ' + va + (piezas ? ' de ' + piezas : '')}</div>
+      <div class="ka-crono"><div class="ka-crono-t" id="prod-crono-t">${_prodCronoTexto((Date.now() - (crono.ult || crono.inicio)) / 1000)}</div>
+        ${todas ? '' : '<button type="button" class="ka-btn-hecha" style="margin-top:0;flex:1" onclick="kaBultoCronoPieza()">✓ Pieza lista</button>'}</div>
+      ${vs.length ? `<div class="ka-nota" style="margin:6px 0 0">Medidas: ${vs.length} · promedio ${_prodCronoTexto(prom)} · la última ${_prodCronoTexto(vs[vs.length - 1])}</div>` : '<div class="ka-nota" style="margin:6px 0 0">Toque «Pieza lista» cada vez que termine una. Si no quiere ir pieza por pieza, toque solo «Terminé» al final.</div>'}
+      <button type="button" class="ka-btn-medir" onclick="kaBultoCronoFin()">Terminé el bulto · anotar</button>
       <button type="button" class="ka-enlace" onclick="prodCronoCancelar('${id}')">Dejar de medir (no anota nada)</button>`;
   } else if (o.falta.length) {
     botones = `<div class="ka-nota" style="color:#B45309;font-size:14px">Falta antes: ${_kaEsc(o.falta.join(', '))}</div>`;
@@ -321,6 +326,7 @@ async function kaBultoHecha() {
     }
   } finally { await _kaBultoAlDia(id); }
 }
+function kaBultoCronoPieza() { if (!kaB) return; prodCronoPieza(); _kaPintarBulto(); }
 async function kaBultoCronoFin() {
   if (!kaB || kaB.ocupado) return;
   const id = kaB.id;
@@ -329,7 +335,7 @@ async function kaBultoCronoFin() {
     const c = _prodCronoLeer(), o = c && c.bultoId === id ? _kaBultoOps().find(x => x.id === c.opId) : null;
     if (o && o.esPaso) {
       // v3.148 (Javier, 28-dic): el cronómetro también en las prendas que solo tienen operaciones enteras (camisa).
-      const seg = Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
+      const seg = _prodCronoSeg(c, _prodPiezasBulto(id));
       _prodCronoPoner(null);
       const r = await prodGuardarTerminado(id, o.id, [{ operaria_id: _prodAnotaActual() || null, cantidad: _prodPiezasBulto(id) }], false);
       if (r === 'ok') {

@@ -1468,8 +1468,21 @@ function _prodCronoLatido() {
   _prodCronoT = setInterval(() => {
     const c = _prodCronoLeer(), el = document.getElementById('prod-crono-t');
     if (!c) { clearInterval(_prodCronoT); _prodCronoT = null; return; }
-    if (el) el.textContent = _prodCronoTexto((Date.now() - c.inicio) / 1000);
+    if (el) el.textContent = _prodCronoTexto((Date.now() - (c.ult || c.inicio)) / 1000);   // v3.149: el tiempo de la pieza que va
   }, 1000);
+}
+// v3.149 (Javier, 28-dic): «quiero ir midiendo pieza por pieza de cada bulto».
+// Cada «Pieza lista» guarda el tiempo de esa pieza. Al terminar se anota el promedio por el total
+// de prendas del bulto. Si no se tocó ninguna pieza, vale como antes: el tiempo corrido del bulto entero.
+function prodCronoPieza() {
+  const c = _prodCronoLeer(); if (!c) return;
+  const ahora = Date.now(), seg = Math.max(1, Math.round((ahora - (c.ult || c.inicio)) / 1000));
+  _prodCronoPoner({ ...c, vueltas: [...(c.vueltas || []), seg], ult: ahora });
+}
+function _prodCronoSeg(c, piezas) {
+  const v = (c && c.vueltas) || [];
+  if (v.length) return Math.max(1, Math.round(v.reduce((a, x) => a + x, 0) / v.length * Math.max(piezas || v.length, 1)));
+  return Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
 }
 function prodCronoEmpezar(bultoId, opId, pasoId) {
   _prodCronoPoner({ bultoId, opId, pasoId, inicio: Date.now() });
@@ -1482,7 +1495,7 @@ function prodCronoCancelar(bultoId) {
 async function prodCronoTerminar(bultoId) {
   const c = _prodCronoLeer();
   if (!c || c.bultoId !== bultoId) return;
-  const seg = Math.max(1, Math.round((Date.now() - c.inicio) / 1000));
+  const seg = _prodCronoSeg(c, _prodPiezasBulto(bultoId));
   _prodCronoPoner(null);
   await prodOperacionDetalle(bultoId, c.opId, c.pasoId, _prodAnotaActual() || null, seg);
 }
