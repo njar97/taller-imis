@@ -96,10 +96,31 @@ async function kaAbrir(codigo) {
   } catch (e) { showToast('No se pudo leer la etiqueta: ' + (e.message || e), 'error', 8000); return; }
   if (!k) { showToast(`No hay ninguna etiqueta ${codigo}.`, 'error', 7000); return; }
   if (k.anulada) { showToast(`La etiqueta ${k.codigo} está anulada. No la use.`, 'warn', 10000); return; }
+  // v3.147 (Javier, 28-dic): UNA sola ficha para cualquier código. La K con prenda, talla y cantidad se
+  // amarra a un bulto de corte de su talla (lo rebaja, no suma) y se abre la ficha del bulto.
+  if (await _kaAmarrar(k)) return;
   ka.k = k; ka.corrigiendo = !k.prenda; ka.ocupado = false; ka.mas = false; ka.entro = entro; kaB = null;
   ka.val = k.prenda ? { prenda: k.prenda, color: k.color || '', talla: k.talla || '', cantidad: k.cantidad || '', estado: k.estado || '' } : { prenda: '', color: '', talla: '', cantidad: '', estado: '' };
   _kaPintar();
   _kaUsados().then(() => { if (ka.k && ka.k.codigo === k.codigo && ka.corrigiendo) _kaPintar(); });
+}
+// Devuelve true si la K quedó (o ya estaba) en un bulto y se abrió su ficha.
+async function _kaAmarrar(k) {
+  if (!k || !k.prenda || !k.talla || !k.cantidad || /^bodega/i.test(String(k.estado || ''))) return false;
+  let id = k.produccion_bulto_id || null;
+  try {
+    if (!id) {
+      const r = await supaFetch('rpc/etiqueta_k_amarrar', 'POST', { p_codigo: k.codigo });
+      if (!r || !r.amarrada) { ka.sinCorte = (r && r.motivo) || ''; return false; }
+      id = r.bulto;
+    }
+    const enLista = () => (typeof produccionData !== 'undefined' ? produccionData : []).some(x => x.produccion_bulto_id === id);
+    if (!enLista() && typeof cargarProduccion === 'function') await cargarProduccion();
+    if (!enLista()) return false;
+    ka.sinCorte = '';
+    await kaAbrirBulto(id);
+    return true;
+  } catch (e) { ka.sinCorte = ''; return false; }   // base sin poner al día o sin señal: queda la hoja de la etiqueta
 }
 // ── LA FICHA DEL BULTO (v3.133; completa en v3.141, Javier 23-dic) ──────────────────
 // «Siempre, de todo lo que se relacione con los bultos, mantener esa misma pantalla.»
@@ -444,7 +465,8 @@ function _kaPintar() {
     const io = ops.findIndex(o => o.toLowerCase() === act.toLowerCase());
     // Un estado que no es de los cuatro pasos (plancha, ojal y botón…) también se ve marcado.
     const otro = !paso && !enBodega && k.estado ? String(k.estado).charAt(0).toUpperCase() + String(k.estado).slice(1) : '';
-    const entro = ka.entro ? `<div class="ka-nota">Con esta etiqueta ${ka.entro.cantidad === 1 ? 'entró 1' : 'entraron ' + ka.entro.cantidad} a bodega${ka.entro.creado_en ? ' el ' + new Date(ka.entro.creado_en).toLocaleDateString('es-SV', { day: 'numeric', month: 'short' }) : ''}.</div>` : '';
+    const entro = ka.entro ? `<div class="ka-nota">Con esta etiqueta ${ka.entro.cantidad === 1 ? 'entró 1' : 'entraron ' + ka.entro.cantidad} a bodega${ka.entro.creado_en ? ' el ' + new Date(ka.entro.creado_en).toLocaleDateString('es-SV', { day: 'numeric', month: 'short' }) : ''}.</div>` : ''
+      + (ka.sinCorte ? `<div class="ka-nota" style="color:#B45309">${_kaEsc(ka.sinCorte)}. Por eso no lleva cronómetro ni nombres.</div>` : '');
     const op = (accion, titulo, nota) => `<button type="button" class="ka-op" onclick="${accion}">${titulo}<small>${nota}</small></button>`;
     // v3.146 (Javier, 28-dic): la MISMA pantalla que el código de corte: «Va en» · «Sigue» con «Ya está hecha» · «Hechas» con «Deshacer».
     const seq = _kaSeq(k.prenda, k.color), is = _kaSeqIdx(seq, k.estado), sg = is >= 0 ? seq[is] : null, ult = is === seq.length - 1;
@@ -634,8 +656,7 @@ async function kaGuardar() {
     showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
     // v3.139 (Javier, 23-dic): si ese paso tiene operaciones, queda la ficha abierta para decir en cuál va.
     const _cod = ka.k.codigo, _paso = _kaPasoDe(v.estado, _kaPasos(v.prenda, v.color));
-    if (_paso && _kaOpsDePaso(v.prenda, v.color, _paso).length) { ka.ocupado = false; ka.corrigiendo = false; await kaAbrir(_cod); }
-    else kaCerrar();
+    ka.ocupado = false; ka.corrigiendo = false; await kaAbrir(_cod);   // v3.147: queda en la ficha del bulto
   } catch (e) {
     ka.ocupado = false; _kaPintar();
     const msg = String(e.message || e);
