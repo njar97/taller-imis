@@ -86,6 +86,8 @@ async function kaAbrir(codigo) {
   let k = null, entro = null;
   const cod = encodeURIComponent(String(codigo).toUpperCase());
   try {
+    // v3.146: las operaciones de la prenda tienen que estar a mano aunque no se haya abierto Producción.
+    if (typeof prodCargarPasos === 'function' && typeof prodPasosDe !== 'undefined' && !Object.keys(prodPasosDe || {}).length) await prodCargarPasos();
     const [r, eb] = await Promise.all([
       supaFetch('etiqueta_k', 'GET', null, `?codigo=eq.${cod}&select=*&limit=1`),
       supaFetch('etiqueta_k_bodega', 'GET', null, `?codigo=eq.${cod}&deshecho=is.false&select=cantidad,creado_en&order=creado_en.desc&limit=1`).catch(() => []),
@@ -436,19 +438,30 @@ function _kaPintar() {
     <button type="button" class="ka-x" onclick="kaCerrar()" aria-label="Cerrar">✕</button></div>`;
   if (!ka.corrigiendo) {
     const enBodega = /^bodega/i.test(String(k.estado || ''));
-    const paso = _kaPasoDe(k.estado), ip = KA_PASOS.indexOf(paso);
+    const pasos = _kaPasos(k.prenda, k.color);
+    const paso = _kaPasoDe(k.estado, pasos), ip = pasos.indexOf(paso);
     const ops = paso ? _kaOpsDePaso(k.prenda, k.color, paso) : [], act = String(k.estado || '').split(' · ')[1] || '';
     const io = ops.findIndex(o => o.toLowerCase() === act.toLowerCase());
     // Un estado que no es de los cuatro pasos (plancha, ojal y botón…) también se ve marcado.
     const otro = !paso && !enBodega && k.estado ? String(k.estado).charAt(0).toUpperCase() + String(k.estado).slice(1) : '';
     const entro = ka.entro ? `<div class="ka-nota">Con esta etiqueta ${ka.entro.cantidad === 1 ? 'entró 1' : 'entraron ' + ka.entro.cantidad} a bodega${ka.entro.creado_en ? ' el ' + new Date(ka.entro.creado_en).toLocaleDateString('es-SV', { day: 'numeric', month: 'short' }) : ''}.</div>` : '';
     const op = (accion, titulo, nota) => `<button type="button" class="ka-op" onclick="${accion}">${titulo}<small>${nota}</small></button>`;
+    // v3.146 (Javier, 28-dic): la MISMA pantalla que el código de corte: «Va en» · «Sigue» con «Ya está hecha» · «Hechas» con «Deshacer».
+    const seq = _kaSeq(k.prenda, k.color), is = _kaSeqIdx(seq, k.estado), sg = is >= 0 ? seq[is] : null, ult = is === seq.length - 1;
+    const sigueHtml = !sg ? '<div class="ka-nota">Toque arriba la operación en que va.</div>'
+      : `<div class="ka-sigue"><div class="ka-sigue-et">Sigue${sg.paso ? ' · ' + _kaEsc(sg.paso) : ''}</div>
+          <div class="ka-sigue-nom">${_kaEsc(sg.nombre)}</div>
+          ${ult ? '<div class="ka-nota">Es la última. Al terminar, toque «Entró a bodega».</div>'
+            : `<button type="button" class="ka-btn-hecha" onclick="kaHecha()"${ka.ocupado ? ' disabled' : ''}>✓ Ya está hecha</button>`}</div>`;
+    const hechasHtml = is > 0 ? `<details class="ka-hechas"><summary>Hechas: ${is} de ${seq.length} · ver</summary>${seq.slice(0, is).map((o, j) =>
+      `<div class="ka-hecha"><span>✓ ${_kaEsc(o.nombre)}<small>sin nombre</small></span>${j === is - 1 ? '<button type="button" onclick="kaDeshacer()">Deshacer</button>' : ''}</div>`).join('')}</details>` : '';
     m.innerHTML = `<div class="modal-content ka-hoja">${cab}
       <div class="ka-ya"><strong>${_kaEsc(_kaResumen({ ...k, estado: '' }))}</strong></div>
       ${enBodega ? '<div class="ka-aviso ka-aviso-ok">✓ Ya está en bodega</div>' : `<div class="ka-campo"><label>Va en</label>
-        <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${KA_PASOS.map((p, i) => _kaChip(p, i < ip, i === ip, `kaPaso(${i})`)).join('')}${otro ? _kaChip(otro, false, true, '') : ''}</div>
+        <div class="ka-sug" style="flex-wrap:wrap;overflow:visible">${pasos.map((p, i) => _kaChip(p, i < ip, i === ip, `kaPaso(${i})`)).join('')}${otro ? _kaChip(otro, false, true, '') : ''}</div>
         ${ops.length ? `<div class="ka-sug" style="flex-wrap:wrap;overflow:visible;margin-top:8px">${ops.map((o, j) => _kaChip(o, io >= 0 && j < io, j === io, `kaOper(${j})`)).join('')}</div>` : ''}</div>
-      <button type="button" class="ka-btn-bodega" onclick="kaABodega()">Entró a bodega</button>`}
+      ${sigueHtml}${hechasHtml}
+      <button type="button" class="ka-btn-bodega${ult ? ' ka-principal' : ''}" onclick="kaABodega()">Entró a bodega</button>`}
       ${entro}
       ${ka.mas ? `<div class="ka-mas">
         ${k.cantidad > 1 && !enBodega ? `<div class="ka-campo"><label for="ka-ap-n">Pasar una parte a otra etiqueta</label>
@@ -469,7 +482,7 @@ function _kaPintar() {
     ? [...new Set([..._kaUltimos().map(x => String(x.cantidad || '')), ...((ka.usados && ka.usados.cantidad) || [])].filter(Boolean))].slice(0, 6)
     : c.k === 'color' && _kaPlan() ? Object.keys(_kaPlan())
     : c.k === 'talla' && _kaPlan() ? _kaTallasPlan()
-    : c.k === 'estado' ? KA_PASOS
+    : c.k === 'estado' ? _kaPasos(ka.val.prenda, ka.val.color)
     : _kaSugerencias(c)]));
   const campos = KA_CAMPOS.map(c => {
     const sug = ka.sugs[c.k];
@@ -532,12 +545,49 @@ function _kaCodPrenda(prenda, color) {
 function _kaOpsDePaso(prenda, color, paso) {
   const cod = _kaCodPrenda(prenda, color);
   const pasos = (typeof prodPasosDe !== 'undefined' && cod && prodPasosDe[cod]) || [];
-  const pp = pasos.find(x => String(x.nombre).toLowerCase() === String(paso || '').toLowerCase());
+  const pp = pasos.find(x => _kaCorto(x.nombre).toLowerCase() === String(paso || '').toLowerCase());
   return pp && typeof prodDetalleDe !== 'undefined' ? (prodDetalleDe[pp.id] || []).map(x => x.nombre) : [];
 }
-function _kaPasoDe(estado) { const p = String(estado || '').split(' · ')[0].toLowerCase(); return KA_PASOS.find(x => x.toLowerCase() === p) || null; }
+// v3.146 (Javier, 28-dic): la etiqueta K muestra las MISMAS operaciones que el código de corte.
+// Los pasos salen de la prenda (camisa: sus 11 operaciones; falda, pantalón y short: los cuatro pasos).
+function _kaCorto(s) { return String(s || '').split(' (')[0].trim(); }
+function _kaPasos(prenda, color) {
+  const cod = _kaCodPrenda(prenda, color);
+  const pp = (typeof prodPasosDe !== 'undefined' && cod && prodPasosDe[cod]) || [];
+  return pp.length ? pp.map(x => _kaCorto(x.nombre)) : KA_PASOS;
+}
+function _kaPasoDe(estado, pasos) { const p = String(estado || '').split(' · ')[0].trim().toLowerCase(); return (pasos || KA_PASOS).find(x => x.toLowerCase() === p) || null; }
+// La fila de operaciones de la etiqueta, en orden: las de cada paso (o el paso solo, si no tiene operaciones adentro).
+function _kaSeq(prenda, color) {
+  const out = [];
+  _kaPasos(prenda, color).forEach(p => {
+    const ops = _kaOpsDePaso(prenda, color, p);
+    if (ops.length) ops.forEach(o => out.push({ estado: `${p} · ${o}`, nombre: o, paso: p }));
+    else out.push({ estado: p, nombre: p, paso: '' });
+  });
+  return out;
+}
+function _kaSeqIdx(seq, estado) {
+  const e = String(estado || '').trim().toLowerCase();
+  if (!e) return -1;
+  const i = seq.findIndex(x => x.estado.toLowerCase() === e);
+  return i >= 0 ? i : seq.findIndex(x => x.paso && x.paso.toLowerCase() === e);
+}
+async function kaHecha() {
+  const k = ka.k; if (!k || ka.ocupado) return;
+  const seq = _kaSeq(k.prenda, k.color), i = _kaSeqIdx(seq, k.estado);
+  if (i < 0 || i >= seq.length - 1) return;
+  return _kaPonerEstado(seq[i + 1].estado);
+}
+async function kaDeshacer() {
+  const k = ka.k; if (!k || ka.ocupado) return;
+  const seq = _kaSeq(k.prenda, k.color), i = _kaSeqIdx(seq, k.estado);
+  if (i < 1) return;
+  if (!(await confirmar(`¿Deshacer «${seq[i - 1].nombre}»? La etiqueta vuelve a esa operación.`))) return;
+  return _kaPonerEstado(seq[i - 1].estado);
+}
 async function kaOper(j) {
-  const k = ka.k, paso = k && _kaPasoDe(k.estado); if (!k || !paso || ka.ocupado) return;
+  const k = ka.k, paso = k && _kaPasoDe(k.estado, _kaPasos(k.prenda, k.color)); if (!k || !paso || ka.ocupado) return;
   const op = _kaOpsDePaso(k.prenda, k.color, paso)[j]; if (!op) return;
   return _kaPonerEstado(`${paso} · ${op}`);
 }
@@ -550,7 +600,7 @@ async function _kaPonerEstado(estado) {
     await kaAbrir(k.codigo);
   } catch (e) { ka.ocupado = false; showToast(String(e.message || e), 'error', 9000); }
 }
-async function kaPaso(i) { const p = KA_PASOS[i]; if (p) return _kaPonerEstado(p); }
+async function kaPaso(i) { const p = ka.k && _kaPasos(ka.k.prenda, ka.k.color)[i]; if (p) return _kaPonerEstado(p); }
 async function kaDividir() {
   const k = ka.k; if (!k || ka.ocupado) return;
   const n = parseInt((document.getElementById('ka-ap-n') || {}).value, 10);
@@ -583,7 +633,7 @@ async function kaGuardar() {
     ka.usados = null;
     showToast(`${ka.k.codigo}: ${_kaResumen({ ...v, cantidad: n })}`, 'success', 6000);
     // v3.139 (Javier, 23-dic): si ese paso tiene operaciones, queda la ficha abierta para decir en cuál va.
-    const _cod = ka.k.codigo, _paso = _kaPasoDe(v.estado);
+    const _cod = ka.k.codigo, _paso = _kaPasoDe(v.estado, _kaPasos(v.prenda, v.color));
     if (_paso && _kaOpsDePaso(v.prenda, v.color, _paso).length) { ka.ocupado = false; ka.corrigiendo = false; await kaAbrir(_cod); }
     else kaCerrar();
   } catch (e) {
