@@ -1988,6 +1988,76 @@ function tpHojaImelda() {
   w.focus();
   setTimeout(() => { try { w.print(); } catch (_) { /* se imprime a mano */ } }, 600);
 }
+// ─── v3.151 (Javier, 29-dic): «Hoja completa»: el Consolidado con más información ───
+// Lo mismo que la hoja corta, más: falta por proveedor, lo que hay en bodega sin bolsa, lo que
+// está en producción, lo que falta cortar y lo que sobra. Siempre con el tope de tela de cada
+// proveedor. Sale de los proveedores marcados arriba (sin escuelas). Hoja acostada, una cara.
+function _tpHojaCompletaHtml() {
+  const r = dashboardCache.resumen || {};
+  const h = _tpParaHoja || {};
+  const provs = h.provs || [];
+  const mapa = new Map((r.etqPrendas || []).map(m => [m.prenda + '|' + m.color, m.cod_prenda === 'B' ? 'C' : m.cod_prenda]));
+  const plan = new Map((r.plan || []).map(f => [f.cod_prenda + '|' + f.talla_2026, f]));
+  const topes = new Map();
+  for (const t of (r.etqTopes || [])) { const k = t.proveedor_id + '|' + _tpClave(t); topes.set(k, (topes.get(k) || 0) + Number(t.tope_prendas)); }
+  const filasDe = new Map();
+  provs.forEach((p, i) => {
+    for (const f of (r.etqCuenta || [])) {
+      if (f.proveedor_id !== p.id || !((Number(f.piezas) || 0) > 0)) continue;
+      const k = _tpClave(f), pz = Number(f.piezas) || 0, tp = topes.get(p.id + '|' + k);
+      const falta = Math.max(0, Math.min(pz, tp == null ? pz : tp) - Math.max(_tpEmp(f), Number(f.entregadas) || 0));
+      let o = filasDe.get(k);
+      if (!o) { o = { prenda: f.prenda, color: f.color, talla: f.talla, orden: Number(f.orden) || 0, por: provs.map(() => 0) }; filasDe.set(k, o); }
+      o.por[i] += falta;
+    }
+  });
+  const grupos = new Map();
+  for (const o of filasDe.values()) {
+    const pf = plan.get(mapa.get(o.prenda + '|' + o.color) + '|' + o.talla) || {};
+    o.falta = o.por.reduce((a, b) => a + b, 0);
+    o.bod = Math.max(Number(pf.bodega_libre) || 0, 0); o.prod = Number(pf.en_proceso) || 0;
+    if (o.falta <= 0 && o.prod <= 0) continue;
+    o.corte = Math.max(o.falta - o.bod - o.prod, 0); o.sobra = Math.max(o.bod + o.prod - o.falta, 0);
+    const k = o.prenda + '|' + o.color;
+    if (!grupos.has(k)) grupos.set(k, { nom: _tpNombre(o.prenda, o.color), orden: o.orden, color: o.color, t: [] });
+    grupos.get(k).t.push(o);
+  }
+  const lista = [...grupos.values()].sort((a, b) => (a.orden - b.orden) || String(a.color).localeCompare(String(b.color)));
+  const v = n => (n > 0 ? dashNum(n) : '');
+  const tot = { por: provs.map(() => 0), falta: 0, bod: 0, prod: 0, corte: 0, sobra: 0 };
+  let filas = '';
+  for (const g of lista) {
+    g.t.sort((a, b) => dashOrdenTalla(a.talla, b.talla));
+    g.t.forEach((o, i) => {
+      o.por.forEach((n, j) => { tot.por[j] += n; });
+      tot.falta += o.falta; tot.bod += o.bod; tot.prod += o.prod; tot.corte += o.corte; tot.sobra += o.sobra;
+      filas += `<tr class="${i ? 'x' : 'n'}">${i ? '' : `<td rowspan="${g.t.length}" class="p">${dashEsc(g.nom)}</td>`}<td class="t">${dashEsc(String(o.talla).replace(/^T/, ''))}</td>${provs.length > 1 ? o.por.map(n => `<td class="m">${v(n)}</td>`).join('') : ''}<td class="q">${v(o.falta)}</td><td class="m">${v(o.bod)}</td><td class="q">${v(o.prod)}</td><td class="m">${v(o.corte)}</td><td class="m">${v(o.sobra)}</td><td></td><td></td></tr>`;
+    });
+  }
+  const hoy = new Date();
+  const fecha = `${String(hoy.getDate()).padStart(2, '0')}/${String(hoy.getMonth() + 1).padStart(2, '0')}/${hoy.getFullYear()}`;
+  const nProv = provs.length > 1 ? provs.length : 0;
+  const titulo = provs.map(p => p.nom).join(' e ');
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Consolidado completo ${dashEsc(titulo)} ${fecha}</title><style>
+@page{size:letter landscape;margin:10mm}body{font-family:Arial;margin:0}h1{font:bold 22px 'Times New Roman';text-align:center;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1.5px solid #000;height:27px;padding:0 4px;text-align:center}
+tr.n td{border-top:3px solid #000}th{font-size:13px}.p{font-size:16px;font-weight:bold;text-align:left}.t,.q{font-size:19px;font-weight:bold}.m{font-size:16px}
+.f td{border-top:3px solid #000;font-size:16px;font-weight:bold}.f td:first-child{text-align:left}tr{page-break-inside:avoid}
+</style></head><body>
+<h1>Consolidado ${dashEsc(titulo)} — ${fecha}</h1>
+${filas ? `<table><colgroup><col style="width:13%"><col style="width:4%">${provs.length > 1 ? provs.map(() => '<col style="width:6%">').join('') : ''}<col style="width:7%"><col style="width:6%"><col style="width:7%"><col style="width:6%"><col style="width:6%"><col style="width:12%"><col></colgroup>
+<tr><th rowspan="2"></th><th rowspan="2">T</th><th colspan="${nProv + 1}">Falta</th><th rowspan="2">Bod.</th><th rowspan="2">En prod.</th><th rowspan="2">Falta cortar</th><th rowspan="2">Sobra (quitar)</th><th rowspan="2">Hay</th><th rowspan="2">OBS</th></tr>
+<tr>${provs.length > 1 ? provs.map(p => `<th>${dashEsc(p.nom)}</th>`).join('') : ''}<th>Total</th></tr>${filas}
+<tr class="f"><td colspan="2">Total</td>${provs.length > 1 ? tot.por.map(n => `<td>${v(n)}</td>`).join('') : ''}<td>${v(tot.falta)}</td><td>${v(tot.bod)}</td><td>${v(tot.prod)}</td><td>${v(tot.corte)}</td><td>${v(tot.sobra)}</td><td></td><td></td></tr></table>` : '<p style="font-size:20px;text-align:center">No falta nada.</p>'}
+</body></html>`;
+}
+function tpHojaCompleta() {
+  const w = window.open('', '_blank');
+  if (!w) { showToast('El navegador bloqueó la ventana de impresión: permita ventanas emergentes para esta página', 'warn', 8000); return; }
+  w.document.open(); w.document.write(_tpHojaCompletaHtml()); w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (_) { /* se imprime a mano */ } }, 600);
+}
 function tpToggle(k) { _tpAbierta = _tpAbierta === k ? null : k; _tallasPintar(); }
 function tpCerrar() { _tpAbierta = null; _tallasPintar(); }
 // Abre Etiquetas de bolsa en esa prenda y talla del proveedor.
@@ -2083,7 +2153,7 @@ function _renderTallasProveedor() {
   // Con escuela (un proveedor): el detalle es el del proveedor entero (las bolsas no son por escuela).
   const abierta = !abiertaF ? null : (uno && esc ? (sumaProv.get(_tpAbierta) || abiertaF) : abiertaF);
   const selEsc = escFiltroHtml('tp', escs);
-  _tpParaHoja = { prov: prov.codigo ? nomP(prov) : prov.nombre, filas: todas.filter(f => !_tpEntregada(f)),
+  _tpParaHoja = { prov: prov.codigo ? nomP(prov) : prov.nombre, provs: elegidosP.map(p => ({ id: p.id, nom: nomP(p) })), filas: todas.filter(f => !_tpEntregada(f)),
     falta: f => f.falta };
   const totEntEsc = filas.reduce((s, f) => s + (Number(f.entregadas) || 0), 0);
   const total = esc
@@ -2114,6 +2184,7 @@ function _renderTallasProveedor() {
         <div class="tp-botones">
           <button type="button" class="btn btn-ghost" onclick="tpCambiarVista()">${ico(_tpVista === 'imelda' ? 'lista' : 'hoja')} ${_tpVista === 'imelda' ? 'Ver en cuadro' : 'Ver como Imelda'}</button>
           <button type="button" class="btn btn-ghost" onclick="tpHojaImelda()">${ico('imprimir')} Hoja para Imelda</button>
+          <button type="button" class="btn btn-ghost" onclick="tpHojaCompleta()">${ico('imprimir')} Hoja completa</button>
         </div>
         <div class="tp-nota">Número grande = pedido · morado = empacadas · verde = completo${esc ? ' (con lo empacado del proveedor, si nadie ha recibido esa talla)' : ''}.${_tpVista === 'imelda' ? ` Prod. = en costura · Corte = falta cortar (del taller entero, repartido por proveedor${esc ? '; con escuelas ≈' : ''}).` : ''} Toque una talla: cuánto hay en bodega y en qué corte sale.</div>
       </div>`;
